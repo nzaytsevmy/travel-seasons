@@ -13,6 +13,7 @@ const readFileSync = ((path: any, enc?: any) => {
 import { join, dirname, sep } from 'node:path';
 import { видимыйТекст } from './visible-text';
 import { fileURLToPath } from 'node:url';
+import { parse, type DefaultTreeAdapterMap } from 'parse5';
 import { buildQueue } from '../scripts/revision-queue.mjs';
 import { checkArticleReview, readPostMeta, proseHash, REVIEW_REQUIRED_FROM } from '../scripts/article-review-gate.mjs';
 import { articleProse, classifyEdit, baseVersion } from '../scripts/edit-kind.mjs';
@@ -1537,27 +1538,35 @@ test('Карта сайта: у статьи стоит дата обновле�
   expect(stale, `карта сайта расходится со свежестью статей:\n${stale.join('\n')}`).toEqual([]);
 });
 
-test('Лента блога: статьи идут по последней сверке, свежая переработка не тонет', () => {
+test('Лента блога: порядок создания и даты первой публикации', () => {
+  const history: Record<string, string> = JSON.parse(readFileSync(new URL('../src/data/blog-creation-dates.json', import.meta.url), 'utf8'));
+  const expected = blogSources().map(abs => {
+    const slug = abs.split(sep).pop()!.replace(/\.mdx?$/, '');
+    const fm = readFileSync(abs, 'utf8').split(/^---\s*$/m)[1] ?? '';
+    const publishedAt = new Date(fm.match(/^pubDate:\s*(.+)$/m)![1].replace(/['"]/g, '').trim()).toISOString();
+    return { slug, publishedAt };
+  }).sort((a, b) => {
+    const byCreatedAt = Date.parse(history[b.slug] ?? b.publishedAt) - Date.parse(history[a.slug] ?? a.publishedAt);
+    return byCreatedAt || (a.slug < b.slug ? -1 : Number(a.slug > b.slug));
+  });
+
+  type Node = DefaultTreeAdapterMap['node'];
+  type Element = DefaultTreeAdapterMap['element'];
+  function* elements(node: Node): Generator<Element> {
+    if ('tagName' in node) yield node;
+    if ('childNodes' in node) for (const child of node.childNodes) yield* elements(child);
+  }
+  const attr = (element: Element, name: string) => element.attrs.find(item => item.name === name)?.value;
   const html = readFileSync(join(DIST, 'blog', 'index.html'), 'utf8');
-  const order: string[] = [];
-  for (const m of html.matchAll(/href="\/blog\/([a-z0-9-]+)\/"/g)) {
-    if (!order.includes(m[1])) order.push(m[1]);
-  }
-
-  const fresh: Record<string, string> = {};
-  for (const abs of blogSources()) {
-    const slug = abs.split('/').pop()!.replace(/\.mdx?$/, '');
-    fresh[slug] = freshFromFrontmatter(readFileSync(abs, 'utf8').split(/^---\s*$/m)[1] ?? '');
-  }
-
-  const listed = order.filter((s) => fresh[s]);
-  const wrong: string[] = [];
-  for (let i = 1; i < listed.length; i++) {
-    if (fresh[listed[i - 1]] < fresh[listed[i]]) {
-      wrong.push(`${listed[i]} (${fresh[listed[i]]}) стоит ниже ${listed[i - 1]} (${fresh[listed[i - 1]]})`);
-    }
-  }
-  expect(wrong, `лента не по свежести:\n${wrong.join('\n')}`).toEqual([]);
+  const actual = Array.from(elements(parse(html))).flatMap(element => {
+    const classes = attr(element, 'class')?.split(/\s+/) ?? [];
+    if (!classes.includes('featured-card') && !classes.includes('post-card')) return [];
+    const slug = attr(element, 'href')?.match(/^\/blog\/([a-z0-9-]+)\/$/)?.[1];
+    if (!slug) return [];
+    const time = Array.from(elements(element)).find(child => child.tagName === 'time');
+    return [{ slug, publishedAt: time && attr(time, 'datetime') }];
+  });
+  expect(actual).toEqual(expected);
 });
 
 test('Язык: главная и хабы чисты от примет — не только статьи блога', () => {

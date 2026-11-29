@@ -15,6 +15,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import * as fresh from '../src/data/freshness.js';
+import { byCreationDate } from '../src/data/blog-chronology.js';
 import { feedEntries } from '../src/data/news.js';
 
 const post = (slug, pubDate, updatedDate) => ({
@@ -32,18 +33,17 @@ const bothWays = (list, order) => [
   order([...list].reverse()).map((e) => e.slug),
 ];
 
-test('лента блога: статьи с одной датой свежести стоят одинаково при любом порядке загрузки', () => {
-  // Живой случай 11.09.2026: пять статей с датой свежести 3 сентября, среди них
-  // «3 сентября: куда поехать…» и «Алеан…»; у Египта это дата переработки.
+test('лента блога: время создания различает статьи, выложенные одним пакетом', () => {
+  // Три материала о страховках опубликованы вместе. Независимые коммиты
+  // сохранили порядок создания даже при одинаковой дате публикации.
   const list = [
-    post('alean-2026', '2026-09-03'),
-    post('egypt-guide-2026', '2026-06-06', '2026-09-03'),
-    post('3-sentyabrya-kuda-poehat', '2026-09-03'),
-    post('oman-guide-2026', '2026-09-06'),
+    post('georgia-insurance-2026', '2026-05-28', '2026-09-03'),
+    post('cuba-insurance-2026', '2026-05-28'),
+    post('schengen-insurance-2026', '2026-05-28'),
   ];
-  const [a, b] = bothWays(list, (l) => l.sort(fresh.byFreshness));
-  assert.deepEqual(a, b, 'порядок статей одного дня зависит от порядка чтения файлов');
-  assert.equal(a[0], 'oman-guide-2026', 'свежее сверху — как и было');
+  const [a, b] = bothWays(list, (l) => l.sort(byCreationDate));
+  assert.deepEqual(a, b);
+  assert.deepEqual(a, ['cuba-insurance-2026', 'schengen-insurance-2026', 'georgia-insurance-2026']);
 });
 
 test('RSS и лента Дзена: статьи с одной датой публикации стоят одинаково при любом порядке загрузки', () => {

@@ -4,6 +4,7 @@ import { splitCompounds } from '../../utils/nobr.js';
 const ОГОВОРКА_ОБЗОРА = new Set(['sletat-ru-2026', 'alean-2026']);
 import { getCollection, getEntry } from 'astro:content';
 import { freshDate } from '../../data/freshness.js';
+import { formatPublicationDate } from '../../data/blog-chronology.js';
 import { Image, Picture, getImage } from 'astro:assets';
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
@@ -315,7 +316,7 @@ if (faqs.length >= 2) {
         {/* Дата и «обновлено» — один кусок без переноса внутри: точка стоит между ними с равными пробелами и не
             начинает строку (раньше перед точкой был отступ всей шапки, и она липла к «обновлено»). */}
         <span class="post-dates">
-          <time class="post-date" datetime={post.data.pubDate.toISOString()}>{post.data.pubDate.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}</time>{shownUpdated && shownUpdated.valueOf() !== post.data.pubDate.valueOf() && (
+          <time class="post-date" datetime={post.data.pubDate.toISOString()}>{formatPublicationDate(post.data.pubDate)}</time>{shownUpdated && shownUpdated.valueOf() !== post.data.pubDate.valueOf() && (
             <time class="post-updated" datetime={shownUpdated.toISOString()}>{' · '}обновлено {dateRu(shownUpdated)}</time>
           )}
         </span>
