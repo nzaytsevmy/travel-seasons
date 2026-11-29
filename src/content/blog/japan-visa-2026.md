@@ -54,6 +54,7 @@ checks:
 pubDate: 2026-04-29
 updatedDate: 2026-08-12
 coverImage: "../../assets/blog/japan-visa.jpg"
+coverAlt: "Узкий японский переулок с вывесками и фонарями в сумерках"
 author: "Никита Зайцев"
 tags: ["Япония", "Виза", "Документы", "2026"]
 sourceType: "compilation"

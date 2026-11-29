@@ -34,6 +34,7 @@ checks:
       - name: "Сама статья: правка без новых фактов"
         url: "https://traveltribe.ru/blog/aurora-new-zealand-2026/"
 coverImage: "../../assets/blog/aurora-nz.jpg"
+coverAlt: "Красные и зелёные полосы южного сияния над тёмным горизонтом"
 author: "Никита Зайцев"
 tags: ["Новая Зеландия", "Северное сияние", "Фото", "Бюджет"]
 sourceType: "personal"

@@ -87,6 +87,7 @@ checks:
 pubDate: 2026-04-29
 updatedDate: 2026-08-27
 coverImage: "../../assets/blog/japan-author-fushimi.jpg"
+coverAlt: "Никита Зайцев среди красных ворот Фусими Инари в Киото"
 author: "Никита Зайцев"
 tags: ["Япония", "Бюджет", "Виза", "Транспорт"]
 sourceType: "hybrid"

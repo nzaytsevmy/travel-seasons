@@ -40,6 +40,7 @@ checks:
 pubDate: 2026-04-30
 updatedDate: 2026-07-29
 coverImage: "../../assets/blog/ees-biometrics.jpg"
+coverAlt: "Крыло самолёта над облаками в лучах заходящего солнца"
 author: "Никита Зайцев"
 tags: ["Шенген", "Виза", "Европа", "EES", "2026"]
 sourceType: "compilation"

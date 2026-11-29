@@ -42,6 +42,7 @@ checks:
 pubDate: 2026-04-30
 updatedDate: 2026-07-28
 coverImage: "../../assets/blog/schengen-visa.jpg"
+coverAlt: "Карта, фотоаппарат и путеводители на столе"
 author: "Никита Зайцев"
 tags: ["Шенген", "Виза", "Европа", "2026", "Документы"]
 sourceType: "compilation"
