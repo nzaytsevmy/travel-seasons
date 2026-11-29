@@ -499,6 +499,11 @@ if (faqs.length >= 2) {
   --bleed: max((100vw - 720px) / 2 - 1.4rem, 0px);
 }
 
+/* На широком экране второй ряд навигации перекрывает обычный отступ якоря. */
+@media (min-width: 921px) {
+  .prose :global(:is(h2, h3)[id]) { scroll-margin-block-start: 2.5rem; }
+}
+
 /* Inline figures внутри статьи: full-bleed при class="figure-wide".
    Используем CSS custom property --bleed (определена в .post-content) —
    надёжный pattern для Safari/Chrome/Firefox без transform-hacks. */
