@@ -30,14 +30,33 @@ qualityScore:
   ceiling: "Редакционная оценка 8.5/10; без полевого визита и человеческого task-test. Полный Astro, CI, production и live ещё не приняты; безусловные10/10 не подтверждены."
 volatileFacts:
   - id: map-logistics-operator-access
-    checkedAt: 2026-10-20
-    reviewAfter: 2026-10-27
+    checkedAt: 2026-11-29
+    reviewAfter: 2026-12-06
     fallback: "Перед выпуском сверить расписание и доступ у указанных операторов; при изменении обновить маршрут и карту."
   - id: diani-flights-baggage-hotels
-    checkedAt: 2026-10-20
-    reviewAfter: 2026-11-20
+    checkedAt: 2026-11-29
+    reviewAfter: 2026-12-30
     fallback: "Сверить конкретный маршрут рейса, норму багажа и условия выбранного тарифа отеля. Не обещать прямой перелёт из каждого парка или фиксированное время автомобильного трансфера."
 checks:
+  - date: 2026-11-29
+    minor: true
+    what: "Диани: регистрация Safarilink, багаж и условия трёх курортов"
+    changed: "Сверены рейсы, регистрация, багаж и категории отелей. Уточнены требования к сумкам."
+    sources:
+      - name: "Safarilink — расписание Wilson — Укунда"
+        url: "https://www.flysafarilink.com/Destinations/flights-to-dianiBeach"
+      - name: "Safarilink — время окончания регистрации в FAQ"
+        url: "https://www.flysafarilink.com/Travel-information/faqs"
+      - name: "Safarilink — время окончания регистрации в условиях перевозки"
+        url: "https://www.flysafarilink.com/travel-information/terms"
+      - name: "Safarilink — нормы и правила багажа"
+        url: "https://www.flysafarilink.com/travel-information/baggageallowance"
+      - name: "Swahili Beach — инфраструктура"
+        url: "https://swahilibeach.com/features/"
+      - name: "Nomad — категории размещения"
+        url: "https://www.nomad-beach-resort.com/accommodation/"
+      - name: "Diani Sea Resort — справочник гостя"
+        url: "https://app.dianisearesort.de/"
   - date: 2026-10-20
     what: "Расписание и ограничения маршрута"
     changed: "Повторно сверены опубликованные часы и условия перед выпуском."
@@ -138,7 +157,7 @@ checks:
 
 ## Багаж: норма пляжного рейса не отменяет норму сафари
 
-У [Safarilink](https://www.flysafarilink.com/travel-information/baggageallowance) базовая норма на сафари-направлениях — **15 кг**, а для перечисленных перевозчиком пляжных направлений, включая Диани и Момбасу, — **20 кг**. В обоих случаях в общий вес входят ручная кладь и вещи, которые вы несёте с собой; рекомендованы мягкие сумки. В [условиях](https://www.flysafarilink.com/travel-information/terms) также указаны габариты 60 × 45 × 30 см.
+У [Safarilink](https://www.flysafarilink.com/travel-information/baggageallowance) базовая норма на сафари-направлениях — **15 кг**, а для перечисленных перевозчиком пляжных направлений, включая Диани и Момбасу, — **20 кг**. В обоих случаях в общий вес входят ручная кладь и вещи, которые вы несёте с собой; перевозчик указывает мягкие сумки. В [условиях](https://www.flysafarilink.com/travel-information/terms) также указаны габариты 60 × 45 × 30 см.
 
 Если в одной поездке есть сегмент с лимитом 15 кг и другой с 20 кг, ориентируйтесь на более строгий участок, пока перевозчик не подтвердит иное. Доплата не гарантирует перевозку любого чемодана: место и допустимая загрузка самолёта ограничены. Фототехника тоже весит, даже если вы держите её в руках.
 

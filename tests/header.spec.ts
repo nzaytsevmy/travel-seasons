@@ -374,6 +374,24 @@ test('21. меню остаётся у верхнего края при прок
   }
 });
 
+test('заголовок раздела статьи виден после перехода из оглавления', async ({ page }) => {
+  for (const width of [402, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/blog/harbin-ledovyy-festival-2027/');
+    const contents = page.getByRole('navigation', { name: 'Содержание статьи' });
+    const details = contents.locator('details');
+    if ((await details.getAttribute('open')) === null) await contents.locator('summary').click();
+    await contents.getByRole('link', { name: 'Частые вопросы о Харбине' }).click();
+    const heading = page.locator('.prose').getByRole('heading', { name: 'Частые вопросы о Харбине' });
+    await expect.poll(() => heading.evaluate(element => {
+      const stickyHeader = document.querySelector('.sw-head');
+      if (!stickyHeader) throw new Error('Не найдена шапка сайта');
+      return element.getBoundingClientRect().top - stickyHeader.getBoundingClientRect().bottom;
+    }), { message: `Якорь под шапкой при ширине ${width}px` }).toBeGreaterThanOrEqual(8);
+    await expect(heading).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test('22. цвет меню на главной согласован с прокруткой и раскрытием бургера', async ({ page }) => {
   for (const width of [360, 402, 768, 1280]) {
     await page.setViewportSize({ width, height: 850 });
