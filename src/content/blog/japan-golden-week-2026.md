@@ -4,6 +4,7 @@ description: "Золотая неделя 2026 в Японии: 29 апреля 
 pubDate: 2026-05-05
 updatedDate: 2026-07-29
 coverImage: "../../assets/blog/japan-golden-week.jpg"
+coverAlt: "Дорожка под рядами красных ворот тории в святилище Фусими Инари"
 author: "Никита Зайцев"
 tags: ["Япония", "Бюджет", "Гайд", "2026"]
 sourceType: "compilation"

@@ -4,6 +4,7 @@ description: "Roys Peak в Ванаке своими силами: 16 км и 12
 pubDate: 2026-07-21
 updatedDate: 2026-07-21
 coverImage: "./_images/roys-peak/cover.webp"
+coverAlt: "Горный гребень Ройс-Пик и озеро Уанака внизу"
 author: "Никита Зайцев"
 tags: ["Новая Зеландия", "Маршруты", "Горы", "Бюджет"]
 sourceType: "personal"

@@ -41,6 +41,7 @@ checks:
       - name: "Сама статья: правка без новых фактов"
         url: "https://traveltribe.ru/blog/milford-sound-2026/"
 coverImage: "../../assets/blog/milford-sound.jpg"
+coverAlt: "Люди на каяках между горными берегами Милфорд-Саунда"
 author: "Никита Зайцев"
 tags: ["Новая Зеландия", "Фьордленд", "Маршруты", "Бюджет"]
 sourceType: "personal"

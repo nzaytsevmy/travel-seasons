@@ -4,6 +4,7 @@ description: "Поехали в Уганду на 10 дней: треккинг 
 pubDate: 2026-05-02
 updatedDate: 2026-07-29
 coverImage: "../../assets/blog/uganda-safari.jpg"
+coverAlt: "Горилла среди зелёных ветвей в Уганде"
 author: "Никита Зайцев"
 tags: ["Уганда", "Сафари", "Гориллы", "Африка", "2026"]
 sourceType: "personal"
