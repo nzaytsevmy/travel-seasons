@@ -4,7 +4,7 @@ import { Image } from 'astro:assets';
 import Layout from '../../../layouts/Layout.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
 import Footer from '../../../components/Footer.astro';
-import { freshDate, byFreshness } from '../../../data/freshness.js';
+import { byCreationDate, formatPublicationDate } from '../../../data/blog-chronology.js';
 
 export async function getStaticPaths() {
   const posts = await getCollection('blog');
@@ -15,7 +15,7 @@ export async function getStaticPaths() {
       tag,
       posts: posts
         .filter(p => p.data.tags.includes(tag))
-        .sort(byFreshness),
+        .sort(byCreationDate),
     },
   }));
 }
@@ -102,7 +102,7 @@ const ldJson = {
             <h2 class="post-title">{post.data.title}</h2>
             <p class="post-desc">{post.data.description}</p>
             <div class="post-meta">
-              <span>{freshDate(post.data).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+              <time datetime={post.data.pubDate.toISOString()}>{formatPublicationDate(post.data.pubDate)}</time>
               <span class="meta-sep">·</span>
               <span>{readingTime(post.body)} мин</span>
             </div>
