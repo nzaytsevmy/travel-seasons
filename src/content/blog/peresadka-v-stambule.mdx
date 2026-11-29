@@ -34,14 +34,32 @@ volatileFacts:
     reviewAfter: 2026-12-29
     fallback: "Перепроверить правила трансфера и сроки регистрации Turkish Airlines; оставить требование проверить билет и багажную бирку"
   - id: "tk-free-transit-programs"
-    checkedAt: 2026-09-29
-    reviewAfter: 2026-10-29
+    checkedAt: 2026-11-29
+    reviewAfter: 2026-12-29
     fallback: "Сверить три программы на страницах Turkish Airlines; до подтверждения не обещать бесплатный отель и экскурсию"
   - id: "istanbul-metro-and-terminal-hotels"
     checkedAt: 2026-09-29
     reviewAfter: 2026-12-29
     fallback: "Перепроверить метро M4/M11 и условия доступа YOTEL/YOTELAIR; убрать устаревшие маршруты и условия"
 checks:
+  - date: 2026-11-29
+    minor: true
+    what: "Условия трёх программ при пересадке Turkish Airlines"
+    changed: "Подтверждены сроки трёх программ и условия обращения за гостиницей или экскурсией."
+    sources:
+      - name: "Turkish Airlines — Touristanbul и требования к билету"
+        url: "https://www.turkishairlines.com/en-int/flights/fly-different/touristanbul/faq/"
+      - name: "Turkish Airlines — бесплатный отель при долгой пересадке"
+        url: "https://www.turkishairlines.com/en-it/flights/hotel-service/"
+      - name: "Turkish Airlines — Stopover и срок подачи заявки"
+        url: "https://www.turkishairlines.com/ru-ru/flights/stopover/"
+  - date: 2026-11-29
+    minor: true
+    what: "Тематическая ссылка к следующему шагу маршрута"
+    changed: "Добавлена ссылка на подробный маршрут в подходящем разделе."
+    sources:
+      - name: "TravelTribe — Паромы Стамбула: маршруты по Босфору и оплата"
+        url: "https://traveltribe.ru/blog/paromy-stambula/"
   - date: 2026-10-12
     what: "Контекстная связь с новой статьёй о Дохе"
     changed: "Добавлена ссылка на разбор пересадки в Дохе. Условия этой статьи и даты публикации не изменены."
@@ -201,6 +219,8 @@ export const hotels = ostrovokCity('turkey', 'istanbul', 'peresadka_stambul_hote
 
 ![Панорама Стамбула: Золотой Рог, Галатский мост, причалы и плотная городская застройка](./_images/turkey-own/istanbul.jpg)
 *Золотой Рог и мосты Стамбула, август 2021 года. Для короткой остановки хватит прогулки по одному берегу.*
+
+Если у вас есть запас времени на прогулку, [сравните городские паромы и туры по Босфору](/blog/paromy-stambula/) и сверьте, сколько времени займёт возвращение в аэропорт.
 
 ## Три бесплатные программы Turkish Airlines
 
