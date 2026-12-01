@@ -16,6 +16,7 @@ export const RELATED_POSTS = {
   ],
   'iceland': [
     { slug: 'iceland-five-places', title: 'Рейкьявик и Золотое кольцо: маршрут на машине', kind: 'practical' },
+    { slug: 'golubaya-laguna-islandiya', title: 'Голубая лагуна — билеты и дорога из Кеблавика или Рейкьявика', kind: 'practical' },
   ],
   'brazil': [
     { slug: 'sao-paulo-two-three-days', title: 'Что посмотреть в Сан-Паулу за два–три дня', kind: 'practical' },
