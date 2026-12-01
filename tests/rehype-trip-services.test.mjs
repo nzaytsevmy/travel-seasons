@@ -57,3 +57,28 @@ test('ordinary Markdown raw HTML anchors are not duplicated',()=>{
  rehypeTripServices(rule)(tree,file);
  assert.equal(tree.children.filter(n=>n.tagName==='aside').length,0);
 });
+
+test('replacement accommodation helpers suppress duplicate contextual CTAs', async () => {
+  const cases = [
+    ["preferredStayCity as hotel", "hotel('spain', 'madrid', 'probe')"],
+    ["preferredStayCountry as hotel", "hotel('spain', 'probe')"],
+    ["preferredRental as hotel", "choice.href"],
+    ["avitoTravelSearch as hotel", "hotel('probe')"],
+  ];
+  for (const [imported, href] of cases) {
+    const source = `import { ${imported} } from '../data/affiliate.js';
+
+export const choice = hotel('https://sortavala.sutochno.ru/', 'probe');
+
+export const stay = ${href};
+
+## Где жить
+
+<a href={stay}>Сравнить жильё</a>
+`;
+    const onlyStay = {articles:{'madrid-gde-ostanovitsya':{destination:'spain',sections:[{heading:'Где жить',offers:['stay']}]}}};
+    let tree;
+    await compile({value:source,path:file.path},{rehypePlugins:[[rehypeTripServices,onlyStay],()=>root=>{tree=root;}]});
+    assert.equal(tree.children.filter(node=>node.tagName==='aside').length,0,imported);
+  }
+});

@@ -32,7 +32,7 @@ import ClimateChart from '../components/ClimateChart.astro';
 import CountryMap from '../components/CountryMap.astro';
 import { countryPhotos } from '../data/country-photos.js';
 import { COUNTRY_SIGHTS } from '../data/country-sights.js';
-import { TP_LINKS, aviasalesRoute, otelloStay, cherehapaCountry, ostrovokCountry, preferredTourCountry, kiwitaxiRoute, sputnik8City, mirturbazRegion } from '../data/affiliate.js';
+import { TP_LINKS, aviasalesRoute, otelloStay, cherehapaCountry, preferredStayCountry, preferredTourCountry, kiwitaxiRoute, sputnik8City, mirturbazRegion } from '../data/affiliate.js';
 import livePrices from '../data/prices-cache.json';
 import { freshPrices } from '../data/price-freshness.js';
 
@@ -303,7 +303,7 @@ const виды = COUNTRY_SIGHTS[d.slug] ? await Promise.all(COUNTRY_SIGHTS[d.slu
 // Партнёрские ссылки — с ТЕМИ ЖЕ метками, что были: замер 20.09 сравнивает периоды,
 // и смена меток посередине разорвала бы ряд.
 const билеты = d.price?.iata ? aviasalesRoute('MOW', d.price.iata, subId) : null;
-const жильё = RU_STAY.has(d.slug) ? otelloStay(`hub_${d.slug}`) : ostrovokCountry(d.slug, `hub_${d.slug}`);
+const жильё = RU_STAY.has(d.slug) ? otelloStay(`hub_${d.slug}`) : preferredStayCountry(d.slug, `hub_${d.slug}`);
 const полис = cherehapaCountry(d.slug, `hub_${d.slug}`);
 const тур = preferredTourCountry(d.slug, `hub_${d.slug}`);
 const экскурсии = sputnik8City(d.slug, subId);
@@ -707,10 +707,12 @@ if (guide?.itinerary?.length) {
       <AviasalesWidget origin="MOW" destination={d.price.iata} title={`Найти билеты — ${d.cases.vP}`} subid={subId} />
     </section>
 
-    <section class="om-sec" id="gid">
-      <h2>{тур.kind === 'excursion' ? 'Экскурсии на месте' : 'Поехать с экспертом'}</h2>
-      <p class="om-body om-linkline"><a href={тур.href} rel="sponsored noopener" target="_blank">{тур.kind === 'excursion' ? `Экскурсии ${d.cases.loc} на Sputnik8` : `Авторские туры ${d.cases.vP}`}</a> <span class="om-dim">{тур.kind === 'excursion' ? 'программы, отзывы и условия бронирования' : 'маршрут, логистика и малая группа уже собраны'}</span></p>
-    </section>
+    {тур && (
+      <section class="om-sec" id="gid">
+        <h2>Экскурсии на месте</h2>
+        <p class="om-body om-linkline"><a href={тур.href} rel="sponsored noopener" target="_blank">Экскурсии {d.cases.loc} на Sputnik8</a> <span class="om-dim">программы, отзывы и условия бронирования</span></p>
+      </section>
+    )}
 
     <section class="om-sec" id="viza">
       <h2>{визаH2}</h2>

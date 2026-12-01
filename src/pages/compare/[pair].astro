@@ -121,6 +121,11 @@ const ldJson = {
     },
   ],
 };
+const экскурсии = [a, b].flatMap(entry => {
+  const offer = preferredTourCountry(entry.slug, `compare_${entry.slug}`);
+  return offer ? [{ entry, href: offer.href }] : [];
+});
+
 ---
 <Layout title={title} description={description} canonical={url} ldJson={ldJson}>
   <Breadcrumbs crumbs={[{ label: 'Сравнить', href: '/compare/' }, { label: `${a.nom} или ${b.nom}` }]} />
@@ -164,10 +169,10 @@ const ldJson = {
         {a.iata && <a class="cmpg-aff-link" href={aviasalesRoute('MOW', a.iata, `compare_${pairDef.a}`)} rel="sponsored noopener" target="_blank">Билет в {a.nom}{a.flightFrom ? ` от $${a.flightFrom}` : ''}</a>}
         {b.iata && <a class="cmpg-aff-link" href={aviasalesRoute('MOW', b.iata, `compare_${pairDef.b}`)} rel="sponsored noopener" target="_blank">Билет в {b.nom}{b.flightFrom ? ` от $${b.flightFrom}` : ''}</a>}
       </p>
-      <p class="cmpg-cta">Посмотреть программы и отзывы: {[a,b].map(entry => {
-        const offer = preferredTourCountry(entry.slug, `compare_${entry.slug}`);
-        return <a class="cmpg-aff-link" href={offer.href} data-destination={entry.slug} rel="sponsored noopener" target="_blank">{offer.kind === 'excursion' ? 'Экскурсии' : 'Авторские туры'}: {entry.nom}</a>;
-      })}</p>
+      {экскурсии.length > 0 && <p class="cmpg-cta">
+        Посмотреть программы и отзывы:
+        {экскурсии.map(({ entry, href }) => <a class="cmpg-aff-link" href={href} data-destination={entry.slug} rel="sponsored noopener" target="_blank">Экскурсии: {entry.nom}</a>)}
+      </p>}
     </section>
 
     <section class="cmpg-section">

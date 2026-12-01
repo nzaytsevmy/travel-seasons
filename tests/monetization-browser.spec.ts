@@ -228,3 +228,58 @@ test('партнёрские CTA основных шаблонов имеют м
     });
   }
 });
+
+for (const width of [402, 1280]) {
+  test(`replacements keep the airport, landing and ad ID on ${width}px`, async ({page}) => {
+    await page.setViewportSize({width, height: 900});
+    await page.goto('/blog/peresadka-v-pekine/');
+    for (const [label, target] of [
+      ['Hilton Beijing Capital Airport', 'https://travel.yandex.ru/hotels/china/hilton-beijing-capital-airport/'],
+      ['Fairfield by Marriott', 'https://travel.yandex.ru/hotels/china/fairfield-by-marriott-beijing-daxing-airport/'],
+    ]) {
+      const link = page.getByRole('link', {name: label, exact: true}).first();
+      await expect(link).toHaveAttribute('data-partner', 'yandex_travel');
+      const href = new URL((await link.getAttribute('href'))!);
+      expect(href.searchParams.get('u')).toBe(target);
+      expect(href.searchParams.get('erid')).toBe('2VtzqvB3eMM');
+      expect(href.searchParams.get('sub_id')).toBeTruthy();
+      await link.scrollIntoViewIfNeeded();
+      await test.info().attach(label, {body: await page.screenshot(), contentType: 'image/png'});
+    }
+    await expect(page.locator('a[href*="platipomiru.com"], a[href*="g2afse.com"]')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+
+  test(`payment guide keeps direct product terms and no retired links on ${width}px`, async ({page}) => {
+    await page.setViewportSize({width, height: 900});
+    await page.goto('/blog/pay-abroad-2026/');
+    const link = page.locator('a[href="https://payment.mts.ru/tools/virtualnaya-karta"]');
+    await expect(link).toHaveCount(1);
+    await expect(page.locator('a[href*="platipomiru.com"], a[href*="g2afse.com"]')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await link.scrollIntoViewIfNeeded();
+    await test.info().attach('virtual-card-terms', {body: await page.screenshot(), contentType: 'image/png'});
+  });
+
+  test(`cards and Japan lodge links stay specific on ${width}px`, async ({page}) => {
+    await page.setViewportSize({width, height: 900});
+    await page.goto('/cards/');
+    const guide = page.getByRole('link', {name: 'Условия выпуска и ограничения виртуальных карт'});
+    await expect(guide).toBeVisible();
+    await guide.click();
+    await expect(page.locator(':target')).toHaveText('Виртуальная карта: сколько стоит удобство');
+
+    await page.goto('/japan/');
+    for (const [label, target] of [
+      ['Отели в Токио', 'https://travel.yandex.ru/hotels/tokyo/map/'],
+      ['Отели в Киото', 'https://travel.yandex.ru/hotels/kyoto/'],
+    ]) {
+      const link = page.getByRole('link', {name: label, exact: true});
+      await expect(link).toHaveAttribute('data-partner', 'yandex_travel');
+      expect(new URL((await link.getAttribute('href'))!).searchParams.get('u')).toBe(target);
+      await link.scrollIntoViewIfNeeded();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await test.info().attach('Japan lodging', {body: await page.screenshot(), contentType: 'image/png'});
+  });
+}

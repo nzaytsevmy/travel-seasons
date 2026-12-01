@@ -17,6 +17,7 @@ const PARTNER_PATTERNS = [
   [/ostrovok|островок/i, 'ostrovok'],
   [/cherehapa|черехап/i, 'cherehapa'],
   [/sutochno|суточно/i, 'sutochno'],
+  [/avito|авито/i, 'avito_travel'],
   [/travelata|травелат/i, 'travelata'],
   [/economybookings/i, 'economybookings'],
   [/tutu|туту/i, 'tutu'],

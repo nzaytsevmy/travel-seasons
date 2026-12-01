@@ -60,6 +60,15 @@ volatileFacts:
     reviewAfter: 2027-01-09
     fallback: "После перехода на зимнее расписание 25.10.2026 проверить, в какой аэропорт и терминал прилетают Air China, Hainan Airlines и «Аэрофлот»; до проверки убрать привязку перевозчиков к аэропортам"
 checks:
+  - date: 2026-12-01
+    minor: true
+    what: "Гостиницы у аэропортов Шоуду и Дасин"
+    changed: "Заменили общий поиск на карточки двух гостиниц у соответствующих аэропортов."
+    sources:
+      - name: "Яндекс Путешествия — Hilton Beijing Capital Airport"
+        url: "https://travel.yandex.ru/hotels/china/hilton-beijing-capital-airport/"
+      - name: "Яндекс Путешествия — Fairfield by Marriott Beijing Daxing Airport"
+        url: "https://travel.yandex.ru/hotels/china/fairfield-by-marriott-beijing-daxing-airport/"
   - date: 2026-11-29
     minor: true
     what: "Ночной отель Air China и аэропорт прилёта из Москвы"
@@ -195,9 +204,10 @@ checks:
         url: "https://t.me/traveltriberu/68"
 ---
 import RouteDays from '../../components/post/RouteDays.astro';
-import { aviasalesRoute, ostrovokCity } from '../../data/affiliate.js';
+import { aviasalesRoute, tpkDeep } from '../../data/affiliate.js';
 
-export const stay = ostrovokCity('china', 'beijing', 'peresadka_v_pekine_stay');
+export const stayPek = tpkDeep('yandexTravel', 'https://travel.yandex.ru/hotels/china/hilton-beijing-capital-airport/', 'peresadka_v_pekine_pek');
+export const stayPkx = tpkDeep('yandexTravel', 'https://travel.yandex.ru/hotels/china/fairfield-by-marriott-beijing-daxing-airport/', 'peresadka_v_pekine_pkx');
 export const flightSanya = aviasalesRoute('MOW', 'SYX', 'peresadka_v_pekine_flight_syx');
 
 **Выйти в город при пересадке в Пекине россиянину можно без визы.** Безвиз на 30 дней продлён до 31 декабря 2027 года и прямо включает транзит, билет в третью страну для этого не нужен. Решают три другие вещи: в какой аэропорт вы летите, оформлен ли багаж до конца маршрута и сколько часов между рейсами.
@@ -214,7 +224,7 @@ export const flightSanya = aviasalesRoute('MOW', 'SYX', 'peresadka_v_pekine_flig
 
 Если выходите, на границе понадобится **карта прибытия**. С 20 ноября 2025 года её можно заполнить онлайн заранее: на сайте иммиграционной службы Китая, в приложении «移民局12367» или в мини-программах WeChat и Alipay. Тогда на контроле показываете QR-код, а бумажные бланки в аэропорту тоже остались. Иностранцам от 14 до 70 лет при въезде снимают отпечатки пальцев.
 
-Если стыковка ночная и бесплатный отель авиакомпании не положен, заранее <a href={stay} rel="sponsored">сравните гостиницы Пекина</a>. Проверяйте адрес относительно своего аэропорта.
+Если стыковка ночная и бесплатный отель авиакомпании не положен, проверьте ночлег у своего аэропорта. Рядом с Шоуду (PEK) есть <a href={stayPek} rel="sponsored noopener">Hilton Beijing Capital Airport</a>, у Дасина (PKX) — <a href={stayPkx} rel="sponsored noopener">Fairfield by Marriott</a>.
 
 ## Шоуду или Дасин: в какой аэропорт вы прилетите
 
@@ -325,7 +335,7 @@ export const flightSanya = aviasalesRoute('MOW', 'SYX', 'peresadka_v_pekine_flig
 
 *Карниз павильона в парке Цзиншань, декабрь 2023 года.*
 
-Без бесплатной программы остаются два варианта. В Шоуду в зоне T3E напротив выхода E10 работают комнаты отдыха с душем и почасовой оплатой. Второй вариант — выйти по безвизу и снять номер у своего аэропорта. <a href={stay} class="aff-cta" rel="sponsored">Подобрать гостиницу в Пекине на ночь пересадки</a> — смотрите расстояние до своего аэропорта: Шоуду и Дасин на разных концах города.
+Без бесплатной программы остаются два варианта. В Шоуду в зоне T3E напротив выхода E10 работают комнаты отдыха с душем и почасовой оплатой. Второй вариант — выйти по безвизу и снять номер у своего аэропорта. В Шоуду (PEK) проверьте <a href={stayPek} rel="sponsored noopener">Hilton Beijing Capital Airport</a>, в Дасине (PKX) — <a href={stayPkx} rel="sponsored noopener">Fairfield by Marriott</a>. При бронировании проверьте время в пути до своего терминала и условия заселения ночью.
 
 ## Что проверить до покупки билета с пересадкой в Пекине
 

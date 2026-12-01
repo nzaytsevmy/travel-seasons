@@ -84,13 +84,13 @@ checks:
       - name: "Reddit — Nha Trang vs Da Nang as a tourist comparison"
         url: "https://www.reddit.com/r/VietNam/comments/1qfhgj8/nha_trang_vs_da_nang_as_a_tourist_comparison/"
 ---
-import { aviasalesRoute, ostrovokCity } from '../../data/affiliate.js';
+import { aviasalesRoute, preferredStayCity } from '../../data/affiliate.js';
 
 export const flightNha = aviasalesRoute('MOW', 'CXR', 'danang_nyachang_cxr');
 export const flightDa = aviasalesRoute('MOW', 'DAD', 'danang_nyachang_dad');
-export const stayDa = ostrovokCity('vietnam', 'da_nang2', 'danang_nyachang_stay_dad');
+export const stayDa = preferredStayCity('vietnam', 'da_nang2', 'danang_nyachang_stay_dad');
 
-export const stayNha = ostrovokCity('vietnam', 'nha_trang', 'danang_nyachang_stay');
+export const stayNha = preferredStayCity('vietnam', 'nha_trang', 'danang_nyachang_stay');
 
 **Нячанг удобнее для отдыха с городским пляжем и вечерами в городе. Дананг — для сочетания моря с поездками в Хойан и прогулками вдоль реки Хан.** Но сначала стоит сравнить билеты <a href={flightNha} rel="sponsored">в Нячанг</a> и <a href={flightDa} rel="sponsored">в Дананг</a>: в примере за октябрь 2026 года перелёт с багажом создаёт почти всю разницу бюджета, а два выбранных отеля стоят близко.
 

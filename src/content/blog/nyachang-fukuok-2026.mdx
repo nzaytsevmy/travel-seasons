@@ -130,10 +130,10 @@ tags: ["Вьетнам", "Нячанг", "Фукуок", "Сравнение", "
 sourceType: "compilation"
 ---
 import AffiliateNote from '../../components/post/AffiliateNote.astro';
-import { aviasalesRoute, cherehapaCountry, ostrovokCity } from '../../data/affiliate.js';
+import { aviasalesRoute, cherehapaCountry, ostrovokCity, preferredStayCity } from '../../data/affiliate.js';
 
 export const stayPhuQuoc = ostrovokCity('vietnam', 'phu_quoc', 'nyachang_fukuok_2026_stay_pqc');
-export const stayNhaTrang = ostrovokCity('vietnam', 'nha_trang', 'nyachang_fukuok_2026_stay_cxr');
+export const stayNhaTrang = preferredStayCity('vietnam', 'nha_trang', 'nyachang_fukuok_2026_stay_cxr');
 export const flightsPhuQuoc = aviasalesRoute('MOW', 'PQC', 'nyachang_fukuok_2026_flights_pqc', 11);
 export const flightsNhaTrang = aviasalesRoute('MOW', 'CXR', 'nyachang_fukuok_2026_flights_cxr', 5);
 export const insurance = cherehapaCountry('vietnam', 'nyachang_fukuok_2026_insurance');

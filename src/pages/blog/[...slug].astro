@@ -13,7 +13,7 @@ import TableOfContents from '../../components/post/TableOfContents.astro';
 import authorPhoto from '../../assets/author/nikita.webp';
 import { blogGeography } from '../../data/editorial-geography.js';
 import { classifyPage, EXPENSIVE_DESTINATIONS } from '../../data/monetization.js';
-import { TP_LINKS, aviasalesRoute, youtravelCountry, cherehapaCountry, cherehapaTravel, ostrovokCountry, otelloStay } from '../../data/affiliate.js';
+import { aviasalesRoute, cherehapaCountry, cherehapaTravel, otelloStay } from '../../data/affiliate.js';
 import TripServices from '../../components/TripServices.astro';
 import { tripServices } from '../../data/trip-services.js';
 
@@ -171,12 +171,7 @@ function главныйОффер() {
              панель: `Билеты Москва — ${дорогое.city}`,
              финал: `Посмотреть билеты Москва — ${дорогое.city} на свои даты` };
   }
-  if (ДЕНЬГИ_ЗА_ГРАНИЦЕЙ.test(post.slug)) {
-    // Статья про оплату отвечает на вопрос «чем платить», и полис на него не отвечает.
-    return { href: TP_LINKS.platipomiru,
-             панель: 'Виртуальная карта USD/EUR',
-             финал: 'Выпустить виртуальную карту USD/EUR для оплаты за границей' };
-  }
+  if (ДЕНЬГИ_ЗА_ГРАНИЦЕЙ.test(post.slug)) return null;
   if (ДОКУМЕНТ.test(post.slug)) {
     const href = monetizationDestination ? cherehapaCountry(monetizationDestination, метка) : cherehapaTravel(метка);
     return { href, панель: 'Страховка под даты поездки',
@@ -197,10 +192,6 @@ const expensive = EXPENSIVE_DESTINATIONS[post.slug] ?? null;
 const expensiveMoney = expensive ? {
   flight: aviasalesRoute('MOW', expensive.iata, `${post.slug}_top`),
   city: expensive.city,
-  // Тура нет у партнёра — строка идёт без него: общий каталог вместо страны это
-  // холодный клик, который канон монетизации запрещает выдавать за диплинк.
-  tour: expensive.tour ? youtravelCountry(expensive.tour, `${post.slug}_top`) : null,
-  label: expensive.label,
 } : null;
 // Хлебные крошки. Было «Главная / Блог / <весь заголовок>»: страны в цепочке
 // нет, последнее звено переносится на три строки на телефоне. Стало
@@ -374,9 +365,7 @@ if (faqs.length >= 2) {
       {expensiveMoney && (
         <p class="post-first-money">
           Как туда попасть:{' '}
-          <a href={expensiveMoney.flight} class="aff-cta" rel="sponsored"><span>найти билет Москва — {splitCompounds(expensiveMoney.city).map((p) => (p.nobr ? <span class="nobr">{p.t}</span> : p.t))}</span></a>{expensiveMoney.tour && (
-            <><span class="pfm-sep">{'\u00A0· '}</span><a href={expensiveMoney.tour} class="aff-cta" rel="sponsored"><span>посмотреть готовые туры {splitCompounds(expensiveMoney.label).map((p) => (p.nobr ? <span class="nobr">{p.t}</span> : p.t))}</span></a></>
-          )}
+          <a href={expensiveMoney.flight} class="aff-cta" rel="sponsored"><span>найти билет Москва — {splitCompounds(expensiveMoney.city).map((p) => (p.nobr ? <span class="nobr">{p.t}</span> : p.t))}</span></a>
         </p>
       )}
 

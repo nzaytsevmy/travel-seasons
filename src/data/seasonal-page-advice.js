@@ -1,4 +1,4 @@
-import { aviasalesRoute, ostrovokCountry, cherehapaCountry } from './affiliate.js';
+import { aviasalesRoute, preferredStayCountry, cherehapaCountry } from './affiliate.js';
 import { countryPhotos } from './country-photos.js';
 
 // Адресная редактура: источники и сравнение ответов — в research/batch10-seasonal-20261025-matrix.md.
@@ -165,7 +165,7 @@ export function getSeasonalPageAdvice(kind, country, month) {
     const href = item.kind === 'flight'
       ? aviasalesRoute('MOW', item.airport, subId, 10)
       : item.kind === 'hotel'
-        ? ostrovokCountry(country, subId)
+        ? preferredStayCountry(country, subId)
         : cherehapaCountry(country, subId);
     return { ...item, href };
   };

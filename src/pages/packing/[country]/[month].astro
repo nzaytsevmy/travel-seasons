@@ -607,7 +607,7 @@ const TAG_LABEL = { closed: 'выходные', fest: 'фестиваль', cult
         <li><a href="/seasons/"><b>Таблица сезонов 70+ направлений</b></a><span>где ещё хорошо в {m.prep}</span></li>
         <li><a href="/packing/"><b>Все чек-листы по странам</b></a><span>70+ направлений</span></li>
       </ul>
-      <p class="pmu-tour">{tourOffer.kind === 'excursion' ? 'Если хотите посмотреть окрестности с гидом — ' : 'Собирать маршрут самому не всегда хочется — тогда берут место в небольшой группе: '}<a href={tourOffer.href} rel="sponsored noopener" target="_blank">{tourOffer.kind === 'excursion' ? `экскурсии ${d.cases.loc} на Sputnik8` : pageAdvice?.tourLabel || `авторские туры ${d.cases.vP}`}</a>.</p>
+      {tourOffer && <p class="pmu-tour">Для прогулок с гидом — <a href={tourOffer.href} rel="sponsored noopener" target="_blank">экскурсии {d.cases.loc} на Sputnik8</a>.</p>}
     </section>
 
   </main>

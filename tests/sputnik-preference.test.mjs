@@ -13,11 +13,8 @@ test('Sputnik gets the verified destination catalogue and its own tracking',()=>
   assert.equal(link.searchParams.get('erid'),'2Vtzqugsszo');
 });
 
-test('uncovered expedition regions preserve a clearly identified multi-day fallback',()=>{
-  for(const slug of ['antarctica','raja-ampat','japan-hokkaido','chile-patagonia','chile-fjords']){
-    const offer=preferredTourCountry(slug,'fallback_probe');
-    assert.equal(offer.partner,'youtravel',slug);
-    assert.equal(offer.kind,'multiday',slug);
-    assert.equal(new URL(offer.href).host,'travelme.g2afse.com');
+test('uncovered destinations omit the general paid tour CTA',()=>{
+  for (const slug of ['antarctica', 'raja-ampat', 'japan-hokkaido', 'chile-patagonia', 'chile-fjords']) {
+    assert.equal(preferredTourCountry(slug, 'fallback_probe'), null, slug);
   }
 });

@@ -74,14 +74,14 @@ checks:
 ---
 import AffiliateNote from '../../components/post/AffiliateNote.astro';
 import PricingCards from '../../components/post/PricingCards.astro';
-import { TP_LINKS, aviasalesRoute, cherehapaCountry, sutochnoRegion, youtravelCountry, kiwitaxiRoute, sputnik8City } from '../../data/affiliate.js';
+import { TP_LINKS, aviasalesRoute, cherehapaCountry, preferredRental, kiwitaxiRoute, sputnik8City } from '../../data/affiliate.js';
 
 export const aviaMCX = aviasalesRoute('MOW', 'MCX', 'dagestan_guide_2026');
 export const insurance = cherehapaCountry('dagestan', 'dagestan_guide_2026');
 
 Дагестан за пару лет превратился из «а туда вообще можно?» в направление, куда москвичи летают на выходные за каньоном глубже Гранд-Каньона. Разбираю без открыточного глянца: сколько это стоит, реально ли всё увидеть без машины и что учесть, чтобы поездка не разочаровала.
 
-> **Если коротко:** Дагестан — это Россия: **внутренний паспорт, никаких виз**. Лучшее время **май, июнь и сентябрь** (июль-август жарче +30° и толпы). База — <a href={sutochnoRegion('https://mahachkala.sutochno.ru/', 'dagestan_guide_2026_tldr')} class="aff-cta" rel="sponsored">квартиры в Махачкале</a> или Каспийск, оттуда ездят экскурсиями: **Сулакский каньон** (глубже Гранд-Каньона, вход свободный, катер от ~4 000 ₽ за лодку), **Дербент** с крепостью Нарын-Кала, аул-призрак **Гамсутль**. Без машины тоже реально: групповые выезды от ~3 500 ₽. Бюджет 5 дней **от ~40–45 тысяч ₽** с человека без перелёта. Наличные обязательны, одежда скромнее обычного пляжного гардероба. Горные дороги и серпантины — повод взять полис даже по России — <a href={cherehapaCountry('dagestan', 'dagestan_guide_2026_tldr')} class="aff-cta" rel="sponsored">подобрать страховку в поездку</a>.
+> **Если коротко:** Дагестан — это Россия: **внутренний паспорт, никаких виз**. Лучшее время **май, июнь и сентябрь** (июль-август жарче +30° и толпы). База — <a href={preferredRental('https://mahachkala.sutochno.ru/', 'dagestan_guide_2026_tldr').href} class="aff-cta" rel="sponsored">квартиры в Махачкале</a> или Каспийск, оттуда ездят экскурсиями: **Сулакский каньон** (глубже Гранд-Каньона, вход свободный, катер от ~4 000 ₽ за лодку), **Дербент** с крепостью Нарын-Кала, аул-призрак **Гамсутль**. Без машины тоже реально: групповые выезды от ~3 500 ₽. Бюджет 5 дней **от ~40–45 тысяч ₽** с человека без перелёта. Наличные обязательны, одежда скромнее обычного пляжного гардероба. Горные дороги и серпантины — повод взять полис даже по России — <a href={cherehapaCountry('dagestan', 'dagestan_guide_2026_tldr')} class="aff-cta" rel="sponsored">подобрать страховку в поездку</a>.
 
 <AffiliateNote />
 
@@ -95,7 +95,7 @@ export const insurance = cherehapaCountry('dagestan', 'dagestan_guide_2026');
 
 **Кому не понравится:** тем, кто ждёт пляжную «всё включено»-цивилизацию или ночную жизнь. Каспий — приятный бонус, но не причина ехать; бары здесь редкость, алкоголь во многих кафе не подают вовсе. И это консервативный мусульманский регион — про дресс-код ниже, он реально важен.
 
-База для поездок — Махачкала или Каспийск: <a href={sutochnoRegion('https://mahachkala.sutochno.ru/', 'dagestan_guide_2026')} rel="sponsored">квартиры и гостевые дома в Махачкале, оплата картой РФ</a>; экскурсии, машина и туры — ниже.
+База для поездок — Махачкала или Каспийск: <a href={preferredRental('https://mahachkala.sutochno.ru/', 'dagestan_guide_2026').href} rel="sponsored">квартиры в Махачкале</a>; экскурсии, машина и туры — ниже.
 
 ---
 
@@ -128,7 +128,7 @@ export const insurance = cherehapaCountry('dagestan', 'dagestan_guide_2026');
 
 <a href={sputnik8City('dagestan', 'dagestan_guide_2026')} class="aff-cta" rel="sponsored">Экскурсии по Дагестану из Махачкалы</a>.
 
-Проще всего поехать по Дагестану с местным гидом в малой группе — горные сёла, каньон и логистика уже собраны в маршрут: <a href={youtravelCountry('dagestan', 'dagestan_guide_2026')} class="aff-cta" rel="sponsored">авторский тур по Дагестану с местным гидом</a> — оплата картой РФ.
+Проще всего поехать по Дагестану с местным гидом в малой группе — горные сёла, каньон и логистика уже собраны в маршрут: <a href="https://bolshayastrana.com/dagestan" rel="noopener">авторский тур по Дагестану с местным гидом</a>.
 
 **Со своей машиной** свободы больше: рассветы на смотровых без группы, остановки где угодно. Минусы — серпантины без ограждений, местная манера вождения и перегоны по 3–4 часа.
 
@@ -155,7 +155,7 @@ export const insurance = cherehapaCountry('dagestan', 'dagestan_guide_2026');
         'Еда душевная и дешёвая: обед в кафе ~350–500 ₽',
       ],
       ctaLabel: 'Снять жильё в Махачкале',
-      ctaHref: sutochnoRegion('https://mahachkala.sutochno.ru/', 'dagestan_guide_2026'),
+      ctaHref: preferredRental('https://mahachkala.sutochno.ru/', 'dagestan_guide_2026').href,
     },
     {
       tier: 'Своя машина',

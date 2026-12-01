@@ -10,7 +10,7 @@ import { unshieldHtml } from './affiliate-shield.mjs';
 import { isGenericAffiliateUrl } from '../src/data/monetization.js';
 
 const DIST = 'dist';
-const PARTNER_HOSTS = /(aviasales|ostrovok|cherehapa|sutochno|otello|yandex|level|sputnik8|tiqets|tripster|kiwitaxi|mirturbaz)\.tpk\.mx|travelme\.g2afse\.com|platipomiru\.com/;
+const PARTNER_HOSTS = /(aviasales|ostrovok|cherehapa|sutochno|avito|otello|yandex|level|sputnik8|tiqets|tripster|kiwitaxi|mirturbaz)\.tpk\.mx|travelme\.g2afse\.com|platipomiru\.com/;
 
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {

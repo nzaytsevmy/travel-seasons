@@ -12,8 +12,9 @@ const HELPER_OFFERS = {
   aviasalesRoute:'flight', aviasalesUrl:'flight', cherehapaCountry:'insurance', cherehapaTravel:'insurance',
   ostrovokCity:'stay', ostrovokCountry:'stay', ostrovokSearch:'stay', otelloStay:'stay',
   sutochnoRegion:'stay', yandexTravelSub:'stay', mirturbazRegion:'stay',
+  preferredStayCity:'stay', preferredStayCountry:'stay', yandexStaySearch:'stay', avitoTravelSearch:'stay',
 };
-const LINK_OFFERS={aviasales:'flight',cherehapa:'insurance',ostrovok:'stay',sutochno:'stay',otello:'stay',yandexTravel:'stay',mirturbaz:'stay'};
+const LINK_OFFERS={aviasales:'flight',cherehapa:'insurance',ostrovok:'stay',sutochno:'stay',otello:'stay',yandexTravel:'stay',avitoTravel:'stay',mirturbaz:'stay'};
 
 // Read ESTree declarations only; never execute article JavaScript. Existing MDX
 // often names its URLs (href={stay}) or aliases an imported affiliate helper.
@@ -47,6 +48,8 @@ function bindingResolver(tree) {
       const key=expr.computed ? expr.property.value : expr.property.name;
       if(expr.object.type==='Identifier' && (imported.get(expr.object.name) || expr.object.name)==='TP_LINKS')return LINK_OFFERS[key];
       const object=expr.object.type==='Identifier' ? bindings.get(expr.object.name) : expr.object;
+      if(key==='href' && object?.type==='CallExpression' && object.callee?.type==='Identifier'
+        && (imported.get(object.callee.name) || object.callee.name)==='preferredRental') return 'stay';
       if(object?.type==='ObjectExpression')return resolve(object.properties.find(p=>(p.key?.name || p.key?.value)===key)?.value,seen);
     }
     if(expr.type==='ConditionalExpression') {
@@ -58,7 +61,7 @@ function bindingResolver(tree) {
 }
 
 function sectionHasOffer(nodes, offer, resolveBinding) {
-  const helpers = {insurance:/cherehapaCountry|cherehapaTravel|TP_LINKS\.cherehapa|tpkDeep\(['"]cherehapa['"]/,stay:/ostrovokCity|ostrovokCountry|ostrovokSearch|otelloStay|sutochnoRegion|TP_LINKS\.(?:ostrovok|sutochno|otello|yandexTravel)|tpkDeep\(['"](?:ostrovok|sutochno|otello|yandexTravel)['"]/,flight:/aviasalesRoute|aviasalesUrl|TP_LINKS\.aviasales/};
+  const helpers = {insurance:/cherehapaCountry|cherehapaTravel|TP_LINKS\.cherehapa|tpkDeep\(['"]cherehapa['"]/,stay:/ostrovokCity|ostrovokCountry|ostrovokSearch|otelloStay|sutochnoRegion|preferredStayCity|preferredStayCountry|preferredRental\([^)]*\)\.href|yandexTravelSub|yandexStaySearch|avitoTravelSearch|TP_LINKS\.(?:ostrovok|sutochno|otello|yandexTravel|avitoTravel)|tpkDeep\(['"](?:ostrovok|sutochno|otello|yandexTravel|avitoTravel)['"]/,flight:/aviasalesRoute|aviasalesUrl|TP_LINKS\.aviasales/};
   const walk = node => {
     if(node.type==='raw' && [...String(node.value || '').matchAll(/<a\b[^>]*\bhref=(?:"([^"]*)"|'([^']*)')/gi)].some(m=>classifyPartner(m[1] || m[2])?.offer===offer))return true;
     if(node.tagName === 'a' && classifyPartner(node.properties?.href)?.offer === offer) return true;
