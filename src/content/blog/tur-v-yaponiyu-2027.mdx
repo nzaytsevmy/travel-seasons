@@ -31,6 +31,13 @@ volatileFacts:
     reviewAfter: 2027-02-28
     fallback: "Сверить порядок подтверждения вывоза с таможней и налоговым ведомством Японии."
 checks:
+  - date: 2026-12-02
+    what: "Организованные туры по Японии"
+    changed: "Ссылка на готовые программы ведёт в каталог туроператора по Японии."
+    minor: true
+    sources:
+      - name: "Организованные туры по Японии"
+        url: "https://www.chinatravel.ru/countries/japan/"
   - date: 2026-11-29
     what: "Туры в Японию на весну 2027 года и действующий Tax Free"
     changed: "Сняты цены на завершившиеся ноябрьские вылеты. Добавлены весенние программы и сравнительная смета."
@@ -88,10 +95,10 @@ sourceType: "compilation"
 sourceNote: "Цены новых программ — открытые карточки операторов на 29 ноября 2026 года. Поездка автора по Японии в 2023 году была самостоятельной. Покупку туров и их исполнение не проверяли."
 ---
 import AffiliateNote from '../../components/post/AffiliateNote.astro';
-import { aviasalesRoute, cherehapaCountry, youtravelCountry } from '../../data/affiliate.js';
+import { aviasalesRoute, cherehapaCountry } from '../../data/affiliate.js';
 
 export const flight = aviasalesRoute('MOW', 'TYO', 'tur_yaponiya_2027_flight');
-export const tours = youtravelCountry('japan', 'tur_yaponiya_2027_tours');
+export const tours = 'https://www.chinatravel.ru/countries/japan/';
 export const insurance = cherehapaCountry('japan', 'tur_yaponiya_2027_insurance');
 
 <AffiliateNote />
@@ -108,7 +115,7 @@ export const insurance = cherehapaCountry('japan', 'tur_yaponiya_2027_insurance'
 | Флай Экспресс, Токио с двумя экскурсиями на тех же датах, отели 2–3 звезды | 6 в Токио + 1 в Атами | Отдельно | $1 555 | $3 110 |
 | Флай Экспресс, «Лепестки сакуры», вылет 25 марта | 11 в Японии + 1 в дороге | Включён, Air China через Пекин | 389 961 ₽ | 779 922 ₽ |
 
-Обе недельные программы включают смену гостиницы и поезд из Атами в Токио. В третьем маршруте больше ночей и городов, а дорога уже входит в цену. Если нашли похожие программы в разной валюте, запросите итоговую сумму к оплате в рублях и проверьте, на какой срок её фиксируют. <a href={tours} rel="sponsored noopener">Сравнить туры по Японии</a>.
+Обе недельные программы включают смену гостиницы и поезд из Атами в Токио. В третьем маршруте больше ночей и городов, а дорога уже входит в цену. Если нашли похожие программы в разной валюте, запросите итоговую сумму к оплате в рублях и проверьте, на какой срок её фиксируют. <a href={tours} rel="noopener">Сравнить туры по Японии</a>.
 
 ![Синкансен на станции в Токио: белый нос состава у платформы, пассажиры ждут посадки](./_images/tur-v-yaponiyu-2027/shinkansen.jpg)
 *Синкансен в Токио. Какие переезды включены в программу, указано в её описании.*

@@ -10,7 +10,7 @@ import { DIRECTIONS, MONTHS } from '../../../data/directions.js';
 import { месяцыНаправления } from '../../../utils/best-months.js';
 import { COUNTRIES as RICH_COUNTRIES } from '../../../data/programmatic-seasons.js';
 import { NICHE_TRIPS } from '../../../data/niche-trips.js';
-import { aviasalesRoute, ostrovokCountry, cherehapaCountry, preferredTourCountry } from '../../../data/affiliate.js';
+import { aviasalesRoute, preferredStayCountry, cherehapaCountry, preferredTourCountry } from '../../../data/affiliate.js';
 import { DATA_UPDATED, yearForMonth } from '../../../data/meta.js';
 import { getMonthlyWeather } from '../../../data/country-monthly-weather.js';
 import { getWeatherBucket } from '../../../data/country-month-bucket.js';
@@ -317,7 +317,7 @@ const tourOffer = preferredTourCountry(d.slug, `trip_${d.slug}_${m.slug}`);
           </table>
           </div>
           <p class="tnote">Перелёт из Москвы ${flightTiers[0]}–${flightTiers[2]}, отель ${hotelTiers[0]}–${hotelTiers[2]}/ночь, еда ${foodTiers[0]}–${foodTiers[2]}/день. Точный расчёт под маршрут — в <a href="/calculator/">калькуляторе поездки</a>.</p>
-          <p class="findcta"><a class="find" href={ostrovokCountry(d.slug, `trips_${m.slug.replaceAll('-', '_')}_${d.slug.replaceAll('-', '_')}`)} rel="sponsored noopener" target="_blank">Подобрать жильё {d.cases.loc}</a>. Условия оплаты и отмены проверьте в карточке жилья. <a class="find" href={cherehapaCountry(d.slug, `trips_${m.slug.replaceAll('-', '_')}_${d.slug.replaceAll('-', '_')}`)} rel="sponsored noopener" target="_blank">Подобрать страховку под поездку</a>.</p>
+          <p class="findcta"><a class="find" href={preferredStayCountry(d.slug, `trips_${m.slug.replaceAll('-', '_')}_${d.slug.replaceAll('-', '_')}`)} rel="sponsored noopener" target="_blank">Подобрать жильё {d.cases.loc}</a>. Условия оплаты и отмены проверьте в карточке жилья. <a class="find" href={cherehapaCountry(d.slug, `trips_${m.slug.replaceAll('-', '_')}_${d.slug.replaceAll('-', '_')}`)} rel="sponsored noopener" target="_blank">Подобрать страховку под поездку</a>.</p>
         </section>
       )}
 
@@ -428,13 +428,15 @@ const tourOffer = preferredTourCountry(d.slug, `trip_${d.slug}_${m.slug}`);
         </section>
       )}
 
-      <section class="sec">
-        <div class="shead"><h2>{tourOffer.kind === 'excursion' ? 'Экскурсии на месте' : 'Поехать с экспертом'}</h2></div>
-        <a href={tourOffer.href} class="cta-row" rel="sponsored noopener" target="_blank">
-          <span class="cta-t"><b>{tourOffer.kind === 'excursion' ? `Экскурсии ${d.cases.loc}` : `Авторские туры ${d.cases.vP}`}</b><span>{tourOffer.kind === 'excursion' ? 'Программы, отзывы и условия бронирования' : 'Готовый маршрут, логистика и малая группа с экспертом — не планировать самому'}</span></span>
-        </a>
-        <p class="adm-row">{tourOffer.partner === 'sputnik8' ? 'Sputnik8' : 'YouTravel.me'}</p>
-      </section>
+      {tourOffer && (
+        <section class="sec">
+          <div class="shead"><h2>Экскурсии на месте</h2></div>
+          <a href={tourOffer.href} class="cta-row" rel="sponsored noopener" target="_blank">
+            <span class="cta-t"><b>Экскурсии {d.cases.loc}</b><span>Программы, отзывы и условия бронирования</span></span>
+          </a>
+          <p class="adm-row">Sputnik8</p>
+        </section>
+      )}
 
       {d.relatedPosts.length > 0 && (
         <section class="sec">

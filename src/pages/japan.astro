@@ -12,7 +12,7 @@ import { Image, getImage } from 'astro:assets';
 import { countryPhotos } from '../data/country-photos.js';
 import { typo } from '../utils/typo.js';
 import { DATA_UPDATED } from '../data/meta.js';
-import { TP_LINKS, aviasalesRoute, cherehapaCountry, ostrovokCity, sputnik8City } from '../data/affiliate.js';
+import { TP_LINKS, aviasalesRoute, cherehapaCountry, preferredStayCity, sputnik8City } from '../data/affiliate.js';
 
 const url = 'https://traveltribe.ru/japan/';
 
@@ -300,13 +300,14 @@ const ldJson = {
         <a href="/blog/pay-abroad-2026/" class="jp-post">
           <div class="jp-pt">Деньги за границей</div>
           <h3>Как платить в Японии россиянину 2026</h3>
-          <p>Visa/MC российских банков не работают. JCB и UnionPay Газпромбанка местами. Виртуальная карта USD/EUR за 2 минуты. Сравнение всех способов с цифрами.</p>
+          <p>Как оплатить жильё заранее, какой способ оплаты проверить для поездки и сколько наличных взять на первые расходы.</p>
         </a>
       </div>
       <p class="jp-cta">
-        <a class="jp-aff" href={ostrovokCity('japan', 'tokyo', 'hub_japan')} rel="sponsored noopener" target="_blank">Подобрать отель в Токио или Киото</a>
+        <a class="jp-aff" href={preferredStayCity('japan', 'tokyo', 'hub_japan_tokyo')} rel="sponsored noopener" target="_blank">Отели в Токио</a>
+        <a class="jp-aff" href={preferredStayCity('japan', 'kyoto', 'hub_japan_kyoto')} rel="sponsored noopener" target="_blank">Отели в Киото</a>
         
-        <span class="jp-trust">цены в ₽ · оплата картами РФ · бесплатная отмена</span>
+        <span class="jp-trust">Условия оплаты и отмены указаны в карточке номера</span>
       </p>
     </section>
 

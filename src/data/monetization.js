@@ -101,8 +101,7 @@ const PARTNERS = [
   { host: 'aviasales.tpk.mx', partner: 'aviasales', offer: 'flight', attribution: 'sub_id' },
   { host: 'ostrovok.tpk.mx', partner: 'ostrovok', offer: 'stay', attribution: 'sub_id' },
   { host: 'cherehapa.tpk.mx', partner: 'cherehapa', offer: 'insurance', attribution: 'sub_id' },
-  { host: 'platipomiru.com', partner: 'platipomiru', offer: 'card', attribution: 'utm_content' },
-  { host: 'travelme.g2afse.com', partner: 'youtravel', offer: 'author_tour', attribution: 'sub1' },
+  { host: 'avito.tpk.mx', partner: 'avito_travel', offer: 'stay', attribution: 'sub_id' },
   { host: 'sutochno.tpk.mx', partner: 'sutochno', offer: 'stay', attribution: 'sub_id' },
   { host: 'yandex.tpk.mx', partner: 'yandex_travel', offer: 'stay', attribution: 'sub_id' },
   { host: 'otello.tpk.mx', partner: 'otello', offer: 'stay', attribution: 'sub_id' },
@@ -248,7 +247,7 @@ export function isGenericAffiliateUrl(href, partnerName) {
   if (partnerName === 'aviasales') return !targetUrl || !targetUrl.pathname.includes('/search/');
   if (partnerName === 'cherehapa') return !targetUrl || !(targetUrl.searchParams.get('countries[0]') || targetUrl.searchParams.get('countryGroups[0]'));
   if (partnerName === 'ostrovok') return !targetUrl || path === '' || path === '/hotel';
-  if (partnerName === 'youtravel') return !targetUrl || !/\/tours\/(?:country\/|region\/|\d+\/)/.test(path);
+  if (partnerName === 'yandex_travel') return !targetUrl || path === '' || path === '/hotels';
   return false;
 }
 

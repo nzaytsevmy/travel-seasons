@@ -1,28 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { auditMonetization } from '../scripts/monetization-site-audit.mjs';
 import { tourErrors, tourCollection, tourAffiliateUrl, tourPrice, tourRatingLabel, TOUR_PICKS } from '../src/data/tour-picks.js';
-import { youtravelDeep, youtravelCountry } from '../src/data/affiliate.js';
 import { isGenericAffiliateUrl, addCtaAttribution } from '../src/data/monetization.js';
 import { prepareAffiliateLinks, monetizationPayload } from '../src/scripts/monetization-tracking.js';
 
 const now = new Date('2026-10-24T12:00:00Z');
 const valid = () => ({ id:'tokyo-walk', status:'approved', partner:'tripster', destination:'japan', title:'Токио пешком', city:'Токио', duration:'4 часа', language:'Русский', reason:'Сады и кварталы', experienceKey:'tokyo-gardens', kind:'excursion', url:'https://experience.tripster.ru/experience/13237/', rating:4.9, reviewCount:40, ratingScope:'tour', checks:{ source:'https://experience.tripster.ru/experience/13237/', method:'primary-page', checkedAt:'2026-10-24', reviewAfter:'2026-11-24', program:'Программа прочитана',positiveReviews:'Прочитаны отзывы',criticalReviews:'Негативные отзывы проверены',organizer:'Организатор проверен',payment:'Условия оплаты прочитаны',cancellation:'Условия отмены прочитаны',geography:'Старт в Токио' } });
-
-test('built monetization audit recognizes a concrete YouTravel product without a catalogue fallback', () => {
-  const directory=mkdtempSync(join(tmpdir(),'tt-tour-audit-'));
-  try {
-    const product=youtravelDeep('https://youtravel.me/tours/75677/novyy_god_v_niseko/','tour_audit');
-    const catalogue=youtravelCountry('japan','tour_audit');
-    const generic=new URL(product);generic.searchParams.delete('redirect');
-    writeFileSync(join(directory,'index.html'),`<html><body>${[product,catalogue,generic.href].map(href=>`<a href="${href}" rel="sponsored">Посмотреть тур</a>`).join('')}</body></html>`);
-    assert.deepEqual(auditMonetization(directory).links.map(link=>link.generic),[false,false,true]);
-  } finally {rmSync(directory,{recursive:true,force:true});}
-});
 
 test('registry audit checks actual destination IDs and editorial photographs', () => {
   assert.match(execFileSync(process.execPath, ['scripts/tour-picks-audit.mjs'], {cwd:new URL('../',import.meta.url),encoding:'utf8'}), /0 errors/);
@@ -98,18 +82,18 @@ test('Travelpayouts links keep erid and per-offer attribution outside encoded ta
   assert.throws(()=>tourAffiliateUrl({...valid(),url:'https://evil.test/'},'/japan/'));
 });
 
-test('YouTravel offer survives browser preparation without replacement by country catalogue', () => {
-  const tour={...valid(),partner:'youtravel',kind:'multiday',url:'https://youtravel.me/tours/34004/невероятный_кыргызстан_читай_отзывы_'};
-  const link=tourAffiliateUrl(tour,'/kyrgyzstan/');
-  assert.equal(isGenericAffiliateUrl(link.href,'youtravel'),false);
+test('a curated affiliate offer survives browser preparation without replacement by country catalogue', () => {
+  const tour=valid();
+  const link=tourAffiliateUrl(tour,'/japan/');
+  assert.equal(isGenericAffiliateUrl(link.href,tour.partner),false);
   const rel=new Set(['sponsored']);
-  const anchor={href:link.href,dataset:{ctaId:link.ctaId,tourId:tour.id,placement:'tour_picks',destination:'kyrgyzstan'},textContent:'Посмотреть тур',relList:{contains:x=>rel.has(x),add:x=>rel.add(x)},classList:{contains:()=>false},closest:()=>null};
+  const anchor={href:link.href,dataset:{ctaId:link.ctaId,tourId:tour.id,placement:'tour_picks',destination:'japan'},textContent:'Посмотреть тур',relList:{contains:x=>rel.has(x),add:x=>rel.add(x)},classList:{contains:()=>false},closest:()=>null};
   const doc={body:{dataset:{}},querySelectorAll:()=>[anchor]};anchor.ownerDocument=doc;
-  prepareAffiliateLinks(doc,'/kyrgyzstan/');
-  assert.equal(new URL(anchor.href).searchParams.get('redirect'),new URL(link.href).searchParams.get('redirect'));
-  assert.equal(new URL(addCtaAttribution(link.href,'different_tour')).searchParams.get('sub1'),'different_tour');
-  assert.equal(monetizationPayload(anchor,'/kyrgyzstan/').tour_id,tour.id);
-  assert.equal(monetizationPayload(anchor,'/kyrgyzstan/').partner_join,'metrika_only');
+  prepareAffiliateLinks(doc,'/japan/');
+  assert.equal(new URL(anchor.href).searchParams.get('u'),new URL(link.href).searchParams.get('u'));
+  assert.equal(new URL(addCtaAttribution(link.href,'different_tour')).searchParams.get('sub_id'),'different_tour');
+  assert.equal(monetizationPayload(anchor,'/japan/').tour_id,tour.id);
+  assert.equal(monetizationPayload(anchor,'/japan/').partner_join,'click_id');
 });
 
 test('stale prices disappear without suppressing the reviewed tour', () => {
@@ -133,7 +117,46 @@ test('partner prices retain their original currency and group unit without an in
 });
 
 test('small samples need documented history or verified identity and disclose the external rating source', () => {
-  const record=structuredClone(TOUR_PICKS.find(t=>t.id==='youtravel-76727-antarctica'));
+  const record = { ...valid(), "rating": 5,
+    "reviewCount": 5,
+    "ratingSource": "Tripster",
+    "ratingScope": "organizer",
+    "tourReviewCount": 0,
+    "quality": {
+      "mode": "combined",
+      "organizerRating": 5,
+      "organizerReviewCount": 5,
+      "organizerUrl": "https://experience.tripster.ru/experience/13238/",
+      "organizerSince": "2024-09-17",
+      "reason": "Организатор сопоставлен между платформами по уникальному описанию проекта, конкретной программе официального сайта и юридическим реквизитам в Tripster. Малую выборку из пяти отзывов дополняет история компании; рейтинг явно подписан Tripster.",
+      "sources": [
+        {
+          "kind": "program",
+          "url": "https://example.test/tour-evidence/1",
+          "checkedAt": "2026-10-24",
+          "finding": "Точное предложение SH Vega 15–25 февраля 2028. В данных первичной страницы указана прямая ссылка на программу официального сайта: https://krugosvetka.group/tours/novye-tury/Antarktida_na_SH_Vega_2028/"
+        },
+        {
+          "kind": "traveler-reviews",
+          "url": "https://example.test/tour-evidence/2",
+          "checkedAt": "2026-10-24",
+          "finding": "{\"count\": 5, \"next\": null, \"previous\": null, \"results\": [{\"id\": 1169839, \"name\": \"Николай\", \"avatar\": {\"small\": null, \"medium\": null}, \"created_at\": \"2025-04-25T10:05:40+03:00\", \"created_on\": \"2025-04-25\", \"created_on_dt\": \"2025-04-25 10:05:40\", \"rating\": 5, \"text\": \"Прекрасный организатор.  Организация высший уровень, люди очень любознательные, интересуются животными, природой. А какие посиделки мы устраивали ночью в горячих источниках — пели песни, оперные арии. Я много путешествовал за свою жизнь. Это была одна из лучших организаций поездок. Ангелов вам в дорогу!\", \"guide_reply\": null, \"experience\": {\"id\": 76089, \"title\": \"Арктическая одиссея: гранд-круиз на ледоколе к Северному полюсу (всё включено)\", \"url\": \"https://experience.tripster.ru/experience/76089/\", \"is_bookable\": false, \"is_visible\": false, \"type\": \"tour\", \"format\": \"activity\", \"is_under_sanctions\": false}, \"traveler_level\": 1, \"photos\": [], \"is_showing_processing_photos\": false, \"is_showing_processing_videos\": false, \"videos\": []}, {\"id\": 1095946, \"name\": \"Иван\", \"avatar\": {\"small\": null, \"medium\": null}, \"created_at\": \"2025-01-19T17:19:35+03:00\", \"created_on\": \"2025-01-19\", \"created_on_dt\": \"2025-01-19 17:19:35\", \"rating\": 5, \"text\": \"С организатором были в Кении, Танзании, Ботсване, Замбии, собираемся в Коста-Рику. Я там, где уникальные места и много животных в дикой природе. Это, конечно, еще и труднодоступные места. Так вот этой компании удается даже сложнейшие маршруты создавать с высококлассным сервисом и лучшими отелями и обслуживанием. Никаких проблем, все решается, даже если возникают форс-мажоры в дороге. В общем 100 баллов из 100. А мне есть с чем сравнивать. Вы — лучшие! Я с вами!\", \"guide_reply\": null, \"experience\": {\"id\": 77196, \"title\": \"Из Токио в Пусан на яхте: VIP-круиз по побережью Восточной Азии\", \"url\": \"https://experience.tripster.ru/experience/77196/\", \"is_bookable\": false, \"is_visible\": false, \"type\": \"tour\", \"format\": \"activity\", \"is_under_sanctions\": false}, \"traveler_level\": 1, \"photos\": [], \"is_showing_processing_photos\": false, \"is_showing_processing_videos\": false, \"videos\": []}, {\"id\": 1095941, \"name\": \"Сергей\", \"avatar\": {\"small\": null, \"medium\": null}, \"created_at\": \"2025-01-19T17:17:39+03:00\", \"created_on\": \"2025-01-19\", \"created_on_dt\": \"2025-01-19 17:17:39\", \"rating\": 5, \"text\": \"Самому мне довелось или посчастливилось провести много времени в воздухе. Это "
+        },
+        {
+          "kind": "platform-history",
+          "url": "https://example.test/tour-evidence/3",
+          "checkedAt": "2026-10-24",
+          "finding": "Организатор начал работу 17 сентября 2024; ИНН 5260179302 указан платформой."
+        },
+        {
+          "kind": "official-supplier",
+          "url": "https://example.test/tour-evidence/4",
+          "checkedAt": "2026-10-24",
+          "finding": "ООО «Кругосветка», ИНН 5260179302; на главной опубликован тот же спецпроект SH Vega 15–25 февраля 2028."
+        }
+      ]
+    }
+  };
   assert.deepEqual(tourErrors(record),[]);
   assert.equal(tourRatingLabel(record),'Организатор (Tripster)');
   const shortHistory={...record,quality:{...record.quality,organizerSince:'2026-01-01'}};
@@ -148,22 +171,6 @@ test('small samples need documented history or verified identity and disclose th
   assert.ok(tourErrors(futureEvidence).includes('quality-sources'));
 });
 
-
-test('Affise product and country deep links preserve merchant attribution and unescaped macros', () => {
-  for (const href of [youtravelDeep('https://youtravel.me/tours/34004/example','tour_probe'),youtravelCountry('japan','tour_probe')]) {
-    const affiliate=new URL(href);
-    const redirect=affiliate.searchParams.get('redirect');
-    const target=new URL(redirect);
-    assert.equal(target.searchParams.get('partner'),'affise');
-    assert.equal(target.searchParams.get('sid'),affiliate.searchParams.get('pid'));
-    assert.equal(target.searchParams.get('utm_campaign'),'affise');
-    assert.equal(target.searchParams.get('click_id'),'{clickid}');
-    assert.match(redirect,/click_id=\{clickid\}/);
-    assert.match(redirect,/utm_content=\{sub1\}/);
-    assert.equal(affiliate.searchParams.get('sub1'),'tour_probe');
-  }
-  for (const target of ['https://evil.test/tours/1/','https://youtravel.me@evil.test/tours/1/','https://youtravel.me/tours/1/?click_id=fake']) assert.throws(()=>youtravelDeep(target,'probe'));
-});
 
 
 test('a regional promise in the title cannot substitute for an actual Hokkaido programme', () => {

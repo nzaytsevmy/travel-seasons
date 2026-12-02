@@ -1,7 +1,7 @@
 import { bySlug } from './directions.js';
 import { classifyPage, buildCtaId } from './monetization.js';
 import { blogGeography } from './editorial-geography.js';
-import { aviasalesRoute, aviasalesUrl, cherehapaCountry, cherehapaTravel, ostrovokCountry, ostrovokCity, ostrovokSearch } from './affiliate.js';
+import { aviasalesRoute, aviasalesUrl, cherehapaCountry, cherehapaTravel, preferredStayCountry, preferredStayCity, preferredStayPartner, yandexStaySearch } from './affiliate.js';
 
 const MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
 const PAGE_TYPES = new Set(['home','hotels_country','hotels_index','blog_article','blog_index','blog_tag','news_article','news_index','country_hub','packing_month','packing_country','packing_index','trips_country_month','trips_month','trips_index','visa_country','visa_index','calculator','cards','countries','bezviz','seasons_index','seasons_detail','events_index','events_month','compare_index','compare_page']);
@@ -57,17 +57,18 @@ export function tripServices({ pathname='/', destination, placement='planning', 
   const route = city?.route || (dest==='antarctica' ? 'Ушуая' : dest==='cambodia' ? 'Сиемреап' : dir?.cases?.nom || dir?.region?.split(/[&(,—]/)[0].trim());
   const flightSpecific = known && !MULTI_COUNTRY.has(dest) && /^[A-Z]{3}$/.test(airport || '');
   const staySpecific=known && dest!=='antarctica' && !MULTI_COUNTRY.has(dest);
+  const stayPartner = staySpecific ? preferredStayPartner(dest, city?.country, city?.city) : 'yandex_travel';
   const make = (partner, offer, label, note, generic, href) => {
     const ctaId = buildCtaId(path, partner, placement);
     return {partner,offer,label,note,generic,destination:dest,ctaId,placement,href:href(ctaId)};
   };
   return [
-    make('ostrovok','stay', dest==='antarctica' ? 'Найти жильё перед экспедицией' : staySpecific ? `Выбрать жильё ${loc}`.trim() : 'Выбрать жильё',
+    make(stayPartner,'stay', dest==='antarctica' ? 'Найти жильё перед экспедицией' : staySpecific ? `Выбрать жильё ${loc}`.trim() : 'Выбрать жильё',
       dest==='antarctica' ? 'Выберите город ночёвки до и после экспедиции, даты и условия отмены.'
-        : dest==='hainan' ? 'В каталоге Китая выберите Санью или Хайкоу, затем свои даты и число гостей; сравните адрес и полный тариф.'
-        : REGIONAL_STAY_CATALOG[dest] ? `В каталоге ${REGIONAL_STAY_CATALOG[dest]} сначала выберите нужный регион или город, затем даты и число гостей; проверьте адрес и отмену.`
+        : dest==='hainan' ? 'Выберите Санью или Хайкоу, затем свои даты и число гостей. Сравните адрес и полный тариф.'
+        : stayPartner === 'ostrovok' && REGIONAL_STAY_CATALOG[dest] ? `В каталоге ${REGIONAL_STAY_CATALOG[dest]} сначала выберите нужный регион или город, затем даты и число гостей; проверьте адрес и отмену.`
         : staySpecific ? 'Выберите нужный город, даты и число гостей; сравните адрес, полный тариф и отмену.' : 'Выберите город, даты и число гостей.', !staySpecific,
-      id => city?.city ? ostrovokCity(city.country,city.city,id) : dest==='hong-kong' ? ostrovokCity('china','hong_kong',id) : staySpecific ? ostrovokCountry(dest,id) : ostrovokSearch(id)),
+      id => city?.city ? preferredStayCity(city.country,city.city,id) : dest==='hong-kong' ? preferredStayCity('china','hong_kong',id) : staySpecific ? preferredStayCountry(dest,id) : yandexStaySearch(id)),
     make('aviasales','flight', flightSpecific ? `Посмотреть билеты Москва — ${route}` : 'Найти авиабилеты',
       dest==='antarctica' ? 'Это перелёт до Ушуаи перед экспедицией. Измените город вылета и даты; дальнейший маршрут согласуйте с оператором.'
         : flightSpecific ? 'В поиске задан вылет из Москвы. Измените город вылета и дату под свою поездку.' : 'Выберите город вылета, направление и свои даты.', !flightSpecific,

@@ -265,7 +265,7 @@ const ldJson = {
           {d.relatedPosts.map((post) => <li><a href={`/blog/${post.slug}/`}>{post.title}</a></li>)}
           <li><a href={cherehapaCountry(d.slug, affiliateSubId)} class="aff-cta" rel="sponsored noopener" target="_blank">Подобрать страховку</a></li>
           {flightFrom > 0 && d.iata && <li><a href={aviasalesRoute('MOW', d.iata, affiliateSubId)} rel="sponsored noopener" target="_blank">Посмотреть цены на перелёт</a></li>}
-          <li><a href={tourOffer.href} rel="sponsored noopener" target="_blank">{tourOffer.kind === 'excursion' ? 'Посмотреть экскурсии' : 'Посмотреть авторские туры'}</a></li>
+          {tourOffer && <li><a href={tourOffer.href} rel="sponsored noopener" target="_blank">Посмотреть экскурсии</a></li>}
         </ul>
       </section>
     </TravelEntryGuide>
@@ -429,9 +429,9 @@ const ldJson = {
             <strong>Перелёт.</strong> Билеты Москва → {d.cases.nom} от&nbsp;${flightFrom}. <a href={aviasalesRoute('MOW', d.iata, `visa_${d.slug.replaceAll('-', '_')}`)} rel="sponsored noopener" target="_blank">посмотреть цены на ближайшие даты</a> — сравнивает 100+ агентств за раз.
           </li>
         )}
-        <li>
-          {tourOffer.kind === 'excursion' ? <><strong>Прогулки с гидом.</strong> Программы и условия бронирования: <a href={tourOffer.href} rel="sponsored noopener" target="_blank">экскурсии {d.cases.loc} на Sputnik8</a>.</> : <><strong>Готовый маршрут.</strong> Когда собирать поездку самому некогда, берут место в небольшой группе с автором маршрута: <a href={tourOffer.href} rel="sponsored noopener" target="_blank">авторские туры {d.cases.vP}</a>.</>}
-        </li>
+        {tourOffer && <li>
+          <strong>Прогулки с гидом.</strong> Программы и условия бронирования: <a href={tourOffer.href} rel="sponsored noopener" target="_blank">экскурсии {d.cases.loc} на Sputnik8</a>.
+        </li>}
       </ul>
       
     </section>

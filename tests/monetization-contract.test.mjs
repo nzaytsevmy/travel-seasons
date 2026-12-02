@@ -124,10 +124,11 @@ test('Airalo определяется как eSIM со своим формато
   assert.equal(classifyPartner('https://airalo.pxf.io/c/1?sharedID=546042_a'), null);
 });
 
-test('YouTravel определяется как авторский тур', () => {
-  assert.deepEqual(classifyPartner('https://travelme.g2afse.com/click?pid=1163'), {
-    partner: 'youtravel', offer: 'author_tour', attribution: 'sub1',
-  });
+test('снятые программы исключены из активного трекинга', () => {
+  for (const href of ['https://travelme.g2afse.com/click', 'https://platipomiru.com/']) {
+    assert.equal(classifyPartner(href), null);
+    assert.equal(addCtaAttribution(href, 'probe'), href);
+  }
 });
 
 test('неизвестный домен не объявляется партнёром', () => {
@@ -135,7 +136,8 @@ test('неизвестный домен не объявляется партнё
 });
 
 test('общий оффер старой статьи превращается в проверенный страновой диплинк', () => {
-  for (const partner of ['cherehapa', 'ostrovok', 'youtravel']) {
+  assert.equal(destinationAffiliateUrl('youtravel', 'georgia', 'retired'), null);
+  for (const partner of ['cherehapa', 'ostrovok']) {
     const href = destinationAffiliateUrl(partner, 'georgia', 'blog_georgia_body_1');
     assert.ok(href, `${partner}: ожидается страновой URL`);
     assert.equal(isGenericAffiliateUrl(href, partner), false, `${partner}: ссылка не должна вести в общий каталог`);
@@ -200,21 +202,6 @@ test('Airalo сохраняет marker и получает CTA-level sharedID', 
   const after = new URL(addCtaAttribution(before, 'dagestan_guide_2026'));
   assert.equal(after.searchParams.get('sub_id'), 'dagestan_guide_2026');
   assert.equal(after.searchParams.get('u'), 'https://kiwitaxi.ru/russia/uytash+airport');
-});
-
-test('YouTravel получает sub1, не меняя redirect', () => {
-  const before = 'https://travelme.g2afse.com/click?pid=1163&offer_id=1&redirect=https%3A%2F%2Fyoutravel.me%2Ftours%2Fcountry%2Fgruziya';
-  const after = new URL(addCtaAttribution(before, 'blog_georgia_tour_1'));
-  assert.equal(after.searchParams.get('sub1'), 'blog_georgia_tour_1');
-  assert.equal(after.searchParams.get('redirect'), 'https://youtravel.me/tours/country/gruziya');
-});
-
-test('PlatipoMiru получает utm_content без потери CPA-меток', () => {
-  const before = 'https://platipomiru.com/?utm_source=traveltribe&utm_medium=cpa';
-  const after = new URL(addCtaAttribution(before, 'cards_virtual_card_1'));
-  assert.equal(after.searchParams.get('utm_source'), 'traveltribe');
-  assert.equal(after.searchParams.get('utm_medium'), 'cpa');
-  assert.equal(after.searchParams.get('utm_content'), 'cards_virtual_card_1');
 });
 
 test('отмена вычитается из подтверждённой комиссии', () => {

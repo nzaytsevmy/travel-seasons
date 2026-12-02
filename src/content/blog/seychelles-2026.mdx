@@ -10,6 +10,13 @@ author: "Никита Зайцев"
 demand: "149 333/мес («сейшелы»); в туристической части «москва сейшелы» 10 106, «сейшелы погода» 6 923, «сейшелы отели» 5 859, «сейшелы маэ» 5 335, «сейшелы сезон» 4 878, «тур на сейшелы» 4 106. Вордстат 19.07–17.08.2026, все регионы; из номинала вычтено около 45 000 на «какая страна», «где находится» и «на карте»"
 reviewed: 2026-08-20
 checks:
+  - date: 2026-12-02
+    what: "Подготовка к самостоятельной поездке на Сейшелы"
+    changed: "Снята общая ссылка на авторские туры. Подбор жилья сохранён отдельной ссылкой."
+    minor: true
+    sources:
+      - name: "Подготовка к самостоятельной поездке на Сейшелы"
+        url: "https://traveltribe.ru/seychelles/"
   - date: 2026-08-21
     what: "Практика самостоятельной поездки по отчёту на форуме Винского за 2–11 июня 2026 года: бюджет, внутренние перелёты, состояние южных пляжей"
     changed: "400 тысяч рублей на двоих за девять дней. Внутренний перелёт Маэ — Праслин обошёлся в 416 долларов за двоих"
@@ -86,9 +93,8 @@ howto:
 ---
 
 import AffiliateNote from '../../components/post/AffiliateNote.astro';
-import { TP_LINKS, aviasalesRoute, cherehapaCountry, cherehapaTravel, ostrovokCountry, youtravelSub } from '../../data/affiliate.js';
+import { TP_LINKS, aviasalesRoute, cherehapaCountry, cherehapaTravel, ostrovokCountry } from '../../data/affiliate.js';
 
-export const tours = youtravelSub('seychelles_2026');
 export const flights = aviasalesRoute('MOW', 'SEZ', 'seychelles_2026');
 export const stay = ostrovokCountry('seychelles', 'seychelles_2026');
 export const insurance = cherehapaTravel('seychelles_2026');

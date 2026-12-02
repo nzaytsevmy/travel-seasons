@@ -10,6 +10,13 @@ author: "Никита Зайцев"
 demand: "6 552/мес в августе, 28 323 в январе 2026 («байкал зимой»); «лёд байкала» — 62 370 в феврале 2026. Вордстат 17.07–15.08.2026, все регионы"
 reviewed: 2026-08-17
 checks:
+  - date: 2026-12-02
+    what: "Зимние туры и жильё на Байкале"
+    changed: "Ссылка на туры ведёт в зимнюю подборку Байкала. Жильё ищется по Иркутской области."
+    minor: true
+    sources:
+      - name: "Зимние туры и жильё на Байкале"
+        url: "https://bolshayastrana.com/bajkal/tury-zimoj"
   - date: 2026-08-21
     what: "Практика зимних поездок на Ольхон по 50 отзывам о скале Шаманка на Яндекс.Картах, половина из них зимние — январь, февраль, март"
     changed: "Добавлен раздел о практике по отзывам. В феврале людей меньше, в марте наоборот много, лёд у мыса ровный и подходит для коньков, на месте сильный ветер"
@@ -76,12 +83,12 @@ howto:
 import PricingCards from '../../components/post/PricingCards.astro';
 import FlightRoutes from '../../components/post/FlightRoutes.astro';
 import AffiliateNote from '../../components/post/AffiliateNote.astro';
-import { TP_LINKS, aviasalesRoute, yandexTravelSub, tpkDeep, youtravelSub, sputnik8City } from '../../data/affiliate.js';
+import { TP_LINKS, aviasalesRoute, tpkDeep, sputnik8City } from '../../data/affiliate.js';
 
-export const tours = youtravelSub('baikal_zimoy_2027');
+export const tours = 'https://bolshayastrana.com/bajkal/tury-zimoj';
 export const excursions = tpkDeep('sputnik8', 'https://www.sputnik8.com/ru/baikal', 'baikal_winter');
 export const flights = aviasalesRoute('MOW', 'IKT', 'baikal_winter');
-export const stay = yandexTravelSub('baikal_winter');
+export const stay = tpkDeep('yandexTravel', 'https://travel.yandex.ru/hotels/irkutsk-oblast/map/', 'baikal_winter');
 
 Байкал зимой выглядит так, будто из озера слили воду и оставили стекло. Под ногами метр прозрачного льда, сквозь него видно камни на дне и трещины, уходящие вниз метров на десять. При шаге лёд отзывается звуком, похожим на далёкий выстрел, и звук уходит вдаль под ногами. Это единственное место в России, где можно идти пешком по крыше самого глубокого озера планеты и видеть его насквозь.
 

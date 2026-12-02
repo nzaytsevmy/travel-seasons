@@ -1,12 +1,11 @@
 import picks from './tour-picks.json' with { type: 'json' };
-import { tpkDeep, youtravelDeep } from './affiliate.js';
+import { tpkDeep } from './affiliate.js';
 import { buildCtaId } from './monetization.js';
 
 export const TOUR_PARTNERS = Object.freeze({
   tripster: { name: 'Tripster', host: 'experience.tripster.ru', path: /^\/experience\/\d+\/$/, network: 'Travelpayouts' },
   sputnik8: { name: 'Sputnik8', host: 'www.sputnik8.com', path: /^\/ru\/[^/]+\/activities\/\d+[^/]*\/?$/, network: 'Travelpayouts' },
   tiqets: { name: 'Tiqets', host: 'www.tiqets.com', path: /-p\d+\/?$/, network: 'Travelpayouts' },
-  youtravel: { name: 'YouTravel.me', host: 'youtravel.me', path: /^\/tours\/\d+\/[^/]+\/?$/, network: 'Affise' },
 });
 export const TOUR_PICKS = picks;
 const day = value => {
@@ -113,9 +112,7 @@ export function tourCollection(destination, { now = new Date(), records = picks 
 export function tourAffiliateUrl(tour, pathname) {
   if (!isTourTarget(tour.partner, tour.url)) throw new Error('Invalid tour target');
   const ctaId = buildCtaId(pathname, tour.partner, `tour_${tour.id}`);
-  const href = tour.partner === 'youtravel'
-    ? youtravelDeep(tour.url, ctaId)
-    : tpkDeep(tour.partner, tour.url, ctaId);
+  const href = tpkDeep(tour.partner, tour.url, ctaId);
   return { href, ctaId };
 }
 

@@ -11,6 +11,13 @@ author: "Никита Зайцев"
 tags: ["Турция", "All Inclusive", "Безвиз", "Стамбул", "2026"]
 sourceType: "compilation"
 checks:
+  - date: 2026-12-02
+    what: "Сравнение самостоятельного жилья и тура в Турции"
+    changed: "Отели ведут на карту Турции. Условия оплаты вынесены в отдельную памятку."
+    minor: true
+    sources:
+      - name: "Сравнение самостоятельного жилья и тура в Турции"
+        url: "https://travel.yandex.ru/hotels/turkey/map/"
   - date: 2026-10-01
     what: "Ссылка на маршрут по Принцевым островам"
     changed: "Добавлена ссылка на отдельный маршрут из Стамбула. Другие факты и дата полной проверки не обновлялись."
@@ -60,7 +67,7 @@ checks:
       - name: "AFAD"
         url: "https://www.afad.gov.tr/"
 ---
-import { aviasalesRoute, cherehapaCountry, ostrovokCountry, TP_LINKS } from '../../data/affiliate.js';
+import { aviasalesRoute, cherehapaCountry, preferredStayCountry, TP_LINKS } from '../../data/affiliate.js';
 
 import PricingCards from '../../components/post/PricingCards.astro';
 import AviasalesWidget from '../../components/post/AviasalesWidget.astro';
@@ -186,7 +193,7 @@ import CountryMap from '../../components/CountryMap.astro';
 
 ![Пляж с зонтиками сверху: ровные ряды лежаков и бирюзовая полоса воды](./_images/turkey-own/beach.jpg)
 
-Для самостоятельной поездки можно <a href={ostrovokCountry('turkey', 'turkey_independent_stay')} rel="sponsored noopener">сравнить отели в Турции</a>, для готового пакета — <a href={`${TP_LINKS.level}&sub_id=turkey_package_compare`} rel="sponsored noopener">сравнить пакетные туры у Level.Travel</a>. Выбирайте одинаковые даты и питание.
+Для самостоятельной поездки можно <a href={preferredStayCountry('turkey', 'turkey_independent_stay')} rel="sponsored noopener">сравнить отели в Турции</a>, для готового пакета — <a href={`${TP_LINKS.level}&sub_id=turkey_package_compare`} rel="sponsored noopener">сравнить пакетные туры у Level.Travel</a>. Выбирайте одинаковые даты и питание.
 
 | Что | All Inclusive | Самостоятельно |
 |---|---|---|
@@ -281,7 +288,7 @@ import CountryMap from '../../components/CountryMap.astro';
 - **МИР** — местами работает (в крупных банках Ziraat, Vakifbank, Isbank — да; в большинстве POS-терминалов магазинов — нет; банкоматы пропускают через раз)
 - **UnionPay** — работает почти везде где принимают международные карты
 - **Apple Pay / Google Pay через российскую карту** — не работает
-- **Виртуальная карта USD/EUR иностранного эмитента** — по информации сервиса, выпускается ~2 минуты, пополняется рублями через СБП. Работает там же где обычная Visa/MC: терминалы, банкоматы, онлайн-бронь. <a href="https://platipomiru.com/?utm_source=traveltribe&utm_medium=cpa" class="aff-cta" rel="sponsored">Выпустить виртуальную карту USD/EUR</a>. Работоспособность платёжных сервисов для россиян меняется — проверяйте перед поездкой.
+- **Иностранная карта** — для онлайн-брони и оплаты на месте. Для виртуальной карты отдельно проверьте поддержку мобильного кошелька и нужного продавца. Подробнее — [как платить за границей](/blog/pay-abroad-2026/).
 
 **Что брать с собой:**
 - **Наличные в евро или долларах** — основной запас (10 000-30 000 ₽ на двоих)

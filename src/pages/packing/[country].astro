@@ -286,7 +286,7 @@ const ldJson = {
         <li><a href="/seasons/">Сезоны по месяцам — когда ехать</a></li>
         {pillarUrl && <li><a href={pillarUrl}>Авторский гайд {d.cases.prep}</a></li>}
         <li><a href="/packing/">Все чек-листы по странам</a></li>
-        <li>{tourOffer.kind === 'excursion' ? 'Для прогулок с гидом — ' : 'Не хочется собирать маршрут самому — '}<a href={tourOffer.href} target="_blank" rel="sponsored noopener">{tourOffer.kind === 'excursion' ? `экскурсии ${d.cases.loc} на Sputnik8` : `авторские туры ${d.cases.vP} с небольшой группой`}</a>.</li>
+        {tourOffer && <li>Для прогулок с гидом — <a href={tourOffer.href} target="_blank" rel="sponsored noopener">экскурсии {d.cases.loc} на Sputnik8</a>.</li>}
       </ul>
     </section>
 

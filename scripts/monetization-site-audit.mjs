@@ -12,7 +12,7 @@ import { parse } from 'parse5';
 
 const coverage = JSON.parse(readFileSync(new URL('../reviews/article-affiliate-coverage.json', import.meta.url), 'utf8')).articles;
 
-const DEEP_LINK_REQUIRED = new Set(['aviasales', 'cherehapa', 'ostrovok', 'airalo', 'youtravel']);
+const DEEP_LINK_REQUIRED = new Set(['aviasales', 'cherehapa', 'ostrovok', 'yandex_travel', 'airalo']);
 
 function walk(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -55,15 +55,13 @@ function isGenericBuiltHref(href, partner) {
   if (partner === 'aviasales') return !targetUrl || !targetUrl.pathname.includes('/search/');
   if (partner === 'cherehapa') return !targetUrl || !(targetUrl.searchParams.get('countries[0]') || targetUrl.searchParams.get('countryGroups[0]'));
   if (partner === 'ostrovok') return !targetUrl || path === '' || path === '/hotel';
+  if (partner === 'yandex_travel') return !targetUrl || path === '' || path === '/hotels';
   if (partner === 'airalo') return !targetUrl || !/\/ru\/[a-z0-9-]+-esim$/i.test(path);
-  if (partner === 'youtravel') return !targetUrl || !/\/tours\/(?:country\/|region\/|\d+\/)/.test(path);
   return false;
 }
 
 function hasAttribution(href, partner) {
   if (partner === 'airalo') return /^546042_[a-z0-9_]+$/i.test(queryParam(href, 'sharedID'));
-  if (partner === 'youtravel') return !!queryParam(href, 'sub1');
-  if (partner === 'platipomiru') return queryParam(href, 'utm_source') === 'traveltribe';
   return !!queryParam(href, 'sub_id');
 }
 
@@ -103,6 +101,10 @@ export function auditMonetization(dist, articleCoverage = coverage) {
     for (const match of html.matchAll(/<a\b[^>]*\bhref=(?:"[^"]*"|'[^']*')[^>]*>/gi)) {
       const tag = match[0];
       const href = attr(tag, 'href');
+      if (/(?:^|\b)(?:youtravel\.me|travelme\.g2afse\.com|platipomiru\.com)(?=[/:?#&"']|$)/i.test(href)) {
+        errors.push(`${path}: ссылка на снятую программу`);
+        continue;
+      }
       const partner = classifyPartner(href);
       if (!partner) continue;
       const relValue = attr(tag, 'rel').split(/\s+/).filter(Boolean);

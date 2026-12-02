@@ -61,7 +61,7 @@ test('polar and multi-country itineraries do not promise a hotel or airport in t
   const polar=tripServices({pathname:'/antarctica/'});
   assert.match(polar[0].label,/перед экспедицией/);
   assert.equal(polar[0].generic,true);
-  assert.equal(new URL(polar[0].href).searchParams.get('u'),null);
+  assert.equal(new URL(polar[0].href).searchParams.get('u'),'https://travel.yandex.ru/hotels/');
   assert.match(polar[1].label,/Ушуая/);
   assert.match(new URL(polar[1].href).searchParams.get('u'),/USH1$/);
   const route=tripServices({pathname:'/trips/january/guatemala-belize/'});
@@ -105,4 +105,17 @@ test('holiday guides leave the arrival airport to the reader in both placements'
       assert.equal(items.find(item=>item.offer==='insurance').destination,destination);
     }
   }
+});
+
+test('stay partners match the chosen geo catalogue and retain TP tracking', () => {
+  const hotel = (path, destination) => tripServices({pathname:path, destination}).find(item => item.offer === 'stay');
+  const china = hotel('/china/', 'china');
+  assert.equal(china.partner, 'yandex_travel');
+  const chinaLink = new URL(china.href);
+  assert.equal(chinaLink.hostname, 'yandex.tpk.mx');
+  assert.equal(chinaLink.searchParams.get('u'), 'https://travel.yandex.ru/hotels/china/');
+  assert.equal(chinaLink.searchParams.get('sub_id'), china.ctaId);
+  assert.equal(chinaLink.searchParams.get('erid'), '2VtzqvB3eMM');
+  assert.equal(new URL(hotel('/bolivia/', 'bolivia').href).hostname, 'ostrovok.tpk.mx');
+  assert.equal(hotel('/compare/', undefined).generic, true);
 });

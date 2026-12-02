@@ -32,20 +32,10 @@ export const TP_LINKS = {
   // клики по снятому шортлинку — риск, который не виден до потери денег.
   // Проверено curl 03.08.2026: оба ведут на cherehapa.ru с erid, marker разный.
   cherehapa:  'https://cherehapa.tpk.mx/fkM7suze?erid=2VtzquZTwb5',
-  // PlatipoMiru: виртуальные карты USD/EUR для россиян (Visa/MC иностранного эмитента).
-  // CPA-партнёрка. ⛔ Метки erid НЕТ и не будет: партнёр её не выдаёт (решение Никиты
-  // 24.08.2026 — тему закрыть и в отчётах больше не поднимать). Ссылка идёт с
-  // rel="sponsored"; за формулировки маркировки отвечает Никита сам.
-  platipomiru: 'https://platipomiru.com/?utm_source=traveltribe&utm_medium=cpa',
-  // YouTravel.me: АВТОРСКИЕ туры с экспертами (малые группы) — вертикаль «не планировать
-  // самому, поехать с гидом». On-brand для DIY-аудитории. CPA g2afse (pid=1163).
-  // ⛔ Метки erid НЕТ и не будет: партнёр её не выдаёт (решение Никиты 24.08.2026 —
-  // тему закрыть и в отчётах больше не поднимать). Ссылка идёт с rel="sponsored";
-  // за формулировки маркировки отвечает Никита сам.
-  youtravel:  'https://travelme.g2afse.com/click?pid=1163&offer_id=1',
   // ─── РФ-направления (внутренний туризм) — все tpk.mx с erid (38-ФЗ) ───
   // Суточно: посуточная аренда жилья в РФ (частный сектор, апартаменты).
   sutochno:    'https://sutochno.tpk.mx/9wjPjf99?erid=2VtzqusFnyD',
+  avitoTravel: 'https://avito.tpk.mx/ScetMfKX?erid=2VtzqvFVcCP',
   // Яндекс Путешествия: отели РФ (альтернатива Островку, сильный РФ-инвентарь).
   yandexTravel:'https://yandex.tpk.mx/ubagzDqF?erid=2VtzqvB3eMM',
   // Отелло (2ГИС на инвентаре Островка, ТОЛЬКО РФ): 13% с брони — лучшая ставка на
@@ -214,7 +204,7 @@ export const preferredTourCountry = (destinationSlug, subId) => {
   const sputnik = sputnik8City(destinationSlug, subId);
   return sputnik
     ? {href:sputnik,partner:'sputnik8',kind:'excursion'}
-    : {href:youtravelCountry(destinationSlug,subId),partner:'youtravel',kind:'multiday'};
+    : null;
 };
 
 // Мир Турбаз: регионы, где база отдыха — основной формат жилья. Алтая здесь нет
@@ -251,134 +241,30 @@ export const otelloStay = (subId) =>
 export const sutochnoRegion = (regionUrl, subId) => tpkDeep('sutochno', regionUrl, subId);
 
 
+// Keep location and accommodation type when moving a rental link.
+const RENTAL_TARGETS = {
+  'https://adler.sutochno.ru/': 'adler/filter-flats/',
+  'https://mahachkala.sutochno.ru/': 'makhachkala/filter-flats/',
+  'https://petrozavodsk.sutochno.ru/': 'petrozavodsk/filter-flats/',
+  'https://petrozavodsk.sutochno.ru/region': 'republic-of-karelia/filter-flats/',
+  'https://sortavala.sutochno.ru/': 'sortavala/',
+};
+
+export function preferredRental(regionUrl, subId) {
+  const target = RENTAL_TARGETS[regionUrl];
+  return target
+    ? { partner: 'yandex_travel', href: tpkDeep('yandexTravel', `https://travel.yandex.ru/hotels/${target}`, subId) }
+    : { partner: 'sutochno', href: sutochnoRegion(regionUrl, subId) };
+}
+
+export const avitoTravelSearch = subId =>
+  tpkDeep('avitoTravel', 'https://avito.ru/all/travel', subId);
+
 // Островок без города (общий поиск) + постраничная метка. Отдельно от ostrovokCity:
 // там, где страна поездки заранее неизвестна (чек-листы, сборы), город подставить нечего.
 export const ostrovokSearch = (subId) =>
   TP_LINKS.ostrovok + (subId ? `&sub_id=${cleanSubId(subId)}` : '');
 
-
-
-// YouTravel: постраничная метка. Сеть Affise принимает sub1..sub5 на своей
-// стороне и в адрес назначения их НЕ пробрасывает — проверено 20.08.2026 с
-// хостинга: шесть вариантов имени параметра (sub1, sub2, sub_id, sub_id1,
-// aff_sub, utm_content) дали один и тот же лендинг с пустым utm_content, но
-// каждый раз со свежим click_id, то есть клик засчитывается и ссылка не
-// ломается.
-//
-// ⚠ Записывает ли Affise sub1 в отчёт партнёра — по редиректу не видно, это
-// проверяется ТОЛЬКО в кабинете партнёрки. Пока не проверено там, метку
-// считать гипотезой: она безопасна (ссылка работает), но полагаться на неё
-// в отчётах рано.
-//
-// ⛔ Проверять доступность этой ссылки с макбука бесполезно: с него
-// travelme.g2afse.com рвёт TLS-рукопожатие, а с хостинга сайта та же ссылка
-// отдаёт 302 на youtravel.me. «Ссылка мертва» с ноутбука — ложный вывод.
-export const youtravelSub = (subId) =>
-  TP_LINKS.youtravel + (subId ? `&sub1=${cleanSubId(subId)}` : '');
-
-// Affise's redirect replaces the configured advertiser URL, including tracking.
-// Keep its observed partner/sid/click_id parameters. Macros must remain literal
-// inside the target before encoding the complete redirect once: otherwise Affise
-// forwards %7Bclickid%7D instead of generating the merchant's real click ID.
-// Verified against the default offer and concrete tour redirects, 24.10.2026.
-export function youtravelDeep(targetUrl, subId) {
-  const target = new URL(targetUrl);
-  if (target.protocol !== 'https:' || target.hostname !== 'youtravel.me' || target.username || target.password || target.port || target.search || target.hash || !target.pathname.startsWith('/tours/')) throw new Error('Invalid YouTravel target');
-  const pid = new URL(TP_LINKS.youtravel).searchParams.get('pid');
-  const trackedTarget = `${target.origin}${target.pathname}?partner=affise&click_id={clickid}&sid=${pid}&utm_medium=cpa&utm_source=${pid}&utm_campaign=affise&utm_content={sub1}`;
-  return `${youtravelSub(subId)}&redirect=${encodeURIComponent(trackedTarget)}`;
-}
-
-
-// YouTravel: SEO-каталоги стран и регионов из официальных sitemap, сверено
-// 30.08.2026. Affise принимает `redirect` как deep-link назначения; живой клик
-// проверен на Грузии. Значения здесь — не придуманные слаги: каждая страница
-// есть у партнёра; Камчатка/Карелия/Дагестан/Алтай дополнительно проверены 200+H1.
-const YOUTRAVEL_DESTINATION = {
-  'australia-east': 'country/австралия',
-  'australia-north': 'country/австралия',
-  bali: 'region/bali',
-  'sumatra-kalimantan': 'country/индонезия',
-  'raja-ampat': 'country/индонезия',
-  'new-zealand': 'country/новая_зеландия',
-  kenya: 'country/кения',
-  'south-africa': 'country/юар',
-  uae: 'country/оаэ',
-  'saudi-arabia': 'country/саудовская_аравия',
-  oman: 'country/оман',
-  qatar: 'country/катар',
-  turkey: 'country/турция',
-  egypt: 'country/египет',
-  morocco: 'country/марокко',
-  israel: 'country/израиль',
-  iran: 'country/иран',
-  jordan: 'country/иордания',
-  tanzania: 'country/танзания',
-  madagascar: 'country/мадагаскар',
-  mauritius: 'country/маврикий',
-  seychelles: 'country/сейшелы',
-  japan: 'country/япония',
-  'japan-hokkaido': 'country/япония',
-  'hong-kong': 'country/гонконг',
-  'south-korea': 'country/южная_корея',
-  thailand: 'country/таиланд',
-  vietnam: 'country/вьетнам',
-  'india-goa': 'region/goa',
-  'sri-lanka': 'country/шри-ланка',
-  maldives: 'country/мальдивы',
-  georgia: 'country/грузия',
-  armenia: 'country/армения',
-  kyrgyzstan: 'country/киргизия',
-  uzbekistan: 'country/узбекистан',
-  tajikistan: 'country/таджикистан',
-  abkhazia: 'country/abhazia',
-  kazakhstan: 'country/казахстан',
-  china: 'country/китай',
-  hainan: 'country/китай',
-  malaysia: 'country/малайзия',
-  philippines: 'country/филиппины',
-  cambodia: 'country/камбоджа',
-  singapore: 'country/сингапур',
-  nepal: 'country/непал',
-  serbia: 'country/сербия',
-  finland: 'country/финляндия',
-  cyprus: 'country/кипр',
-  switzerland: 'country/швейцария',
-  'italy-north': 'country/италия',
-  'italy-south': 'country/италия',
-  spain: 'country/испания',
-  greece: 'country/греция',
-  croatia: 'country/хорватия',
-  iceland: 'country/исландия',
-  norway: 'country/норвегия',
-  usa: 'country/сша',
-  'canada-rockies': 'country/канада',
-  'canada-east': 'country/канада',
-  mexico: 'country/мексика',
-  cuba: 'country/куба',
-  'dominican-republic': 'country/доминикана',
-  'guatemala-belize': 'region/centralnaya-amerika',
-  'costa-rica-panama': 'region/centralnaya-amerika',
-  'chile-patagonia': 'region/patagoniya',
-  'chile-fjords': 'country/чили',
-  peru: 'country/перу',
-  bolivia: 'country/боливия',
-  chile: 'country/чили',
-  argentina: 'country/аргентина',
-  ecuador: 'country/эквадор',
-  brazil: 'country/бразилия',
-  antarctica: 'country/antarctica',
-  kamchatka: 'region/kamchatka',
-  karelia: 'region/karelia',
-  dagestan: 'region/dagestan',
-  altai: 'region/altai',
-};
-
-export const youtravelCountry = (countrySlug, subId) => {
-  const destination = YOUTRAVEL_DESTINATION[countrySlug];
-  if (!destination) return youtravelSub(subId);
-  return youtravelDeep(`https://youtravel.me/tours/${destination}`, subId);
-};
 
 
 // ── Отели: страна вместо пустой формы ────────────────────────────────────────
@@ -420,6 +306,78 @@ export const ostrovokCountry = (dirSlug, subId) => {
   return c ? tpkDeep('ostrovok', `https://ostrovok.ru/hotel/${c}/`, subId) : ostrovokSearch(subId);
 };
 
+// Same destination on Yandex Travel. City targets are separate so a city
+// search never falls back to a broader catalogue at the new merchant.
+const YANDEX_STAY_COUNTRY = {
+  abkhazia: 'abkhazia/',
+  altai: 'altai-republic/',
+  argentina: 'argentina/',
+  armenia: 'armenia/',
+  'australia-east': 'australia/map/',
+  'australia-north': 'australia/map/',
+  azerbaijan: 'azerbaijan/map/',
+  bali: 'bali/map/',
+  'canada-rockies': 'canada/map/',
+  'canada-east': 'canada/map/',
+  china: 'china/',
+  dagestan: 'republic-of-dagestan/map/',
+  egypt: 'egypt/',
+  hainan: 'hainan/map/',
+  'hong-kong': 'hong-kong-hong-kong-cn/map/',
+  italy: 'italy/',
+  'italy-north': 'italy/',
+  'italy-south': 'italy/',
+  karelia: 'republic-of-karelia/',
+  montenegro: 'montenegro/',
+  morocco: 'morocco/',
+  'south-korea': 'republic-of-korea/',
+  japan: 'japan/',
+  spain: 'spain/',
+  thailand: 'thailand/',
+  turkey: 'turkey/map/',
+  usa: 'united-states/map/',
+  vietnam: 'vietnam/',
+};
+
+const YANDEX_STAY_CITY = {
+  'armenia/yerevan': 'yerevan/',
+  'china/beijing': 'beijing/map/',
+  'china/guangzhou': 'guangzhou/',
+  'china/hong_kong': 'hong-kong-hong-kong-cn/map/',
+  'china/shanghai': 'shanghai/',
+  'egypt/sharm_el_sheikh': 'sharm-el-sheikh/map/',
+  'georgia/batumi': 'batumi/',
+  'georgia/tbilisi': 'tbilisi/',
+  'japan/kyoto': 'kyoto/',
+  'japan/tokyo': 'tokyo/map/',
+  'italy/milan': 'milan/',
+  'south_korea/seoul': 'seoul/',
+  'spain/barcelona': 'barcelona/map/',
+  'thailand/south_thailand_phuket_vicinity': 'phuket/map/',
+  'turkey/istanbul': 'istanbul-istanbul-tr/map/',
+  'vietnam/da_nang2': 'da-nang/map/',
+  'vietnam/nha_trang': 'nha-trang/map/',
+};
+
+export const yandexStaySearch = subId => tpkDeep('yandexTravel', 'https://travel.yandex.ru/hotels/', subId);
+
+export function preferredStayPartner(destination, country, city) {
+  const target = country && city
+    ? YANDEX_STAY_CITY[`${country}/${city}`]
+    : YANDEX_STAY_COUNTRY[destination];
+  return target ? 'yandex_travel' : 'ostrovok';
+}
+
+export function preferredStayCountry(destination, subId) {
+  const target = YANDEX_STAY_COUNTRY[destination];
+  return target ? tpkDeep('yandexTravel', `https://travel.yandex.ru/hotels/${target}`, subId) : ostrovokCountry(destination, subId);
+}
+
+export function preferredStayCity(country, city, subId) {
+  const target = YANDEX_STAY_CITY[`${country}/${city}`];
+  return target ? tpkDeep('yandexTravel', `https://travel.yandex.ru/hotels/${target}`, subId) : ostrovokCity(country, city, subId);
+}
+
 // Единый переход от общего оффера к проверенному страновому. Нужен старым
 // статьям: их вручную написанные ссылки остаются рабочим fallback без JS, а
 // общий денежный слой уточняет назначение до первого клика.
@@ -427,6 +385,6 @@ export function destinationAffiliateUrl(partner, destination, subId) {
   if (!destination) return null;
   if (partner === 'cherehapa') return cherehapaCountry(destination, subId);
   if (partner === 'ostrovok') return ostrovokCountry(destination, subId);
-  if (partner === 'youtravel') return youtravelCountry(destination, subId);
+  if (partner === 'yandex_travel' && YANDEX_STAY_COUNTRY[destination]) return preferredStayCountry(destination, subId);
   return null;
 }

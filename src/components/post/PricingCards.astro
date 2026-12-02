@@ -2,6 +2,8 @@
 // Swiss comparison grid (BRANDBOOK §4/§5): hairlines only, no radius/shadow.
 // Card-first layout: каждая колонка цельная карточка (head -> price -> features),
 // с ровными рядами через subgrid на tablet/desktop.
+import { classifyPartner } from '../../data/monetization.js';
+
 interface Tier {
   tier: string;
   price: string;
@@ -52,7 +54,7 @@ const colClass = `pricing-cards--cols-${tiers.length}${hasCta ? ' pricing-cards-
       {hasCta && (
         <div class="pc-cta-wrap">
           {t.ctaHref && (
-            <a class={t.featured ? 'aff-btn' : 'pc-cta'} href={t.ctaHref} rel="sponsored noopener" target="_blank">
+            <a class={t.featured ? 'aff-btn' : 'pc-cta'} href={t.ctaHref} rel={classifyPartner(t.ctaHref) ? 'sponsored noopener' : 'noopener'} target="_blank">
               {t.ctaLabel || 'Подобрать вариант'}
             </a>
           )}

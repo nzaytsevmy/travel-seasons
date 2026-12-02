@@ -13,7 +13,7 @@ import { auditMonetization } from '../scripts/monetization-site-audit.mjs';
 import { EXPENSIVE_DESTINATION_POSTS, expensiveDestinationSlug } from '../src/data/monetization.js';
 
 const FLIGHT = 'https://aviasales.tpk.mx/JCSPlC17?erid=2Vtzqxkn4LF&sub_id=probe&u=https%3A%2F%2Fwww.aviasales.ru%2Fsearch%2FMOW1509UIO1';
-const TOUR = 'https://travelme.g2afse.com/click?pid=1163&offer_id=1&sub1=probe&redirect=https%3A%2F%2Fyoutravel.me%2Ftours%2Fcountry%2Fantarctica';
+const TOUR = 'https://level.tpk.mx/CraFALLJ?erid=2VtzquiMsH9&sub_id=probe';
 const INSURANCE = 'https://cherehapa.tpk.mx/fkM7suze?erid=2VtzquZTwb5&sub_id=probe&u=https%3A%2F%2Fcherehapa.ru%2Ftravel%2F%3Fcountry%3Decuador';
 
 const link = (href) => `<a href="${href}" class="aff-cta" rel="sponsored">ссылка</a>`;
@@ -47,9 +47,26 @@ test('дорога первой — проверка молчит', () => {
   assert.deepEqual(firstMoneyErrors(result), []);
 });
 
-test('авторский тур первой — тоже норма', () => {
+test('готовый тур первым — тоже норма', () => {
   const result = withDist({ 'blog/antarctica-cruise-2026': page(TOUR, INSURANCE) });
   assert.deepEqual(firstMoneyErrors(result), []);
+});
+
+test('аудит блокирует партнёрские и прямые ссылки снятых офферов', () => {
+  for (const target of [
+    'https://travelme.g2afse.com/click',
+    'https://youtravel.me/tours/123/example/',
+    'https://kb.platipomiru.com/cards/',
+  ]) {
+    const result = withDist({'blog/galapagos-2026': page(FLIGHT, target)});
+    assert.ok(result.errors.some(item => item.includes('ссылка на снятую программу')), target);
+  }
+});
+
+test('общая витрина Яндекс Путешествий не проходит за локальное жильё', () => {
+  const generic = 'https://yandex.tpk.mx/ubagzDqF?erid=2VtzqvB3eMM&sub_id=probe&u=https%3A%2F%2Ftravel.yandex.ru%2Fhotels%2F';
+  const result = withDist({'packing/bolivia': page(generic)});
+  assert.ok(result.errors.some(item => item.includes('yandex_travel ведёт в общий каталог')));
 });
 
 test('дорогое направление вовсе без дороги и тура — проверка краснеет', () => {

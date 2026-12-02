@@ -31,6 +31,13 @@ volatileFacts:
     reviewAfter: 2026-12-29
     fallback: "Перепроверить тариф Odakyu, билеты и часы обоих храмов. Убрать неподтверждённые цены."
 checks:
+  - date: 2026-12-02
+    what: "Выбор отеля в Токио перед Камакурой"
+    changed: "Ссылка для ночёвки перед поездкой открывает карту Токио."
+    minor: true
+    sources:
+      - name: "Выбор отеля в Токио перед Камакурой"
+        url: "https://travel.yandex.ru/hotels/tokyo/map/"
   - date: 2026-11-29
     minor: true
     what: "Храмы Камакуры и дневной проездной Enoden"
@@ -90,10 +97,10 @@ checks:
         url: "https://yhunter.ru/blog/travel/japan-2025-2/"
 ---
 
-import { ostrovokCity, tpkDeep } from '../../data/affiliate.js';
+import { ostrovokCity, tpkDeep, preferredStayCity } from '../../data/affiliate.js';
 
 export const kamakuraWalks = tpkDeep('tripster', 'https://experience.tripster.ru/experience/Kamakura/', 'kamakura_walks');
-export const tokyoStay = ostrovokCity('japan', 'tokyo', 'kamakura_tokyo_base');
+export const tokyoStay = preferredStayCity('japan', 'tokyo', 'kamakura_tokyo_base');
 
 export const kamakuraStay = ostrovokCity('japan', 'kamakura', 'kamakura_overnight');
 

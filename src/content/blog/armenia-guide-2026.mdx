@@ -24,6 +24,13 @@ qualityScore:
   overall: 8.5
   ceiling: "Потолок 8,5/10: независимая редакционная проверка рукописи; полный рендер, CI, публикация и live не приняты. Рост трафика и дохода не измерен."
 checks:
+  - date: 2026-12-02
+    what: "Восьмидневный тур по Армении"
+    changed: "Поставлена ссылка на конкретную восьмидневную программу со стартом в Ереване."
+    minor: true
+    sources:
+      - name: "Восьмидневный тур по Армении"
+        url: "https://www.sputnik8.com/ru/yerevan/activities/16121-obzornyy-tur-po-armenii-8-dney-7-nochey"
   - date: 2026-11-24
     what: "Связь с отдельным маршрутом"
     changed: "Добавлена контекстная ссылка на обзор Гарни из Еревана. Сверены адрес и содержание целевой страницы."
@@ -97,10 +104,10 @@ checks:
 ---
 import PricingCards from '../../components/post/PricingCards.astro';
 import CountryMap from '../../components/CountryMap.astro';
-import { aviasalesRoute, ostrovokCity, youtravelCountry } from '../../data/affiliate.js';
+import { aviasalesRoute, ostrovokCity, tpkDeep, preferredStayCity } from '../../data/affiliate.js';
 
 export const aviaYerevan = aviasalesRoute('MOW', 'EVN', 'armenia_guide_2026');
-export const hotelsYerevan = ostrovokCity('armenia', 'yerevan', 'armenia_guide_2026_stay');
+export const hotelsYerevan = preferredStayCity('armenia', 'yerevan', 'armenia_guide_2026_stay');
 export const hotelsDilijan = ostrovokCity('armenia', 'dilijan', 'armenia_guide_2026_north');
 export const hotelsGoris = ostrovokCity('armenia', 'goris', 'armenia_guide_2026_south');
 
@@ -330,7 +337,7 @@ export const hotelsGoris = ostrovokCity('armenia', 'goris', 'armenia_guide_2026_
 
 **Если есть лишний день-два, юг Армении стоит того: там монастырь Татев и самая длинная в мире реверсивная канатка.** Это полноценное путешествие, а не выезд из города.
 
-<a href={youtravelCountry('armenia', 'armenia_south_tour')} rel="sponsored noopener">Сравнить туры по Армении</a> — проверьте, есть ли в программе Татев, ночёвки на юге и нужный вам транспорт.
+<a href={tpkDeep('sputnik8', 'https://www.sputnik8.com/ru/yerevan/activities/16121-obzornyy-tur-po-armenii-8-dney-7-nochey', 'armenia_south_tour')} class="aff-cta" rel="sponsored noopener">Посмотреть восьмидневный тур по Армении</a> — проверьте, есть ли в программе Татев, ночёвки на юге и нужный вам транспорт.
 
 - **Татев** — средневековый монастырь на краю ущелья, к которому ведёт канатная дорога **«Крылья Татева»** длиной 5,7 км (занесена в Книгу рекордов). Дорога от Еревана дальняя (около 250 км), поэтому Татев обычно берут с ночёвкой или длинным туром.
 - **Нораванк** — монастырь из красного камня в узком каньоне, по пути на юг; один из самых живописных в стране.

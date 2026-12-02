@@ -25,6 +25,13 @@ coverPosition: "center 50%"
 coverPositionCard: "center 50%"
 author: "Никита Зайцев"
 checks:
+  - date: 2026-12-02
+    what: "Поиск отелей в Шарм-эль-Шейхе"
+    changed: "Поиск жилья в Шарме ведёт на карту Шарм-эль-Шейха."
+    minor: true
+    sources:
+      - name: "Поиск отелей в Шарм-эль-Шейхе"
+        url: "https://travel.yandex.ru/hotels/sharm-el-sheikh/map/"
   - date: 2026-11-29
     minor: true
     what: "Тариф электронной визы и документы для въезда"
@@ -143,7 +150,7 @@ reviewRef: "reviews/blog/egypt-guide-2026.json"
 
 import AffiliateNote from '../../components/post/AffiliateNote.astro';
 import CountryMap from '../../components/CountryMap.astro';
-import { aviasalesRoute, cherehapaCountry, tpkDeep, ostrovokCity } from '../../data/affiliate.js';
+import { aviasalesRoute, cherehapaCountry, tpkDeep, ostrovokCity, preferredStayCity } from '../../data/affiliate.js';
 
 export const flightsHurghada = aviasalesRoute('MOW', 'HRG', 'egypt_guide_2026_flights_hrg', 9);
 export const insurance = cherehapaCountry('egypt', 'egypt_guide_2026_insurance');
@@ -160,7 +167,7 @@ export const insurance = cherehapaCountry('egypt', 'egypt_guide_2026_insurance')
 
 Матрица разделяет три разные задачи. «Пляж» означает не только возможность зайти в воду, но и комфорт после выхода из неё. «Под водой» учитывает тёплое море и длинный световой день. «Каир и Луксор» оценивает наземные прогулки, а не температуру у бассейна.
 
-После выбора месяца сравните <a href={ostrovokCity('egypt', 'hurghada', 'egypt_hurghada_stay')} rel="sponsored noopener">отели Хургады</a> и <a href={ostrovokCity('egypt', 'sharm_el_sheikh', 'egypt_sharm_stay')} rel="sponsored noopener">отели Шарм-эль-Шейха</a>. Смотрите пляж и расположение отеля.
+После выбора месяца сравните <a href={ostrovokCity('egypt', 'hurghada', 'egypt_hurghada_stay')} rel="sponsored noopener">отели Хургады</a> и <a href={preferredStayCity('egypt', 'sharm_el_sheikh', 'egypt_sharm_stay')} rel="sponsored noopener">отели Шарм-эль-Шейха</a>. Смотрите пляж и расположение отеля.
 
 ![Матрица Египта по месяцам для пляжа, дайвинга и поездок в Каир и Луксор](./_images/egypt/season-matrix.svg)
 
@@ -211,7 +218,7 @@ export const insurance = cherehapaCountry('egypt', 'egypt_guide_2026_insurance')
 
 ![Красное море и курортная застройка Хургады](./_images/egypt-2026/hurghada-coast.jpg)
 
-Откройте на карте <a href={ostrovokCity('egypt', 'hurghada', 'egypt_hurghada_map')} rel="sponsored noopener">жильё в Хургаде</a> или <a href={ostrovokCity('egypt', 'sharm_el_sheikh', 'egypt_sharm_map')} rel="sponsored noopener">жильё в Шарме</a> и проверьте конкретный берег выбранного отеля.
+Откройте на карте <a href={ostrovokCity('egypt', 'hurghada', 'egypt_hurghada_map')} rel="sponsored noopener">жильё в Хургаде</a> или <a href={preferredStayCity('egypt', 'sharm_el_sheikh', 'egypt_sharm_map')} rel="sponsored noopener">жильё в Шарме</a> и проверьте конкретный берег выбранного отеля.
 
 **Хургада** удобнее, если нужен песчаный вход, короткий трансфер к Луксору и большой выбор пакетных отелей. Но «Хургада» включает Макади-Бей, Сома-Бей, Сахл-Хашиш и сам город — пляжи и удалённость у них разные. Домашний риф чаще слабее, чем в Шарме, а хороший снорклинг требует лодки.
 

@@ -11,6 +11,13 @@ author: "Никита Зайцев"
 tags: ["Египет", "Хургада", "Шарм-эль-Шейх", "Сравнение", "2026"]
 sourceType: "compilation"
 checks:
+  - date: 2026-12-02
+    what: "Отели Шарм-эль-Шейха в сравнении курортов"
+    changed: "У Шарма отдельная карта отелей. Хургада остаётся в своей подборке."
+    minor: true
+    sources:
+      - name: "Отели Шарм-эль-Шейха в сравнении курортов"
+        url: "https://travel.yandex.ru/hotels/sharm-el-sheikh/map/"
   - date: 2026-11-29
     minor: true
     what: "Документы для Хургады и границы синайского штампа"
@@ -106,7 +113,7 @@ volatileFacts:
     fallback: "Сверить визовые требования по первичному источнику; при разночтениях оставить платность визы для материка и официальный источник без неподтверждённой суммы"
 ---
 import AffiliateNote from '../../components/post/AffiliateNote.astro';
-import { cherehapaCountry, ostrovokCity, aviasalesRoute } from '../../data/affiliate.js';
+import { cherehapaCountry, ostrovokCity, aviasalesRoute, preferredStayCity } from '../../data/affiliate.js';
 
 «Хургада или Шарм?» — главный спор перед Египтом. Оба на Красном море, климат почти одинаковый, поэтому выбор идёт не по сезону (как Пхукет и Самуи), а по другим вещам: где лучше дайвинг, где дешевле, где удобнее с детьми и, внезапно, где не нужна платная виза. Разберём по полочкам.
 
@@ -157,7 +164,7 @@ import { cherehapaCountry, ostrovokCity, aviasalesRoute } from '../../data/affil
 
 Хургада традиционно дешевле по турам, питанию, экскурсиям и развлечениям. При бюджете до ~280 000 ₽ на двоих предложения по обоим курортам сопоставимы по наполнению, но в среднем Хургада выходит выгоднее.
 
-На свои даты сравните <a href={ostrovokCity('egypt', 'hurghada', 'hurghada_sharm_hrg_stay')} rel="sponsored noopener">отели в Хургаде</a> и <a href={ostrovokCity('egypt', 'sharm_el_sheikh', 'hurghada_sharm_ssh_stay')} rel="sponsored noopener">отели в Шарм-эль-Шейхе</a> с одинаковым питанием и условиями отмены.
+На свои даты сравните <a href={ostrovokCity('egypt', 'hurghada', 'hurghada_sharm_hrg_stay')} rel="sponsored noopener">отели в Хургаде</a> и <a href={preferredStayCity('egypt', 'sharm_el_sheikh', 'hurghada_sharm_ssh_stay')} rel="sponsored noopener">отели в Шарм-эль-Шейхе</a> с одинаковым питанием и условиями отмены.
 
 **Шарм** позиционируется чуть более премиально (дайвинг, чистота, спокойствие) и стоит дороже на сравнимом уровне отелей.
 

@@ -25,22 +25,9 @@ for(const path of ['/bali/','/japan/','/oman/','/packing/turkey/','/packing/turk
  }
 }
 
-test('an expedition fallback still opens a multi-day product, not a city walk',async({page})=>{
+test('Antarctica links to the cruise operator without a city or affiliate fallback', async ({page}) => {
   await page.goto('/antarctica/');
-  const expeditionTours = tourCollection('antarctica');
-  const section = page.locator('[data-tour-picks]');
-  if (expeditionTours.length < 3) {
-    await expect(section).toHaveCount(0);
-    const fallback = page.getByRole('link', { name: 'авторские экспедиции с организатором' });
-    await expect(fallback).toHaveAttribute('data-cta-prepared', '1');
-    const href = new URL(await fallback.getAttribute('href') as string);
-    const target = new URL(href.searchParams.get('redirect') as string);
-    expect(target.origin + target.pathname).toBe('https://youtravel.me/tours/country/antarctica');
-    return;
-  }
-  const product = section.locator('a[data-partner="youtravel"]').first();
-  await expect(product).toHaveAttribute('data-cta-prepared','1');
-  const target=new URL(new URL(await product.getAttribute('href') as string).searchParams.get('redirect') as string);
-  expect(target.hostname).toBe('youtravel.me');
-  expect(target.pathname).toMatch(/^\/tours\/\d+\//);
+  await expect(page.getByRole('link', {name: /экспедиционный круиз Poseidon Expeditions/}))
+    .toHaveAttribute('href', 'https://poseidonexpeditions.com/uk/antarctica/antarctic-peninsula-best-of-antarctica/');
+  await expect(page.locator('a[href*="g2afse.com"], a[href*="platipomiru.com"]')).toHaveCount(0);
 });

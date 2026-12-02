@@ -822,16 +822,6 @@ test('Атрибуция: у каждой партнёрской ссылки е
   // страницу-источник было нельзя. Та же дыра нашлась ещё у семи партнёров через голый
   // TP_LINKS.*. Тест ловит КЛАСС бага на всём dist, а не конкретные страницы.
   //
-  // Исключения — только там, где метку физически выдаёт партнёр, а не мы:
-  //   platipomiru — своя CPA-ссылка без sub_id и без erid (erid ждём от партнёра).
-  //
-  // ⛔ g2afse (YouTravel) из общего исключения выведен 20.08.2026. Это главная
-  // денежная кнопка дорогих направлений (средний чек около 100 000 ₽), и она
-  // висела вообще без метки: понять, какая страница принесла заказ, было нельзя.
-  // Метка у этой сети своя — `sub1` вместо `sub_id`, поэтому проверяется
-  // отдельным правилом ниже.
-  //
-  const SKIP = /platipomiru\.com/;
   const bad: { file: string; href: string }[] = [];
   for (const f of files) {
     const html = readFileSync(f, 'utf8');
@@ -839,14 +829,11 @@ test('Атрибуция: у каждой партнёрской ссылки е
       // Астро кодирует «&» и как &amp;, и как &#x26; — раскодировать надо оба,
       // иначе тест объявляет обезличенными ссылки, у которых метка на месте.
       const href = unescapeAmp(m[1]);
-      if (!/tpk\.mx|pxf\.io|aviasales\.ru\/\?|g2afse\.com/.test(href)) continue;
-      if (SKIP.test(href)) continue;
+      if (!/tpk\.mx|pxf\.io|aviasales\.ru\/\?/.test(href)) continue;
       const rel = f.replace(DIST, '');
       const labelled = /pxf\.io/.test(href)
         ? /sharedID=546042_[a-z0-9_]+/.test(href)   // хвост после «_» обязан быть непустым
-        : /g2afse\.com/.test(href)
-          ? /[?&]sub1=[a-z0-9_]+/.test(href)        // Affise: своя метка, sub1
-          : /[?&]sub_id=[a-z0-9_]+/.test(href);
+        : /[?&]sub_id=[a-z0-9_]+/.test(href);
       if (!labelled) bad.push({ file: rel, href: href.slice(0, 110) });
     }
   }
@@ -2088,12 +2075,12 @@ test('Деньги: страновые CTA сохраняют выбранное
       }
     }
 
-    for (const тег of ссылкиСФрагментом(html, 'travelme.g2afse.com')) {
+    for (const тег of ссылкиСФрагментом(html, 'sputnik8.tpk.mx')) {
       туров++;
       const href = hrefИзТега(тег);
-      const target = назначение(href, 'redirect');
-      if (!/^https:\/\/youtravel\.me\/tours\/(country|region)\//.test(target)) {
-        ошибки.push(`${rel}: авторский тур открывает общий каталог — ${target || href}`);
+      const target = назначение(href, 'u');
+      if (!/^https:\/\/www\.sputnik8\.com\/ru\/.+/.test(target) || target === 'https://www.sputnik8.com/ru/countries') {
+        ошибки.push(`${rel}: экскурсия открывает общий каталог — ${target || href}`);
       }
     }
 

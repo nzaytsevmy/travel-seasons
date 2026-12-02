@@ -42,6 +42,13 @@ volatileFacts:
     reviewAfter: 2027-01-29
     fallback: "Проверить комнаты отдыха, душевые и бесплатные экскурсии; при отсутствии подтверждения оставить совет уточнить доступ в своей зоне у стойки информации"
 checks:
+  - date: 2026-12-02
+    what: "Гостиницы Шанхая для долгой пересадки"
+    changed: "Ссылки для ночёвки ведут в каталог Шанхая."
+    minor: true
+    sources:
+      - name: "Гостиницы Шанхая для долгой пересадки"
+        url: "https://travel.yandex.ru/hotels/shanghai/"
   - date: 2026-11-29
     minor: true
     what: "Бесплатные экскурсии и отдых при стыковке в аэропорту Пудун"
@@ -126,9 +133,9 @@ checks:
       - name: "Канал TravelTribe — прежние правила транзита, 14.11.2024"
         url: "https://t.me/traveltriberu/68"
 ---
-import { ostrovokCity } from '../../data/affiliate.js';
+import { preferredStayCity } from '../../data/affiliate.js';
 
-export const stay = ostrovokCity('china', 'shanghai', 'peresadka_v_shankhae_stay');
+export const stay = preferredStayCity('china', 'shanghai', 'peresadka_v_shankhae_stay');
 
 **При пересадке в Шанхае сначала проверьте три вещи: код аэропорта, порядок получения багажа и время следующего вылета.** Россиянину с обычным загранпаспортом для короткого выхода в город виза не нужна, но прогулка легко съедает запас на пересадку. Особенно если в билете прилёт в Пудун, а вылет из Хунцяо.
 
