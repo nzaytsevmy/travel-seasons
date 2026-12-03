@@ -1,5 +1,11 @@
 // Эти материалы согласованы для сайта и обычного RSS, но не для синдикации.
-export const siteOnlySlugs = Object.freeze(['novyy-god-tailand-2027', 'novyy-god-vietnam-2027', 'hram-uluvatu-bali']);
+export const siteOnlySlugs = Object.freeze([
+  'novyy-god-tailand-2027',
+  'novyy-god-vietnam-2027',
+  'hram-uluvatu-bali',
+  'novyy-god-kaliningrad-2027',
+  'bilety-na-poezd-novyy-god-2027',
+]);
 
 // В старых статьях ссылки размещены отдельными строками. Не передаём эти
 // строки в стороннюю ленту вместе с остальным текстом старых материалов.
@@ -18,8 +24,9 @@ export function withoutSiteOnlyLinks(body) {
         return unlinked;
       }
       // Удалять произвольный абзац опасно: при другом формате нужна правка вручную.
-      const standalone = line.match(/^\[[^\]]+\]\(\/blog\/([a-z0-9-]+)\/\):\s+(.+)$/);
-      if (!standalone || !siteOnlySlugs.includes(standalone[1]) || /\[[^\]]+\]\([^)]+\)/.test(standalone[2]) || siteOnlySlugs.some(slug => standalone[2].includes(`/blog/${slug}/`))) {
+      const standalone = line.match(/^\[[^\]]+\]\(\/blog\/([a-z0-9-]+)\/\)(?::\s+(.+))?$/);
+      const description = standalone?.[2] ?? '';
+      if (!standalone || !siteOnlySlugs.includes(standalone[1]) || /\[[^\]]+\]\([^)]+\)/.test(description) || siteOnlySlugs.some(slug => description.includes(`/blog/${slug}/`))) {
         throw new Error('Ссылка только для сайта должна быть отдельной строкой');
       }
       return null;

@@ -10,15 +10,22 @@ test('праздничные ссылки доступны на сайте и н
     ['fukuok-ili-haynan', 'novyy-god-vietnam-2027'],
     ['nyachang-fukuok-2026', 'novyy-god-vietnam-2027'],
     ['chto-vzyat-na-more-2026', 'hram-uluvatu-bali'],
+    ['novyy-god-2027-kuda-poehat', 'novyy-god-kaliningrad-2027'],
+    ['novyy-god-2027-kuda-poehat', 'bilety-na-poezd-novyy-god-2027'],
   ]) {
     const source = readFileSync(new URL(`../src/content/blog/${file}.mdx`, import.meta.url), 'utf8');
     const link = `/blog/${slug}/`;
     assert.ok(source.includes(link), `${file}: ссылка на сайте отсутствует`);
-    const filtered = withoutSiteOnlyLinks(source);
+    const body = source.replace(/^---\n[\s\S]*?\n---\n/, '');
+    const filtered = withoutSiteOnlyLinks(body);
     assert.ok(!filtered.includes(link), `${file}: ссылка осталась в сторонней ленте`);
     assert.ok(filtered.includes('## '), `${file}: основной текст должен сохраниться`);
   }
-  assert.deepEqual([...siteOnlySlugs].sort(), ['hram-uluvatu-bali', 'novyy-god-tailand-2027', 'novyy-god-vietnam-2027']);
+  assert.deepEqual([...siteOnlySlugs].sort(), [
+    'bilety-na-poezd-novyy-god-2027', 'hram-uluvatu-bali', 'novyy-god-kaliningrad-2027',
+    'novyy-god-tailand-2027', 'novyy-god-vietnam-2027',
+  ]);
+  assert.equal(withoutSiteOnlyLinks('Расписание ниже.\n[Калининград](/blog/novyy-god-kaliningrad-2027/)\nДругие города.'), 'Расписание ниже.\nДругие города.');
   assert.equal(withoutSiteOnlyLinks('Соседний текст без ссылки.\n'), 'Соседний текст без ссылки.\n');
   assert.throws(() => withoutSiteOnlyLinks('Важный текст со [ссылкой](/blog/novyy-god-vietnam-2027/) внутри.'), /отдельной строкой/);
   assert.throws(() => withoutSiteOnlyLinks('[Старый материал](/blog/bali-guide-2026/): Важное описание, а также [новый гид](/blog/novyy-god-tailand-2027/).'), /отдельной строкой/);
