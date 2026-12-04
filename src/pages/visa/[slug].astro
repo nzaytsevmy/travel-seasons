@@ -334,7 +334,17 @@ const ldJson = {
       <p>{stayAnswer}</p>
     </section>
 
-    {d.visa === 'free' && (
+    {d.visa === 'free' && vd.stayGuidance && (
+      <section class="visa-block">
+        <h2>Что нужно для въезда</h2>
+        <p>{vd.docs}</p>
+        {vd.arrivalCardSource && <p>Заполните <a href={vd.arrivalCardSource}>карту прибытия</a> онлайн заранее или по прибытии, в том числе на бумаге.</p>}
+        <p>{vd.stayGuidance}</p>
+        <p><a href={vd.entrySource}>Разъяснения консульского департамента МИД КНР</a></p>
+      </section>
+    )}
+
+    {d.visa === 'free' && !vd.stayGuidance && (
       <section class="visa-block">
         <h2>Что нужно для въезда</h2>
         <ul class="visa-list">
