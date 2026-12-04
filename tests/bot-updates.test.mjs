@@ -181,8 +181,43 @@ test('the native aggregate completion wakes the exact PR immediately and retains
  assert.equal(f.calls.filter(c=>c.kind==='merge').length,1);assert.equal(f.calls.filter(c=>c.kind==='dispatch').length,1);
  assert.equal(f.calls.find(c=>c.kind==='dispatch').inputs.base_sha,BASE);
  const {parse}=await import('yaml');const workflow=parse(readFileSync('.github/workflows/auto-merge.yml','utf8'));
- assert.deepEqual(workflow.on.workflow_run.workflows,['Required PR checks']);assert.deepEqual(workflow.on.workflow_run.types,['completed']);
+ assert.deepEqual(workflow.on.workflow_run.workflows,['Required PR checks', 'Visual Regression']);assert.deepEqual(workflow.on.workflow_run.types,['completed']);
  assert.equal(workflow.concurrency['cancel-in-progress'],false,'A merge must reach its deploy dispatch without controller cancellation');
+});
+
+test('a successful Visual rerun restarts the matching failed aggregate and leaves merge to the normal gate', async () => {
+  for (const scenario of ['retry', 'first-attempt', 'wrong-path', 'old-head', 'wrong-pr', 'green-gate', 'running-gate']) {
+    const f = fixture();
+    f.pr.user = { login: OWNER };
+    const identity = { event: 'pull_request', status: 'completed', head_sha: HEAD,
+      head_branch: f.pr.head.ref, head_repository: { full_name: `${OWNER}/${REPO}` } };
+    const visual = { ...identity, id: 100, name: 'Visual Regression', path: '.github/workflows/visual-tests.yml',
+      run_attempt: 2, conclusion: 'success' };
+    const gate = { ...identity, id: 99, path: '.github/workflows/required-checks.yml',
+      conclusion: 'failure', pull_requests: [{ number: f.pr.number }] };
+    const payload = { ...visual, path: undefined };
+    if (scenario === 'first-attempt') payload.run_attempt = 1;
+    if (scenario === 'wrong-path') visual.path = '.github/workflows/other.yml';
+    if (scenario === 'old-head') f.pr.head.sha = NEW;
+    if (scenario === 'wrong-pr') gate.pull_requests = [{ number: 42 }];
+    if (scenario === 'green-gate') gate.conclusion = 'success';
+    if (scenario === 'running-gate') gate.status = 'in_progress';
+    f.state.source = visual;
+    f.github.rest.actions.listWorkflowRuns = async params => {
+      assert.equal(params.head_sha, HEAD);
+      assert.equal(params.workflow_id, 'required-checks.yml');
+      return { data: { workflow_runs: [gate] } };
+    };
+    f.github.rest.actions.reRunWorkflow = async params => f.calls.push({ kind: 'rerun', ...params });
+    await runCheckedController({
+      github: f.github,
+      context: { eventName: 'workflow_run', repo: { owner: OWNER, repo: REPO }, payload: { workflow_run: payload } },
+      core: { info() {}, setFailed: assert.fail },
+    });
+    assert.deepEqual(f.calls.filter(call => call.kind === 'rerun').map(call => call.run_id),
+      scenario === 'retry' ? [99] : [], scenario);
+    assert.equal(f.calls.some(call => ['merge', 'dispatch', 'gateCreate', 'gateUpdate'].includes(call.kind)), false, scenario);
+  }
 });
 
 test('the native aggregate itself cannot be missing, skipped, red, foreign or pending', async () => {

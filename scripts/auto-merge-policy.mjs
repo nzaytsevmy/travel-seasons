@@ -1,3 +1,5 @@
+import { isAccountingPath } from './release-scope.mjs';
+
 const CORE_CHECKS = [
   'build',
   'контент и функциональные тесты',
@@ -30,6 +32,7 @@ export function isContentOnly(files) {
 }
 
 export function requiredChecks(files) {
+  if (Array.isArray(files) && files.length > 0 && files.every(isAccountingPath)) return [...CORE_CHECKS];
   if (isContentOnly(files)) return [...CORE_CHECKS];
   return [...CORE_CHECKS, ...VISUAL_CHECKS, ...LIGHTHOUSE_CHECKS];
 }

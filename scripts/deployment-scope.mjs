@@ -15,10 +15,42 @@ export function deploymentScope({eventName,baseSha,headSha,cwd=process.cwd()}){
  }catch{return 'full';} // Unknown history is never permission to skip production.
  return classifyRelease(gitChanges(baseSha,headSha,cwd).changes);
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
- try{
-  const mode=deploymentScope({eventName:process.env.GITHUB_EVENT_NAME,baseSha:process.env.DEPLOY_BASE_SHA,headSha:process.env.GITHUB_SHA});
-  if(process.env.GITHUB_OUTPUT)appendFileSync(process.env.GITHUB_OUTPUT,`mode=${mode}\n`);
-  console.log(mode==='accounting'?'Only ordinary DAILY queue accounting changed: no rendered content or artifact deployment.':'Full production build and exact deployment required.');
- }catch(error){console.error(error.message);process.exitCode=1;}
+export async function publishedDeploymentScope(input, readBuildVersion) {
+  if (deploymentScope(input) !== 'accounting') return 'full';
+  // An earlier content merge may have been queued, cancelled or superseded.
+  // An accounting diff against the previous main alone cannot prove live is current.
+  try {
+    const { commit } = await readBuildVersion();
+    if (commit === input.headSha) return 'accounting';
+    return deploymentScope({ ...input, baseSha: commit });
+  } catch {
+    return 'full';
+  }
+}
+
+async function readBuildVersion() {
+  const url = new URL('https://traveltribe.ru/build-version.json');
+  url.searchParams.set('scope', `${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`);
+  const response = await fetch(url, {
+    redirect: 'error', signal: AbortSignal.timeout(10_000), headers: { 'Cache-Control': 'no-cache' },
+  });
+  if (!response.ok) throw new Error(`Production identity returned HTTP ${response.status}`);
+  return response.json();
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  try {
+    const mode = await publishedDeploymentScope({
+      eventName: process.env.GITHUB_EVENT_NAME,
+      baseSha: process.env.DEPLOY_BASE_SHA,
+      headSha: process.env.GITHUB_SHA,
+    }, readBuildVersion);
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `mode=${mode}\n`);
+    console.log(mode === 'accounting'
+      ? 'Production is current through accounting-only changes. No artifact build or REG.RU deployment.'
+      : 'Full production build and exact deployment required.');
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
 }

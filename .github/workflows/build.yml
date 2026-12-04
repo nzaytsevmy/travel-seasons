@@ -26,26 +26,54 @@ jobs:
           # blob:none качает граф коммитов без СТАРЫХ версий файлов: git log
           # работает, а 2,1 ГБ истории эталонных скриншотов не едут вовсе.
           filter: blob:none
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: 'npm'
-      - run: npm ci
-
-      - name: Объём выпуска и ранняя проверка метаданных
+          # Fetch only the files needed to classify and check accounting changes.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/
+            /scripts/
+            /DAILY-ARTICLE-PROMPT.md
+            /DAILY-ARTICLE-QUEUE.md
+            /tests/auto-merge-policy.test.mjs
+            /tests/daily-article-queue-contract.test.mjs
+            /tests/release-scope.test.mjs
+            /src/content/blog/montenegro-after-november-2026.mdx
+            /src/content/blog/montenegro-visa-2026.mdx
+            /src/content/blog/china-guide-2026.mdx
+            /src/content/blog/vietnam-guide-2026.mdx
+      - name: Определить объём выпуска
         id: scope
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || 'origin/main' }}
         run: |
           node scripts/release-scope.mjs --base "$BASE_SHA" --head HEAD --github-output "$GITHUB_OUTPUT"
-          node scripts/check-journal-metadata.mjs --base "$BASE_SHA" --head HEAD
+
+      - name: Materialize full source for build and browser checks
+        if: steps.scope.outputs.mode != 'accounting'
+        run: git sparse-checkout disable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: ${{ steps.scope.outputs.mode != 'accounting' && 'npm' || '' }}
+      - name: Ранняя проверка метаданных
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+        run: node scripts/check-journal-metadata.mjs --base "$BASE_SHA" --head HEAD
+
+      - run: npm ci
+        if: steps.scope.outputs.mode != 'accounting'
 
       # Сломанное расписание CI не падает красным — оно просто не запускается, и
       # проверки нет в списке. Секунда здесь дешевле, чем выкладка без проверки.
       - name: Расписания CI без повторов ключей
         run: node scripts/check-workflows.mjs
 
+      - name: Контракты служебного учёта
+        if: steps.scope.outputs.mode == 'accounting'
+        run: node --test tests/daily-article-queue-contract.test.mjs tests/release-scope.test.mjs tests/auto-merge-policy.test.mjs
+
       - name: Политика безопасного auto-merge
+        if: steps.scope.outputs.mode != 'accounting'
         run: npm run check:delivery
 
       # Обработка 208 картинок — 115 секунд каждой сборки, и результат для одного

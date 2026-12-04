@@ -7,7 +7,7 @@ on:
     branches: [main]
     types: [opened, reopened, synchronize, ready_for_review]
   workflow_run:
-    workflows: [Required PR checks]
+    workflows: [Required PR checks, Visual Regression]
     types: [completed]
   schedule:
     - cron: '*/10 * * * *'
@@ -30,6 +30,12 @@ permissions:
 
 jobs:
   merge-after-green:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      github.event.workflow_run.name == 'Required PR checks' ||
+      (github.event.workflow_run.name == 'Visual Regression' &&
+       github.event.workflow_run.run_attempt > 1 &&
+       github.event.workflow_run.conclusion == 'success')
     name: слить после полного зелёного CI
     runs-on: ubuntu-latest
     timeout-minutes: 45

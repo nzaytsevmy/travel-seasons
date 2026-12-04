@@ -1,11 +1,14 @@
-import { test, expect } from './browser-fixture';
+import { test, expect, isolatePreviewFonts, type Page } from './browser-fixture';
 import sharp from 'sharp';
 
 for (const path of ['/blog/', '/blog/novyy-god-tailand-2027/', '/blog/novyy-god-vietnam-2027/', '/blog/chile-guide-2026/']) {
   test(`blog typography renders Cyrillic and symbols at 200% ${path}`, async ({ page }, info) => {
+    await isolatePreviewFonts(page, info.project.use.baseURL);
     await page.setViewportSize({ width: 402, height: 900 });
-    expect((await page.goto(path, { waitUntil: 'domcontentloaded' }))?.status()).toBe(200);
-    const missing = await page.evaluate(async () => {
+    const open = async () => {
+      expect((await page.goto(path, { waitUntil: 'domcontentloaded' }))?.status()).toBe(200);
+    };
+    const checkFonts = (page: Page) => page.evaluate(async () => {
       document.documentElement.style.fontSize = '200%';
       const faces = [
         ['Golos Text Variable', 'normal', '400'],
@@ -44,6 +47,19 @@ for (const path of ['/blog/', '/blog/novyy-god-tailand-2027/', '/blog/novyy-god-
       }
       return absent;
     });
+    await open();
+    let missing: string[];
+    try {
+      missing = await checkFonts(page);
+    } catch (error) {
+      // WebKit can mark a failed FontFace as permanently errored in this document.
+      // Reload once for this specific CI transport error. Glyph and pixel assertions stay strict.
+      if (!process.env.CI || !info.project.name.startsWith('webkit-') ||
+          !(error instanceof Error) || !error.message.startsWith('page.evaluate: NetworkError:')) throw error;
+      await info.attach('webkit-font-network-retry', { body: error.message, contentType: 'text/plain' });
+      await open();
+      missing = await checkFonts(page);
+    }
     expect(missing).toEqual([]);
     await info.attach('blog-type-200-percent', { body: await page.screenshot({ animations: 'disabled' }), contentType: 'image/png' });
     if (['chromium-desktop', 'webkit-desktop', 'webkit-mobile'].includes(info.project.name)) {

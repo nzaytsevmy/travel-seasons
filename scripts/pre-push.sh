@@ -5,6 +5,11 @@ set -uo pipefail
 
 REPO="$(git rev-parse --show-toplevel)" || exit 1
 cd "$REPO" || exit 1
+# Git sets repository-local variables for hooks. From this point the cwd
+# identifies the worktree; child tests can also open their own Git fixtures.
+GIT_LOCAL_VARS="$(git rev-parse --local-env-vars)" || exit 1
+while IFS= read -r name; do unset "$name"; done <<< "$GIT_LOCAL_VARS"
+
 # Свой порт и свои логи у каждой рабочей копии (scripts/preview-port.mjs):
 # соседняя сессия на общем 4322 и в общих /tmp-логах отравляла и прогон, и диагноз.
 PORT="$(node scripts/preview-port.mjs)" || exit 1
@@ -63,7 +68,23 @@ else
   MODE="full"
 fi
 
-# Full delivery remains unconditional in required Build CI. Keep this growing
+# Исключение только для обычных правок учётных файлов. Сравниваем ВСЮ ветку с main:
+# последний push может содержать одну отметку после более ранней правки кода.
+SCOPE_BASE="$(git merge-base HEAD origin/main 2>/dev/null)" || {
+  echo "✖ не найдена база origin/main — обнови ссылки git и повтори push"; exit 1;
+}
+RELEASE_SCOPE="$(node scripts/release-scope.mjs --base "$SCOPE_BASE" --head HEAD --mode-only)" || exit 1
+if ! node scripts/check-journal-metadata.mjs --base "$SCOPE_BASE" --head HEAD >${LOG}_preflight.log 2>&1; then
+  cat "${LOG}_preflight.log"
+  echo "✖ метаданные журнала проверок — push заблокирован до сборки"; exit 1
+fi
+if [ "$RELEASE_SCOPE" = "accounting" ]; then
+  node --test tests/daily-article-queue-contract.test.mjs tests/release-scope.test.mjs tests/auto-merge-policy.test.mjs || exit 1
+  echo "✔ служебный учёт: секреты, метаданные и контракты проверены."
+  exit 0
+fi
+
+# Full delivery remains mandatory for regular releases in Build CI. Keep this growing
 # suite off a publication Mac; ordinary development retains its local checks.
 BRANCH="$(git branch --show-current)" || exit 1
 CI_PUBLICATION=0
@@ -79,11 +100,6 @@ else
   echo "▶ публикация: полный delivery-контракт обязателен в Build CI; локально — секреты, метаданные, язык, свежесть и независимая оценка."
 fi
 
-# Исключение только для обычной правки очереди. Сравниваем ВСЮ ветку с main:
-# последний push может содержать одну отметку после более ранней правки кода.
-SCOPE_BASE="$(git merge-base HEAD origin/main 2>/dev/null)" || {
-  echo "✖ не найдена база origin/main — обнови ссылки git и повтори push"; exit 1;
-}
 # A changed test suite must pass its cheap ownership guard before a release
 # starts CI. The complete recursive delivery suite still runs in Build CI.
 if [ "$CI_PUBLICATION" -eq 1 ]; then
@@ -99,16 +115,6 @@ if [ "$CI_PUBLICATION" -eq 1 ]; then
     fi
   fi
 fi
-RELEASE_SCOPE="$(node scripts/release-scope.mjs --base "$SCOPE_BASE" --head HEAD --mode-only)" || exit 1
-if ! node scripts/check-journal-metadata.mjs --base "$SCOPE_BASE" --head HEAD >${LOG}_preflight.log 2>&1; then
-  cat "${LOG}_preflight.log"
-  echo "✖ метаданные журнала проверок — push заблокирован до сборки"; exit 1
-fi
-if [ "$RELEASE_SCOPE" = "accounting" ]; then
-  echo "✔ изменена только DAILY-ARTICLE-QUEUE.md: секреты, метаданные и диапазон проверены; полный delivery-контракт обязателен в Build CI."
-  exit 0
-fi
-
 # Для чистой новостной ветки CLAUDE.md разрешает быстрый локальный гейт.
 # Классифицируем всю ветку относительно main с учётом статуса и режима Git:
 # правки кода, настроек гейта, удаления и смешанные выпуски остаются полными.
