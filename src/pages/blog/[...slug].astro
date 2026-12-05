@@ -16,6 +16,7 @@ import { classifyPage, EXPENSIVE_DESTINATIONS } from '../../data/monetization.js
 import { aviasalesRoute, cherehapaCountry, cherehapaTravel, otelloStay } from '../../data/affiliate.js';
 import TripServices from '../../components/TripServices.astro';
 import { tripServices } from '../../data/trip-services.js';
+import { blogHeroSizing } from '../../../scripts/hero-size-contract.mjs';
 
 export async function getStaticPaths() {
   const posts = await getCollection('blog');
@@ -28,21 +29,9 @@ const url = `https://traveltribe.ru/blog/${post.slug}/`;
 const coverUrl = typeof post.data.coverImage === 'string' ? post.data.coverImage : `https://traveltribe.ru${post.data.coverImage.src}`;
 const coverQuality = post.data.coverQuality;
 const coverMeta = typeof post.data.coverImage === 'string' ? null : post.data.coverImage;
-// object-fit:cover can need more source pixels than the visible box width.
-const cropFactor = (frameAspect: number) => coverMeta
-  ? Math.max(1, Math.ceil((coverMeta.width / coverMeta.height / frameAspect) * 1000) / 1000) : 1;
-const mobileCoverFactor = cropFactor(4 / 3);
-const desktopCoverFactor = cropFactor(16 / 9);
-const scaleUp = (value: number, factor: number) => Math.ceil(value * factor * 1000) / 1000;
-const scaleDown = (value: number, factor: number) => Math.floor(value * factor * 1000) / 1000;
-// Avoid downloading a much larger 1280px image when the cropped mobile frame
-// at DPR 2 only needs just over 960px. Keep 1280px for larger screens.
-const mobileAt2x = Math.ceil((412 * scaleUp(100, mobileCoverFactor) / 100 - 16 * scaleDown(2, mobileCoverFactor)) * 2);
-const use1024 = coverMeta && coverMeta.width >= 1024 && mobileAt2x > 960 && mobileAt2x <= 1024;
-const coverWidths = coverMeta ? [640, 780, 960, ...(use1024 ? [1024] : []), 1280] : [640, 960, 1280];
-const coverSizes = coverMeta
-  ? `(max-width: 720px) calc(${scaleUp(100, mobileCoverFactor)}vw - ${scaleDown(2, mobileCoverFactor)}rem), (max-width: 767px) calc(${scaleUp(720, mobileCoverFactor)}px - ${scaleDown(2, mobileCoverFactor)}rem), calc(${scaleUp(720, desktopCoverFactor)}px - ${scaleDown(2.8, desktopCoverFactor)}rem)`
-  : '(max-width: 720px) calc(100vw - 2.8rem), 675px';
+const { widths: coverWidths, sizes: coverSizes } = coverMeta
+  ? blogHeroSizing(coverMeta.width, coverMeta.height)
+  : { widths: [640, 960, 1280], sizes: '(max-width: 720px) calc(100vw - 2.8rem), 675px' };
 
 // Preload hero cover для LCP <2.5s: АДАПТИВНЫЙ srcset, точно совпадающий с <Picture>
 // ниже (те же widths/sizes/format/quality), чтобы preload попал ровно в тот вариант,

@@ -20,6 +20,19 @@ test('текстовая заявка не ждёт тяжёлые визуал�
   assert.equal(requiredChecks(files).length, 6);
 });
 
+test('учёт очереди и покрытия допускает слияние после всех обязательных статусов', () => {
+  const files = ['DAILY-ARTICLE-QUEUE.md', 'research/place-review-coverage.md'];
+  const names = requiredChecks(files);
+  assert.equal(names.length, 6);
+  assert.ok(names.includes('build'));
+  assert.ok(names.includes('контент и функциональные тесты'));
+  const required = [...names, 'Обязательные проверки'];
+  const runs = required.map(name => ({ name, status: 'completed', conclusion: 'success' }));
+  assert.equal(evaluateChecks(required, runs).ready, true);
+  assert.equal(evaluateChecks(required, runs.slice(0, -1)).ready, false);
+  assert.ok(requiredChecks([...files, 'src/pages/index.astro']).includes('visual (4/4)'));
+});
+
 test('код или смешанная заявка ждёт полный гейт', () => {
   const files = ['src/content/blog/peru.md', 'src/pages/index.astro'];
   const required = requiredChecks(files);

@@ -1,13 +1,18 @@
 #!/usr/bin/env node
-// Only the editorial queue is non-rendered accounting. Unknown scope stays full.
+// Unknown scope stays full.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
+// The build reads data and assets from other paths, including research/*.json.
+export function isAccountingPath(path) {
+  return path === 'DAILY-ARTICLE-QUEUE.md' || /^research\/[^/]+\.md$/.test(path);
+}
+
 export function classifyRelease(changes) {
-  return changes.length > 0 && changes.every(c => c.path === 'DAILY-ARTICLE-QUEUE.md'
+  return changes.length > 0 && changes.every(c => isAccountingPath(c.path)
     && c.status === 'M' && c.oldMode === '100644' && c.newMode === '100644')
     ? 'accounting' : 'full';
 }

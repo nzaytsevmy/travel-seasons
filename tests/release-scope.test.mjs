@@ -7,12 +7,16 @@ import { execFileSync } from 'node:child_process';
 import { classifyRelease, gitChanges, gitEnvironment } from '../scripts/release-scope.mjs';
 
 const queue = { path: 'DAILY-ARTICLE-QUEUE.md', status: 'M', oldMode: '100644', newMode: '100644' };
-test('only a regular-file edit of the editorial queue uses accounting checks', () => {
+const coverage = { ...queue, path: 'research/place-review-coverage.md' };
+test('regular edits of the queue and non-rendered research reports use accounting checks', () => {
   assert.equal(classifyRelease([queue]), 'accounting');
-  for (const path of ['README.md', 'CLAUDE.md', 'src/content/blog/guide.mdx', 'news/config.json',
+  assert.equal(classifyRelease([coverage]), 'accounting');
+  assert.equal(classifyRelease([queue, coverage]), 'accounting');
+  assert.equal(classifyRelease([{ ...coverage, path: 'research/tour-coverage.md' }]), 'accounting');
+  for (const path of ['research/tour-discovery-2026-10-24.json', 'research/nested/report.md', 'src/README.md', 'news/log.md', 'astro.config.mjs', 'README.md', 'CLAUDE.md', 'src/content/blog/guide.mdx', 'news/config.json',
     '.github/workflows/build.yml', 'scripts/pre-push.sh', 'public/queue.md']) {
     assert.equal(classifyRelease([{ ...queue, path }]), 'full', path);
-    assert.equal(classifyRelease([queue, { ...queue, path }]), 'full', `mixed: ${path}`);
+    assert.equal(classifyRelease([queue, coverage, { ...queue, path }]), 'full', `mixed: ${path}`);
   }
 });
 test('empty, renamed, deleted, added and symlink changes never use the shortcut', () => {
@@ -31,10 +35,15 @@ test('real Git diff includes the whole branch and fails on an unknown base', () 
   try {
     git('init', '-q'); git('config', 'user.name', 'Test'); git('config', 'user.email', 'test@example.invalid');
     writeFileSync(join(dir, queue.path), '# Queue\n');
+    mkdirSync(join(dir, 'research'));
+    writeFileSync(join(dir, coverage.path), '# Coverage\n');
     git('add', '.'); git('commit', '-qm', 'base'); const base = git('rev-parse', 'HEAD');
     writeFileSync(join(dir, queue.path), '# Queue\nDone\n');
+    writeFileSync(join(dir, coverage.path), '# Coverage\nUpdated\n');
     git('add', '.'); git('commit', '-qm', 'accounting');
-    assert.equal(classifyRelease(gitChanges(base, 'HEAD', dir).changes), 'accounting');
+    const accounting = gitChanges(base, 'HEAD', dir).changes;
+    assert.deepEqual(accounting.map(change => change.path), [queue.path, coverage.path]);
+    assert.equal(classifyRelease(accounting), 'accounting');
     mkdirSync(join(dir, 'src')); writeFileSync(join(dir, 'src', 'code.js'), 'changed\n');
     git('add', '.'); git('commit', '-qm', 'code');
     const codeHead = git('rev-parse', 'HEAD');

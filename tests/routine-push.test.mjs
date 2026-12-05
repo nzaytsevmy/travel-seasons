@@ -50,7 +50,7 @@ function fixture(branch, options = {}) {
     const head = git(['rev-parse', 'HEAD']);
     if (options.draft) put('src/content/blog/test-choice.md', post + 'An unreviewed change.\n');
     if (options.dirtyTopic) put('src/data/news-topics.js', '// uncommitted topic change\n');
-    put('fake-bin/npm', '#!/bin/sh\ncase "$*" in "run check:delivery") echo called >delivery-called.txt; exit 0;; "run build") echo LOCAL_BUILD_STARTED >&2; exit 42;; *) exit 0;; esac\n', 0o755);
+    put('fake-bin/npm', '#!/bin/sh\ncase "$*" in "run check:delivery") test -z "$GIT_DIR$GIT_WORK_TREE" || exit 41; echo called >delivery-called.txt; exit 0;; "run build") echo LOCAL_BUILD_STARTED >&2; exit 42;; *) exit 0;; esac\n', 0o755);
     put('fake-bin/npx', '#!/bin/sh\necho LOCAL_BROWSER_STARTED >&2\nexit 43\n', 0o755);
     const fixtureEnv = { ...env, PATH: join(root, 'fake-bin') + ':' + env.PATH,
       TT_FIXTURE_FRESHNESS_FAILURE: options.freshnessFailure ? '1' : '0', TT_FIXTURE_TEST_OWNERSHIP_FAILURE: options.ownershipFailure ? '1' : '0' };
@@ -58,6 +58,10 @@ function fixture(branch, options = {}) {
     // runner mark that process as recursive and silently skip its files.
     if (options.parentNodeTestContext) fixtureEnv.NODE_TEST_CONTEXT = 'child-v8';
     else delete fixtureEnv.NODE_TEST_CONTEXT;
+    if (options.gitHookEnvironment) {
+      fixtureEnv.GIT_DIR = join(root, '.git');
+      fixtureEnv.GIT_WORK_TREE = root;
+    }
     const result = spawnSync('bash', ['scripts/pre-push.sh'], { cwd: root, env: fixtureEnv, encoding: 'utf8', input: '', timeout: 20000 });
     const freshnessFile = join(root, 'freshness-called.txt');
     const freshness = existsSync(freshnessFile) ? JSON.parse(readFileSync(freshnessFile, 'utf8')) : null;
@@ -99,13 +103,13 @@ test('publication preflight rejects uncommitted topic data', () => {
   const r = fixture('tt-publish/2026-10-10', { dirtyTopic: true });
   assert.notEqual(r.status, 0);assert.equal(r.freshnessInvoked, false);assert.match(r.output, /news-topics\.js.*отличается/);
 });
-test('the complete recursive delivery suite stays unconditional in required Build CI before Astro',()=>{
+test('full releases retain recursive delivery before Astro in required Build CI',()=>{
  const workflow=parse(readFileSync(new URL('.github/workflows/build.yml',project),'utf8'));
  const steps=workflow.jobs.build.steps;const delivery=steps.findIndex(s=>s.run==='npm run check:delivery');
- assert(delivery>=0);assert.equal(steps[delivery].if,undefined);assert(delivery<steps.findIndex(s=>s.run==='npm run build'));
+ assert(delivery>=0);assert.equal(steps[delivery].if, "steps.scope.outputs.mode != 'accounting'");assert(delivery<steps.findIndex(s=>s.run==='npm run build'));
 });
-test('ordinary development retains its local build and browser gate', () => {
-  const r = fixture('feature/editorial');assert.notEqual(r.status, 0);assert.match(r.output, /build/);
+test('ordinary development runs its local gate without leaking the push hook repository to fixtures', () => {
+  const r = fixture('feature/editorial', { gitHookEnvironment: true });assert.notEqual(r.status, 0);assert.match(r.output, /build/);
   assert.equal(r.deliveryInvoked,true);
 });
 test('publication preflight rejects a stale independent prose hash before any build', () => {
@@ -141,4 +145,29 @@ test('similarly named hotel branch keeps the ordinary local gate', () => {
   const r = fixture('feat/country-best-hotels-other');
   assert.notEqual(r.status, 0);
   assert.match(r.output, /build/);
+});
+
+test('accounting runs the three dependency-free contracts inside both required CI jobs', () => {
+  for (const [file, jobId] of [['build', 'build'], ['content-gate', 'content-gate']]) {
+    const workflow = parse(readFileSync(new URL(`.github/workflows/${file}.yml`, project), 'utf8'));
+    assert.equal(workflow.on.pull_request['paths-ignore'], undefined);
+    assert.equal(workflow.on.pull_request.paths, undefined);
+    const job = workflow.jobs[jobId];
+    assert.equal(job.if, undefined);
+    const scope = job.steps.findIndex(step => step.id === 'scope');
+    const contracts = job.steps.findIndex(step => step.run?.startsWith('node --test tests/daily-article-queue-contract.test.mjs'));
+    assert.ok(scope >= 0 && contracts > scope);
+    assert.equal(job.steps[contracts].if, "steps.scope.outputs.mode == 'accounting'");
+    const checkout = job.steps.find(step => step.uses === 'actions/checkout@v4');
+    assert.equal(checkout.with['sparse-checkout-cone-mode'], false);
+    assert.ok(checkout.with['sparse-checkout'].includes('/tests/daily-article-queue-contract.test.mjs'));
+    const materialize = job.steps.findIndex(step => step.run === 'git sparse-checkout disable');
+    assert.ok(materialize > scope && materialize < contracts);
+    assert.equal(job.steps[materialize].if, "steps.scope.outputs.mode != 'accounting'");
+    assert.equal(job.steps[contracts].run, 'node --test tests/daily-article-queue-contract.test.mjs tests/release-scope.test.mjs tests/auto-merge-policy.test.mjs');
+    for (const command of ['npm ci', 'npm run build']) {
+      const step = job.steps.find(step => step.run === command);
+      assert.equal(step.if, "steps.scope.outputs.mode != 'accounting'");
+    }
+  }
 });

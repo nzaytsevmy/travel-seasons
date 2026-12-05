@@ -1,7 +1,8 @@
-import { test, expect } from './browser-fixture';
+import { test, expect, isolatePreviewFonts } from './browser-fixture';
 
 for (const path of ['/blog/', '/blog/hram-uluvatu-bali/', '/novosti/2026-05-01-torres-del-paine-tariff/']) {
   test(`editorial type remains readable at 200% ${path}`, async ({ page }, info) => {
+    await isolatePreviewFonts(page, info.project.use.baseURL);
     await page.setViewportSize({ width: 402, height: 900 });
     expect((await page.goto(path, { waitUntil: 'networkidle' }))?.status()).toBe(200);
     const result = await page.evaluate(async () => {

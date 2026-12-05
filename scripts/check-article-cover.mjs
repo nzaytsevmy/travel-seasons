@@ -3,7 +3,12 @@
 import { readFileSync } from 'node:fs';
 import { resolve, dirname, relative, isAbsolute } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import sharp from 'sharp';
 import imageService from 'astro/assets/services/sharp';
+import { blogHeroSizing } from './hero-size-contract.mjs';
+
+const maxInputPixels = 25_000_000;
+const limitKiB = 145;
 
 export async function checkArticleCover(file, root = process.cwd()) {
   const article = resolve(root, file);
@@ -24,11 +29,26 @@ export async function checkArticleCover(file, root = process.cwd()) {
   if (!Number.isInteger(quality) || quality < 50 || quality > 75) throw new Error(`${file}: coverQuality must be an integer from 50 to 75`);
   const input = readFileSync(source);
   if (input.length > 16 * 1024 * 1024) throw new Error(`${file}: use a web-sized source below 16 MiB`);
-  const rendered = await imageService.transform(input, { width: 960, format: 'webp', quality }, {
-    service: { config: { limitInputPixels: 25_000_000 } },
+  const metadata = await sharp(input, { limitInputPixels: maxInputPixels }).metadata();
+  const dimensions = metadata.autoOrient ?? metadata;
+  const sizing = blogHeroSizing(dimensions.width, dimensions.height);
+  const variants = imageService.getSrcSet({
+    src: { src: source, width: dimensions.width, height: dimensions.height, format: metadata.format },
+    widths: sizing.widths, format: 'webp', quality,
   });
-  const bytes = rendered.data.byteLength, limitKiB = 150;
-  return { ok: bytes <= limitKiB * 1024, file, source: relative(root, source), width: 960, quality, bytes, kib: Math.round(bytes / 1024 * 100) / 100, limitKiB };
+  const selected = variants.find(({ transform }) => transform.width >= sizing.requiredWidth) ?? variants.at(-1);
+  // Reuse Astro's in-memory Sharp pipeline and its original-width cap.
+  const rendered = await imageService.transform(input, selected.transform, {
+    service: { config: { limitInputPixels: maxInputPixels } },
+  });
+  const { width } = selected.transform;
+  const bytes = rendered.data.byteLength;
+  const ok = bytes <= limitKiB * 1024;
+  return {
+    ok, file, source: relative(root, source), width, quality, bytes,
+    kib: Math.round(bytes / 1024 * 100) / 100, limitKiB,
+    ...(!ok && { recommendation: 'Снизьте coverQuality или пережмите исходник и повторите проверку до ревью и push.' }),
+  };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
