@@ -4,8 +4,14 @@ import { readFileSync } from 'node:fs';
 import { DIRECTIONS } from '../src/data/directions.js';
 import { getEntryRequirements, entryAnswerFaqs } from '../src/data/entry-requirements.js';
 
+const DEFAULT_CATALOGUE_DATE = '2026-11-07';
+const THAILAND_CATALOGUE_DATE = '2026-12-06';
+
 test('every existing country record reaches the catalogue instead of an unknown placeholder', () => {
-  const missing = DIRECTIONS.filter((d) => getEntryRequirements(d, '2026-11-07').mode === 'unknown');
+  const missing = DIRECTIONS.filter((direction) => {
+    const date = direction.slug === 'thailand' ? THAILAND_CATALOGUE_DATE : DEFAULT_CATALOGUE_DATE;
+    return getEntryRequirements(direction, date).mode === 'unknown';
+  });
   assert.deepEqual(missing.map((d) => d.slug), []);
 });
 
@@ -16,13 +22,27 @@ test('restoring legacy classifications cannot leak old summaries into structured
 });
 
 test('entry FAQs contain current answers and disappear when their facts expire', () => {
-  for (const slug of ['egypt', 'japan', 'thailand']) {
+  const windows = [
+    { slug: 'egypt', checked: DEFAULT_CATALOGUE_DATE, expires: '2026-12-06' },
+    { slug: 'japan', checked: DEFAULT_CATALOGUE_DATE, expires: '2026-12-06' },
+    { slug: 'thailand', checked: THAILAND_CATALOGUE_DATE, expires: '2027-01-05' },
+  ];
+  for (const { slug, checked, expires } of windows) {
     const direction = DIRECTIONS.find((d) => d.slug === slug);
-    const fresh = entryAnswerFaqs(direction, getEntryRequirements(direction, '2026-11-07'));
+    const fresh = entryAnswerFaqs(direction, getEntryRequirements(direction, checked));
     assert.equal(fresh.length, 3);
     assert.ok(fresh.every(({ q, a }) => q.trim() && a.trim()));
-    assert.deepEqual(entryAnswerFaqs(direction, getEntryRequirements(direction, '2026-12-06')), []);
+    assert.deepEqual(entryAnswerFaqs(direction, getEntryRequirements(direction, expires)), []);
   }
+});
+
+test('Thailand arrival guidance is available through the last verified day', () => {
+  const thailand = DIRECTIONS.find((direction) => direction.slug === 'thailand');
+  const lastVerifiedDay = getEntryRequirements(thailand, '2027-01-04');
+  assert.equal(lastVerifiedDay.stayDays, 30);
+  assert.equal(lastVerifiedDay.arrivalCard, 'https://tdac.immigration.go.th/');
+  assert.equal(getEntryRequirements(thailand, '2026-12-05').arrivalCard, null);
+  assert.equal(getEntryRequirements(thailand, '2027-01-05').arrivalCard, null);
 });
 
 test('restored guides do not invent generic facts or bypass expired verified records', () => {
