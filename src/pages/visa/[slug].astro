@@ -7,7 +7,7 @@ import { Picture } from 'astro:assets';
 import { DIRECTIONS, VISITED } from '../../data/directions.js';
 import { месяцыНаправления } from '../../utils/best-months.js';
 import { getVisaDetails, VISA_DETAILS } from '../../data/visa-details.js';
-import { getEntryRequirements, entryAnswerFaqs } from '../../data/entry-requirements.js';
+import { getEntryRequirements, getVisaCountryGuidance, entryAnswerFaqs } from '../../data/entry-requirements.js';
 import { isTravelPrepPilot, TRAVEL_PREP_UPDATED_AT } from '../../data/travel-prep-pilot.js';
 import TravelEntryGuide from '../../components/TravelEntryGuide.astro';
 import { aviasalesRoute, cherehapaCountry, preferredTourCountry } from '../../data/affiliate.js';
@@ -93,10 +93,23 @@ const VISA_STAY = {
 // стране, не generic по типу. Это закрывает «сколько стоит виза в X» answer-first.
 const vd = getVisaDetails(d.slug, d.visa);
 const entry = getEntryRequirements(d);
+const guidance = prep ? null : getVisaCountryGuidance(d);
 const documentHelp = 'Проверьте список документов для вашего маршрута у перевозчика.';
 // Regional itineraries remain separate, self-canonical pages. Entry rules are
 // national; these metadata distinguish the itinerary, not a different visa.
 const routeMetadata = {
+  bali: {
+    description: 'Планируете поездку на Бали с российским паспортом? Проверьте правила въезда в Индонезию для выбранного аэропорта и порядок подачи заявки онлайн.',
+  },
+  'raja-ampat': {
+    description: 'По пути на Раджа-Ампат проверьте первый пункт въезда в Индонезию. На странице — правила для россиян и ссылка на визовые условия посольства.',
+  },
+  'sumatra-kalimantan': {
+    description: 'Едете на Суматру или Калимантан с российским паспортом? Сверьте визовые правила Индонезии для выбранного аэропорта или морского порта.',
+  },
+  madagascar: {
+    description: 'Поездка на Мадагаскар с российским загранпаспортом: где проверить порядок получения туристической визы и условия оформления для вашего маршрута.',
+  },
   'japan-hokkaido': {
     title: 'Виза в Японию для поездки на Хоккайдо в 2026',
     description: 'Поездка в Саппоро и Нисеко: документы на японскую визу, порядок подачи, сроки и сборы. Как подготовить маршрут на Хоккайдо и брони жилья.',
@@ -113,8 +126,10 @@ const routeMetadata = {
 // Заголовок: полный шаблон, а если он не влезает в выдачу — короткий.
 const visaTitleFull = prep && !d.domestic
   ? `Виза ${d.cases.vP} для россиян — правила въезда`
-  : routeMetadata?.title ?? vd.title ?? VISA_TITLE[d.visa];
-const visaTitle = visaTitleFull.length > 60 ? (vd.title ?? VISA_TITLE_SHORT[d.visa]) : visaTitleFull;
+  : guidance ? `Въезд ${d.cases.vP} для россиян — правила и документы`
+    : routeMetadata?.title ?? vd.title ?? VISA_TITLE[d.visa];
+const visaTitleFallback = guidance ? `Въезд ${d.cases.vP} для россиян` : vd.title ?? VISA_TITLE_SHORT[d.visa];
+const visaTitle = visaTitleFull.length > 60 ? visaTitleFallback : visaTitleFull;
 // Разделяем два разных факта: noVisa = визы НЕ нужно (только тег 'free'); feeFree = нет
 // консульского сбора. Кипр (evisa, pro-visa) имеет cost:'бесплатно', но виза НУЖНА —
 // нельзя писать «виза не нужна» по строке cost. hasSpecific = есть страновые данные →
@@ -129,7 +144,8 @@ const summary = d.domestic
   ? entry.summary ?? 'Документы для поездки по России зависят от маршрута и перевозчика.'
   : prep
     ? entry.summary ?? ''
-    : vd.summary ?? visaSummary[d.visa];
+    : guidance ? guidance.summary ?? 'Проверьте условия въезда для вашей поездки по официальному источнику.'
+      : vd.summary ?? visaSummary[d.visa];
 // ⛔ Описание не должно начинаться словами заголовка — прямое требование
 // справки Яндекса. Страновые summary написаны как ответ («Виза в Турцию
 // россиянам не нужна…») и повторяли заголовок у 17 карточек. Видимый текст
@@ -157,7 +173,8 @@ const stayAnswer = `Разрешённое пребывание ${d.cases.loc} �
 const termAnswer = `${vd.timing}.${skipGenericTail ? '' : ' ' + VISA_TERM[d.visa]}`;
 
 // FAQ — генерируется из данных направления (YMYL: прямые ответы с цифрами)
-const faqs = prep ? entryAnswerFaqs(d, entry, vd.h1) : d.domestic ? [
+const guidanceFaqs = guidance?.summary ? [{ q: `Нужна ли виза ${d.cases.vP} для россиян?`, a: guidance.summary }] : [];
+const faqs = prep ? entryAnswerFaqs(d, entry, vd.h1) : guidance ? guidanceFaqs : d.domestic ? [
   { q: vd.h1, a: summary },
   { q: `Какие документы нужны для поездки ${d.cases.vP}?`, a: entry.documents ?? documentHelp },
 ] : [
@@ -191,7 +208,7 @@ if (!prep && d.relatedPosts.length > 0) {
 
 const monthsTail = bestMonths.length ? ` Лучшие месяцы — ${лучшиеСловами}.` : '';
 // Если есть страновой summary (уже включает цену/срок) — не дублируем costAnswer/stayAnswer.
-const tldr = d.domestic || vd.summary ? `${summary}${monthsTail}` : `${summary} ${costAnswer} ${stayAnswer}${monthsTail}`;
+const tldr = d.domestic || guidance || vd.summary ? `${summary}${monthsTail}` : `${summary} ${costAnswer} ${stayAnswer}${monthsTail}`;
 
 const ldJson = {
   "@context": "https://schema.org",
@@ -200,13 +217,13 @@ const ldJson = {
       "@type": "WebPage",
       "@id": `${url}#page`,
       "url": url,
-      "name": prep ? visaTitle : d.domestic ? vd.h1 : `Виза ${d.cases.vP} для россиян 2026: документы, цена, сроки`,
+      "name": prep || guidance ? visaTitle : d.domestic ? vd.h1 : `Виза ${d.cases.vP} для россиян 2026: документы, цена, сроки`,
       "description": summary || metaDesc,
       "inLanguage": "ru-RU",
       "isPartOf": { "@id": "https://traveltribe.ru/#website" },
       "about": { "@type": d.domestic ? "AdministrativeArea" : "Country", "name": d.cases.nom },
       "datePublished": "2026-04-30",
-      "dateModified": prep && ['egypt', 'japan'].includes(d.slug) ? '2026-11-07' : prep || d.domestic ? TRAVEL_PREP_UPDATED_AT : DATA_UPDATED,
+      "dateModified": guidance?.checkedAt ?? (prep && ['egypt', 'japan'].includes(d.slug) ? '2026-11-07' : prep || d.domestic ? TRAVEL_PREP_UPDATED_AT : DATA_UPDATED),
       "author": { "@id": "https://traveltribe.ru/about/#person" },
       "publisher": { "@id": "https://traveltribe.ru/#org" },
       "speakable": { "@type": "SpeakableSpecification", "cssSelector": ["h1", prep ? ".prep-lead" : d.domestic ? ".visa-sub" : ".quick-tldr"] },
@@ -292,8 +309,8 @@ const ldJson = {
       </div>
     </div>
     <header class="visa-header">
-      <div class={`visa-tag visa-tag--${d.visa}`}>{d.domestic ? entry.label : VISA_LABELS[d.visa]}</div>
-      <h1>{vd.h1 ?? <>Виза <em>{d.cases.vP}</em> в 2026 году</>}</h1>
+      <div class={`visa-tag visa-tag--${guidance?.mode ?? d.visa}`}>{guidance?.label ?? (d.domestic ? entry.label : VISA_LABELS[d.visa])}</div>
+      <h1>{guidance ? <>Въезд <em>{d.cases.vP}</em> для россиян</> : vd.h1 ?? <>Виза <em>{d.cases.vP}</em> в 2026 году</>}</h1>
       <p class="visa-sub">{summary}</p>
       <p class="visa-byline">
         <a href="/about/" class="byline-author">Никита Зайцев</a> ·
@@ -317,10 +334,12 @@ const ldJson = {
     <section class="visa-block">
       <h2>Кратко</h2>
       <ul class="visa-facts">
-        <li><strong>Статус:</strong> {VISA_LABELS[d.visa]}</li>
-        <li><strong>Стоимость визы:</strong> {noVisa && feeFree ? 'бесплатно (виза не нужна)' : vd.cost}</li>
-        <li><strong>Разрешённое пребывание:</strong> {vd.duration}</li>
-        <li><strong>Оформление:</strong> {vd.timing}</li>
+        <li><strong>Статус:</strong> {guidance?.label ?? VISA_LABELS[d.visa]}</li>
+        {!guidance && <>
+          <li><strong>Стоимость визы:</strong> {noVisa && feeFree ? 'бесплатно (виза не нужна)' : vd.cost}</li>
+          <li><strong>Разрешённое пребывание:</strong> {vd.duration}</li>
+          <li><strong>Оформление:</strong> {vd.timing}</li>
+        </>}
         <li><strong>Регион:</strong> {d.group}</li>
         <li><strong>Бюджет на день:</strong> {d.budget === 'low' ? '$ — до $80' : d.budget === 'mid' ? '$$ — $80–250' : '$$$ — от $250'}</li>
         {flightFrom && <li><strong>Перелёт из Москвы от:</strong> ${flightFrom}</li>}
@@ -328,6 +347,12 @@ const ldJson = {
       </ul>
     </section>
 
+    {guidance ? (
+      <section class="visa-block">
+        <h2>Официальные правила въезда</h2>
+        <p><a href={guidance.official}>Проверить условия въезда для своей поездки</a></p>
+      </section>
+    ) : <>
     <section class="visa-block">
       <h2>Сколько стоит виза {d.cases.vP} в 2026</h2>
       <p>{costAnswer}</p>
@@ -391,6 +416,7 @@ const ldJson = {
         <p>Срок оформления обычно <strong>5–15 рабочих дней</strong>. Подавать минимум за 2 месяца до вылета. Стоимость консульского сбора — от $35 (Шенген) до $200+ (Австралия, Великобритания).</p>
       </section>
     )}
+    </>}
 
     </>
     )}

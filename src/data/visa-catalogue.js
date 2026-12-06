@@ -1,0 +1,118 @@
+export const VISA_CATALOGUE_CHECKED_AT = '2026-12-06';
+
+const REVIEW_AFTER = '2027-01-05';
+// Обычные российские загранпаспорта. Таблица КД МИД РФ от 13.11.2026
+// подтверждает базовые режимы. Порядок электронного оформления и ограничения
+// сверены по отдельным источникам. Здесь нет сборов, сроков и списков документов.
+const CONSULAR_TABLE = 'https://www.kdmid.ru/info-for-traveling-abroad/reference-information-for-traveling-abroad/list-of-countries-with-simplified-entry/';
+
+function mode(value, source = CONSULAR_TABLE, label, guidance) {
+  return { value, source, label, guidance, checkedAt: VISA_CATALOGUE_CHECKED_AT, reviewAfter: REVIEW_AFTER };
+}
+
+const CATALOGUE_MODES = {
+  abkhazia: mode('free'),
+  antarctica: mode('route', 'https://www.ats.aq/e/tourism.html', 'Документы для экспедиции',
+    'Уточните у организатора, какие разрешения нужны экспедиции. Визовые требования зависят от страны отправления и пересадок.'),
+  argentina: mode('free'),
+  armenia: mode('free'),
+  australia: mode('required'),
+  bolivia: mode('free'),
+  brazil: mode('free'),
+  cambodia: mode('evisa', 'https://www.kdmid.ru/docs/cambodia/information-about-the-country/', 'eVisa или по прибытии',
+    'Для туристической поездки россиянам нужна виза. Её можно оформить заранее онлайн или получить по прибытии в пункте, где выдают туристические визы.'),
+  canada: mode('required'),
+  chile: mode('free'),
+  china: mode('free', 'https://ru.china-embassy.gov.cn/chn/lsfw/zytz_142816/202612/t20261202_12072099.htm'),
+  'costa-rica-panama': mode('free'),
+  croatia: mode('required'),
+  cuba: mode('free'),
+  cyprus: mode('required'),
+  'dominican-republic': mode('free'),
+  ecuador: mode('free'),
+  egypt: mode('evisa', 'https://www.kdmid.ru/docs/egypt/information-about-the-country/', 'eVisa или по прибытии'),
+  finland: mode('required', 'https://um.fi/current-affairs/-/asset_publisher/gc654PySnjTX/content/usein-kysytyt-kysymykset-venajan-kansalaisten-maahantulorajoituksia-koskevasta-periaatepaatoksesta-12.11.2026',
+    'Туристический въезд ограничен',
+    'Финляндия ограничивает туристический въезд граждан России. Ограничения действуют независимо от страны отправления и страны, выдавшей шенгенскую визу.'),
+  georgia: mode('free'),
+  greece: mode('required'),
+  'guatemala-belize': mode('route', CONSULAR_TABLE, 'Без визы в обе страны',
+    'Гватемала и Белиз допускают краткие туристические поездки по обычному российскому загранпаспорту без визы. Для пересадки в третьей стране проверьте её правила транзита.'),
+  'hong-kong': mode('free', 'https://www.immd.gov.hk/eng/services/visas/visit-transit/visit-visa-entry-permit.html'),
+  iceland: mode('required'),
+  'india-goa': mode('evisa', 'https://indianvisaonline.gov.in/evisa/tvoa.html'),
+  indonesia: mode('arrival', 'https://kemlu.go.id/en/moscow/pelayanan-perwakilan/visa/visa-on-arrival-voa', 'По прибытии или онлайн',
+    'Туристы с обычным российским загранпаспортом могут получить Visa on Arrival в разрешённых пунктах въезда. Заявку также можно подать онлайн до поездки.'),
+  iran: mode('evisa', 'https://www.kdmid.ru/docs/iran/information-about-the-country/', 'Онлайн-заявка на визу',
+    'Для самостоятельной поездки нужна туристическая виза. Заполните электронную анкету и уточните в консульстве способ получения визы. Для организованных тургрупп действуют отдельные условия.'),
+  israel: mode('evisa', 'https://embassies.gov.il/russia/en/services/foreign-citizens/application-eta-il-approval', 'Без визы с ETA-IL',
+    'Для короткой туристической поездки виза россиянам не нужна. До вылета получите электронное разрешение ETA-IL.'),
+  italy: mode('required'),
+  japan: mode('required'),
+  jordan: mode('free'),
+  kazakhstan: mode('free'),
+  kenya: mode('evisa', 'https://evisa.go.ke/how-to-apply', 'Разрешение eTA',
+    'Перед туристической поездкой по обычному российскому паспорту оформите электронное разрешение eTA на официальной платформе Кении.'),
+  kyrgyzstan: mode('free'),
+  madagascar: mode('arrival', 'https://cnlegis.gov.mg/page_acces_pdf/eoVfpUjtQblY1#page=2', 'По прибытии или онлайн',
+    'Для туристической поездки нужна виза. Заявку на eVisa принимают онлайн и по прибытии на Мадагаскар.'),
+  malaysia: mode('free'),
+  maldives: mode('free', 'https://www.immigration.gov.mv/visa/tourist-visa', 'Без визы заранее',
+    'Туристическую визу заранее оформлять не нужно. Разрешение на въезд оформляет иммиграционная служба по прибытии.'),
+  mauritius: mode('free', 'https://www.kdmid.ru/docs/mauritius/information-about-the-country/'),
+  mexico: mode('evisa', 'https://embamex.sre.gob.mx/rusia/index.php/es/main-menu-nueva-plantilla/2-uncategorized/124-autorizacion-electronica', 'Разрешение SAE при перелёте',
+    'Для перелёта в Мексику с обычным российским загранпаспортом можно заранее оформить SAE. Для въезда по суше проверьте в посольстве, нужна ли мексиканская виза для вашего маршрута.'),
+  morocco: mode('free'),
+  nepal: mode('arrival', 'https://immigration.gov.np/eta-visa-nepal/', 'Виза по прибытии',
+    'Туристы с обычным российским загранпаспортом могут получить визу по прибытии. Уточните у иммиграционной службы, как заполнить анкету для выбранного пункта въезда.'),
+  'new-zealand': mode('required'),
+  norway: mode('required', 'https://www.udi.no/en/latest/restricting-the-possibilities-of-entry-for-russian-citizens/',
+    'Туристический въезд ограничен',
+    'Норвегия ограничивает въезд россиян с гостевой визой для туризма и других необязательных поездок. Условия въезда по другим основаниям проверьте у Директората иммиграции.'),
+  oman: mode('free', 'https://www.kdmid.ru/docs/oman/information-about-the-country/'),
+  peru: mode('free'),
+  philippines: mode('free'),
+  qatar: mode('free'),
+  'saudi-arabia': mode('free', 'https://www.kdmid.ru/docs/saudi-arabia/information-about-the-country/'),
+  serbia: mode('free'),
+  seychelles: mode('evisa', 'https://mfa.gov.sc/travelling-to-seychelles/', 'Без визы с разрешением TA',
+    'Виза для туристической поездки не нужна. До вылета оформите электронное разрешение Travel Authorisation (TA).'),
+  singapore: mode('required', 'https://www.ica.gov.sg/information-and-e-services/entry-and-departure/entering-singapore/visa-guidelines', 'Виза заранее',
+    'Для туристической поездки по российскому загранпаспорту заранее нужна виза Сингапура. Порядок подачи для вашего случая указан на сайте иммиграционной службы.'),
+  'south-africa': mode('free'),
+  'south-korea': mode('evisa', 'https://overseas.mofa.go.kr/ru-stpetersburg-ru/brd/m_7886/view.do?seq=759306', 'Безвизовый въезд и K-ETA',
+    'Для туристической поездки россияне могут воспользоваться безвизовым режимом. Путешественникам от 18 до 64 лет включительно нужно заранее оформить K-ETA.'),
+  spain: mode('required'),
+  'sri-lanka': mode('evisa', 'https://www.immigration.gov.lk/content/files/visa/Free%20Tourist%20Visas%20for%20Nationals%20of%2040%20Selected%20Countries.pdf', 'Туристическая ETA',
+    'Шри-Ланка включила владельцев российских паспортов в программу туристической ETA. Действующие условия получения и продления указаны в уведомлении иммиграционной службы.'),
+  switzerland: mode('required'),
+  tajikistan: mode('free'),
+  tanzania: mode('evisa', 'https://visa.immigration.go.tz/guidelines', 'eVisa или по прибытии',
+    'Для туристической поездки нужна виза. Подайте заявку на eVisa заранее или уточните оформление по прибытии в выбранном пункте въезда.'),
+  turkey: mode('free', 'https://www.mfa.gov.tr/consular-info.ru.mfa'),
+  uae: mode('free', 'https://www.kdmid.ru/docs/united-arab-emirates/information-about-the-country/'),
+  usa: mode('required'),
+  uzbekistan: mode('free'),
+  vietnam: mode('free'),
+};
+
+const JURISDICTIONS = {
+  'australia-east': 'australia',
+  'australia-north': 'australia',
+  bali: 'indonesia',
+  'canada-east': 'canada',
+  'canada-rockies': 'canada',
+  'chile-fjords': 'chile',
+  'chile-patagonia': 'chile',
+  hainan: 'china',
+  'italy-north': 'italy',
+  'italy-south': 'italy',
+  'japan-hokkaido': 'japan',
+  'raja-ampat': 'indonesia',
+  'sumatra-kalimantan': 'indonesia',
+};
+
+export function visaCatalogueMode(slug) {
+  const jurisdiction = Object.hasOwn(JURISDICTIONS, slug) ? JURISDICTIONS[slug] : slug;
+  return Object.hasOwn(CATALOGUE_MODES, jurisdiction) ? CATALOGUE_MODES[jurisdiction] : undefined;
+}
