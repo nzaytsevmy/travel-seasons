@@ -160,6 +160,20 @@ export function getVisaCatalogueEntry(direction, today = dateFormat.format(new D
   };
 }
 
+export function getVisaCountryGuidance(direction, today = dateFormat.format(new Date())) {
+  const record = visaCatalogueMode(direction.slug);
+  if (!record?.guidance || today < record.checkedAt) return null;
+
+  const mode = readFact(record, today);
+  return {
+    mode: mode ?? 'unknown',
+    label: mode ? (record.label ?? LABELS[mode]) : LABELS.unknown,
+    summary: mode ? record.guidance : null,
+    official: record.source,
+    checkedAt: record.checkedAt,
+  };
+}
+
 export function entryAnswerFaqs(direction, entry, domesticHeading) {
   return [
     { q: direction.domestic ? domesticHeading : `Нужна ли виза ${direction.cases.vP} для россиян?`, a: entry.summary },

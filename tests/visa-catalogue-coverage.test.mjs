@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DIRECTIONS } from '../src/data/directions.js';
-import { getEntryRequirements, getVisaCatalogueEntry, entryAnswerFaqs } from '../src/data/entry-requirements.js';
+import { getEntryRequirements, getVisaCatalogueEntry, getVisaCountryGuidance, entryAnswerFaqs } from '../src/data/entry-requirements.js';
 import { visaCatalogueMode } from '../src/data/visa-catalogue.js';
 
 const DEFAULT_CATALOGUE_DATE = '2026-11-07';
@@ -47,6 +47,20 @@ test('the catalogue distinguishes authorization, arrival and restricted entry wi
   assert.equal(entry('egypt').feeUsd, null);
   assert.equal(entry('egypt').summary, null);
   assert.equal(entry('japan').stay, null);
+});
+
+test('checked route conditions are shared with the country page and expire without a legacy claim', () => {
+  const mexico = { slug: 'mexico' };
+  const fresh = getVisaCountryGuidance(mexico, '2026-12-06');
+  assert.equal(fresh.label, getVisaCatalogueEntry(mexico, '2026-12-06').label);
+  assert.match(fresh.summary, /перелёта.*SAE.*по суше/u);
+  assert.equal(getVisaCountryGuidance(mexico, '2026-12-05'), null);
+
+  const expired = getVisaCountryGuidance(mexico, '2027-01-05');
+  assert.equal(expired.mode, 'unknown');
+  assert.equal(expired.summary, null);
+  assert.equal(expired.official, fresh.official);
+  assert.equal(getVisaCountryGuidance({ slug: 'japan' }, '2026-12-06'), null);
 });
 
 test('restoring legacy classifications cannot leak old summaries into structured catalogue data', () => {
