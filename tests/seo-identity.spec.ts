@@ -29,10 +29,10 @@ test('regional visa pages keep independent titles, descriptions and canonicals',
 
 test('country links from the visa catalogue explain checked entry conditions without JavaScript', async ({ browser, baseURL }) => {
   const checks = [
-    { slug: 'mexico', condition: /перелёта.*SAE.*по суше/u, authority: /^https:\/\/embamex\.sre\.gob\.mx\// },
-    { slug: 'israel', condition: /до вылета.*ETA-IL/iu, authority: /^https:\/\/embassies\.gov\.il\// },
-    { slug: 'seychelles', condition: /до вылета.*Travel Authorisation/iu, authority: /^https:\/\/mfa\.gov\.sc\// },
-    { slug: 'finland', condition: /независимо от страны отправления/u, authority: /^https:\/\/um\.fi\// },
+    { slug: 'mexico', condition: /перелёта.*SAE.*по\s+суше/u, authority: /^https:\/\/embamex\.sre\.gob\.mx\// },
+    { slug: 'israel', condition: /до\s+вылета.*ETA-IL/iu, authority: /^https:\/\/embassies\.gov\.il\// },
+    { slug: 'seychelles', condition: /до\s+вылета.*Travel\s+Authorisation/iu, authority: /^https:\/\/mfa\.gov\.sc\// },
+    { slug: 'finland', condition: /независимо\s+от\s+страны\s+отправления/u, authority: /^https:\/\/um\.fi\// },
   ];
   const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
   try {
