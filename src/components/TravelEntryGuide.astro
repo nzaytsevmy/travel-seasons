@@ -52,6 +52,9 @@ const lead = entry.summary ?? '';
         <dl class="entry-facts">
           {entry.processing && <div><dt>Оформление</dt><dd>{entry.processing}</dd></div>}
           {entry.fee && <div><dt>Сборы</dt><dd>{entry.fee}</dd></div>}
+          {direction.slug === 'egypt' && !entry.fee && (
+            <div><dt>Сборы</dt><dd><a href={entry.official}>Уточните сбор на официальном портале</a></dd></div>
+          )}
         </dl>
       )}
       <p class="entry-actions">

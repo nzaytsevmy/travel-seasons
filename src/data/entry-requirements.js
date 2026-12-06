@@ -1,4 +1,5 @@
 import { VISA_DETAILS } from './visa-details.js';
+import { visaCatalogueMode } from './visa-catalogue.js';
 
 // The dated records below override the existing country guide. A country that
 // has not migrated to the new format must keep its specific published data;
@@ -28,6 +29,10 @@ function fact(value, source, reviewAfter = REVIEW) {
   return { value, source, checkedAt: CHECKED, reviewAfter };
 }
 
+function thailandFact(value, source) {
+  return { ...fact(value, source, '2027-01-05'), checkedAt: '2026-12-06' };
+}
+
 const DOMESTIC = {
   mode: fact('domestic', AIR_DOCUMENTS, '2027-02-04'),
   summary: fact('Для поездки по России без пересечения границы загранпаспорт не нужен.', AIR_DOCUMENTS, '2027-02-04'),
@@ -50,17 +55,17 @@ const RULES = {
     official: EGYPT_VISA,
   },
   thailand: {
-    mode: fact('free', THAI_VISA),
-    feeUsd: fact(0, THAI_VISA),
-    summary: fact('Владельцы обычного российского загранпаспорта могут въехать в Таиланд без визы на срок до 30 дней по двустороннему соглашению.', THAI_VISA),
-    stay: fact('До 30 дней по двустороннему соглашению.', THAI_VISA),
-    stayDays: fact(30, THAI_VISA),
-    documents: fact('Подготовьте действующий загранпаспорт и данные о проживании. Заполните бесплатную цифровую карту TDAC в течение трёх дней до прибытия, включая день въезда.', THAI_ARRIVAL),
-    fee: fact('При поездке по безвизовому соглашению визовый сбор не взимается.', THAI_VISA),
-    processing: fact('При безвизовой поездке виза заранее не нужна. Для другого срока или цели проверьте подходящую визу на портале Таиланда.', THAI_VISA),
-    exception: fact('При пересадке без прохождения иммиграционного контроля TDAC не требуется. Если нужно выйти из транзитной зоны и пройти контроль, заполните карту.', THAI_ARRIVAL),
-    arrivalCard: fact('https://tdac.immigration.go.th/', THAI_ARRIVAL),
-    application: fact('https://www.thaievisa.go.th/', THAI_VISA),
+    mode: thailandFact('free', THAI_VISA),
+    feeUsd: thailandFact(0, THAI_VISA),
+    summary: thailandFact('Владельцы обычного российского загранпаспорта могут въехать в Таиланд без визы на срок до 30 дней по двустороннему соглашению.', THAI_VISA),
+    stay: thailandFact('До 30 дней по двустороннему соглашению.', THAI_VISA),
+    stayDays: thailandFact(30, THAI_VISA),
+    documents: thailandFact('Подготовьте действующий загранпаспорт и данные о проживании. Заполните бесплатную цифровую карту TDAC в течение трёх дней до прибытия, включая день въезда.', THAI_ARRIVAL),
+    fee: thailandFact('При поездке по безвизовому соглашению визовый сбор не взимается.', THAI_VISA),
+    processing: thailandFact('При безвизовой поездке виза заранее не нужна. Для другого срока или цели проверьте подходящую визу на портале Таиланда.', THAI_VISA),
+    exception: thailandFact('При пересадке без прохождения иммиграционного контроля TDAC не требуется. Если нужно выйти из транзитной зоны и пройти контроль, заполните карту.', THAI_ARRIVAL),
+    arrivalCard: thailandFact('https://tdac.immigration.go.th/', THAI_ARRIVAL),
+    application: thailandFact('https://www.thaievisa.go.th/', THAI_VISA),
     official: THAI_VISA,
   },
   turkey: {
@@ -135,6 +140,38 @@ export function getEntryRequirements(direction, today = dateFormat.format(new Da
   const keys = ['summary', 'documents', 'documentList', 'stay', 'stayDays', 'fee', 'feeUsd', 'processing', 'exception', 'arrivalCard', 'application'];
   const facts = Object.fromEntries(keys.map((key) => [key, readFact(rule?.[key], today)]));
   return { mode, label: LABELS[mode], official: rule?.official || CONSULAR, ...facts };
+}
+
+export function getVisaCatalogueEntry(direction, today = dateFormat.format(new Date())) {
+  const entry = getEntryRequirements(direction, today);
+  const record = visaCatalogueMode(direction.slug);
+  const mode = readFact(record, today);
+  if (!mode) return entry;
+
+  const compatible = entry.mode === mode;
+  return {
+    mode,
+    label: record.label ?? LABELS[mode],
+    official: record.source,
+    summary: compatible ? entry.summary : null,
+    stay: compatible ? entry.stay : null,
+    stayDays: compatible ? entry.stayDays : null,
+    feeUsd: compatible ? entry.feeUsd : null,
+  };
+}
+
+export function getVisaCountryGuidance(direction, today = dateFormat.format(new Date())) {
+  const record = visaCatalogueMode(direction.slug);
+  if (!record?.guidance || today < record.checkedAt) return null;
+
+  const mode = readFact(record, today);
+  return {
+    mode: mode ?? 'unknown',
+    label: mode ? (record.label ?? LABELS[mode]) : LABELS.unknown,
+    summary: mode ? record.guidance : null,
+    official: record.source,
+    checkedAt: record.checkedAt,
+  };
 }
 
 export function entryAnswerFaqs(direction, entry, domesticHeading) {

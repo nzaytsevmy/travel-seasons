@@ -6,7 +6,7 @@ import { DIRECTIONS, MONTHS } from '../../data/directions.js';
 import { getWeatherBucket } from '../../data/country-month-bucket.js';
 import { WEATHER_BUCKETS } from '../../data/packing-weather-buckets.js';
 import { PLUG_TYPES, plugFit } from '../../data/country-plug-types.js';
-import { getEntryRequirements } from '../../data/entry-requirements.js';
+import { getVisaCatalogueEntry } from '../../data/entry-requirements.js';
 
 const url = 'https://traveltribe.ru/packing/';
 const title = 'Что взять в поездку 2026 — чек-листы по 70+ странам';
@@ -85,7 +85,7 @@ const top10 = TOP_SLUGS
 const allCountries = DIRECTIONS
   .map(d => {
     const { key } = getPrimaryBucket(d);
-    const entry = getEntryRequirements(d);
+    const entry = getVisaCatalogueEntry(d);
     return {
       slug: d.slug,
       name: d.cases?.nom || d.region,

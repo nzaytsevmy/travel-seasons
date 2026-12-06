@@ -4,10 +4,11 @@ import Footer from '../../components/Footer.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { Image } from 'astro:assets';
 import { DIRECTIONS } from '../../data/directions.js';
-import { getEntryRequirements, visaCatalogFact } from '../../data/entry-requirements.js';
+import { getVisaCatalogueEntry, visaCatalogFact } from '../../data/entry-requirements.js';
+import { VISA_CATALOGUE_CHECKED_AT } from '../../data/visa-catalogue.js';
 
 const destPhotos = import.meta.glob('../../assets/destinations/*.jpg', { eager: true, import: 'default' });
-const entries = new Map(DIRECTIONS.map((d) => [d.slug, getEntryRequirements(d)]));
+const entries = new Map(DIRECTIONS.map((d) => [d.slug, getVisaCatalogueEntry(d)]));
 const costBucket = (e) => e.feeUsd === null ? '' : e.feeUsd === 0 ? 'free' : e.feeUsd <= 50 ? 'cheap' : 'premium';
 const groups = [
   { mode: 'free', title: 'Без визы', description: 'Паспорт, срок поездки и дополнительные условия въезда.' },
@@ -37,7 +38,7 @@ const ldJson = {
     { '@type': 'CollectionPage', '@id': `${url}#page`, url,
       name: 'Визы для россиян — правила въезда и документы',
       description: 'Документы и условия туристической поездки по странам. Визы, электронные разрешения, безвизовый въезд и поездки по России.',
-      inLanguage: 'ru-RU', datePublished: '2025-09-15', dateModified: '2026-11-07',
+      inLanguage: 'ru-RU', datePublished: '2025-09-15', dateModified: VISA_CATALOGUE_CHECKED_AT,
       isPartOf: { '@id': 'https://traveltribe.ru/#website' }, mainEntity: { '@id': `${url}#itemlist` },
       author: { '@type': 'Person', name: 'Никита Зайцев', url: 'https://traveltribe.ru/about/' },
       publisher: { '@type': 'Organization', name: 'TravelTribe', url: 'https://traveltribe.ru/' } },
