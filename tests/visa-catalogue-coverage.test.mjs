@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DIRECTIONS } from '../src/data/directions.js';
-import { getEntryRequirements, entryAnswerFaqs } from '../src/data/entry-requirements.js';
+import { getEntryRequirements, getVisaCatalogueEntry, entryAnswerFaqs } from '../src/data/entry-requirements.js';
+import { visaCatalogueMode } from '../src/data/visa-catalogue.js';
 
 const DEFAULT_CATALOGUE_DATE = '2026-11-07';
 const THAILAND_CATALOGUE_DATE = '2026-12-06';
@@ -13,6 +14,39 @@ test('every existing country record reaches the catalogue instead of an unknown 
     return getEntryRequirements(direction, date).mode === 'unknown';
   });
   assert.deepEqual(missing.map((d) => d.slug), []);
+});
+
+test('a current official mode keeps every destination in the catalogue after the previous data expires', () => {
+  for (const direction of DIRECTIONS) {
+    const entry = getVisaCatalogueEntry(direction, '2026-12-06');
+    assert.notEqual(entry.mode, 'unknown', direction.slug);
+    assert.match(entry.official, /^https:\/\//, direction.slug);
+    if (direction.domestic || direction.slug === 'thailand') continue;
+
+    const fact = visaCatalogueMode(direction.slug);
+    assert.equal(fact.checkedAt, '2026-12-06', direction.slug);
+    assert.equal(getVisaCatalogueEntry(direction, '2027-01-04').mode, fact.value, direction.slug);
+    assert.equal(getVisaCatalogueEntry(direction, '2027-01-05').mode, 'unknown', direction.slug);
+  }
+});
+
+test('the catalogue distinguishes authorization, arrival and restricted entry without restoring expired details', () => {
+  const entry = slug => getVisaCatalogueEntry({ slug }, '2026-12-06');
+
+  assert.equal(entry('israel').mode, 'evisa');
+  assert.match(entry('israel').label, /ETA-IL/);
+  assert.equal(entry('kenya').label, 'Разрешение eTA');
+  assert.match(entry('mexico').label, /SAE при перелёте/);
+  assert.match(entry('seychelles').label, /разрешением TA/);
+  assert.equal(entry('bali').mode, 'arrival');
+  assert.equal(entry('bali').official, entry('raja-ampat').official);
+  assert.equal(entry('china').official, entry('hainan').official);
+  assert.equal(entry('finland').label, 'Туристический въезд ограничен');
+  assert.equal(entry('norway').label, 'Туристический въезд ограничен');
+  assert.equal(entry('antarctica').mode, 'route');
+  assert.equal(entry('egypt').feeUsd, null);
+  assert.equal(entry('egypt').summary, null);
+  assert.equal(entry('japan').stay, null);
 });
 
 test('restoring legacy classifications cannot leak old summaries into structured catalogue data', () => {

@@ -1,4 +1,5 @@
 import { VISA_DETAILS } from './visa-details.js';
+import { visaCatalogueMode } from './visa-catalogue.js';
 
 // The dated records below override the existing country guide. A country that
 // has not migrated to the new format must keep its specific published data;
@@ -139,6 +140,24 @@ export function getEntryRequirements(direction, today = dateFormat.format(new Da
   const keys = ['summary', 'documents', 'documentList', 'stay', 'stayDays', 'fee', 'feeUsd', 'processing', 'exception', 'arrivalCard', 'application'];
   const facts = Object.fromEntries(keys.map((key) => [key, readFact(rule?.[key], today)]));
   return { mode, label: LABELS[mode], official: rule?.official || CONSULAR, ...facts };
+}
+
+export function getVisaCatalogueEntry(direction, today = dateFormat.format(new Date())) {
+  const entry = getEntryRequirements(direction, today);
+  const record = visaCatalogueMode(direction.slug);
+  const mode = readFact(record, today);
+  if (!mode) return entry;
+
+  const compatible = entry.mode === mode;
+  return {
+    mode,
+    label: record.label ?? LABELS[mode],
+    official: record.source,
+    summary: compatible ? entry.summary : null,
+    stay: compatible ? entry.stay : null,
+    stayDays: compatible ? entry.stayDays : null,
+    feeUsd: compatible ? entry.feeUsd : null,
+  };
 }
 
 export function entryAnswerFaqs(direction, entry, domesticHeading) {
