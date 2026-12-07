@@ -5,6 +5,11 @@ export const siteOnlySlugs = Object.freeze([
   'hram-uluvatu-bali',
   'novyy-god-kaliningrad-2027',
   'bilety-na-poezd-novyy-god-2027',
+  'novyy-god-vologda-2027',
+  'novyy-god-suzdal-2027',
+  'ruskeala-novogodnie-kanikuly-2027',
+  'kislovodsk-novogodnie-kanikuly-2027',
+  'yaroslavl-odnim-dnem-2027',
 ]);
 
 // В старых статьях ссылки размещены отдельными строками. Не передаём эти
