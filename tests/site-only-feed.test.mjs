@@ -3,6 +3,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { siteOnlySlugs, withoutSiteOnlyLinks } from '../src/data/site-only-feed.js';
 
+const newYearRouteSlugs = [
+  'novyy-god-vologda-2027',
+  'novyy-god-suzdal-2027',
+  'ruskeala-novogodnie-kanikuly-2027',
+  'kislovodsk-novogodnie-kanikuly-2027',
+  'yaroslavl-odnim-dnem-2027',
+];
+
 test('праздничные ссылки доступны на сайте и не попадают в стороннюю ленту', () => {
   for (const [file, slug] of [
     ['thailand-guide-2026', 'novyy-god-tailand-2027'],
@@ -12,6 +20,7 @@ test('праздничные ссылки доступны на сайте и н
     ['chto-vzyat-na-more-2026', 'hram-uluvatu-bali'],
     ['novyy-god-2027-kuda-poehat', 'novyy-god-kaliningrad-2027'],
     ['novyy-god-2027-kuda-poehat', 'bilety-na-poezd-novyy-god-2027'],
+    ...newYearRouteSlugs.map(slug => ['novyy-god-2027-kuda-poehat', slug]),
   ]) {
     const source = readFileSync(new URL(`../src/content/blog/${file}.mdx`, import.meta.url), 'utf8');
     const link = `/blog/${slug}/`;
@@ -24,7 +33,8 @@ test('праздничные ссылки доступны на сайте и н
   assert.deepEqual([...siteOnlySlugs].sort(), [
     'bilety-na-poezd-novyy-god-2027', 'hram-uluvatu-bali', 'novyy-god-kaliningrad-2027',
     'novyy-god-tailand-2027', 'novyy-god-vietnam-2027',
-  ]);
+    ...newYearRouteSlugs,
+  ].sort());
   assert.equal(withoutSiteOnlyLinks('Расписание ниже.\n[Калининград](/blog/novyy-god-kaliningrad-2027/)\nДругие города.'), 'Расписание ниже.\nДругие города.');
   assert.equal(withoutSiteOnlyLinks('Соседний текст без ссылки.\n'), 'Соседний текст без ссылки.\n');
   assert.throws(() => withoutSiteOnlyLinks('Важный текст со [ссылкой](/blog/novyy-god-vietnam-2027/) внутри.'), /отдельной строкой/);
