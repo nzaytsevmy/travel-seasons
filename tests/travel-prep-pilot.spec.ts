@@ -16,6 +16,29 @@ test('the ten pilot pages render in initial HTML without changing control templa
   }
 });
 
+test('only the two pilot pages render tracked next steps, including without JavaScript', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+  try {
+    const page = await context.newPage();
+    await page.goto('/blog/kuba-tury-2027/');
+    await expect(page.locator('.prose[data-prep-inline-target] a[href="/blog/cuba-insurance-2026/"]')).toBeVisible();
+    await expect(page.getByRole('link', { name: /Что взять на Кубу/ })).toHaveAttribute('href', '/packing/cuba/');
+    await expect(page.locator('[data-prep-route="blog_after_article"]')).toHaveCount(1);
+    await expect(page.locator('.post-next-grid li:first-child a')).toHaveAttribute('data-prep-route', 'blog_after_article');
+
+    await page.goto('/packing/egypt/december/');
+    await expect(page.locator('[data-prep-route="packing_after_checklist"]')).toHaveCount(3);
+    await expect(page.locator('[data-prep-route="packing_health"]')).toHaveAttribute('href', '/blog/strahovka-dlya-puteshestviy-2026/');
+
+    for (const control of ['/blog/dominican-republic-2027/', '/packing/egypt/january/', '/packing/thailand/december/']) {
+      expect((await page.goto(control))?.status(), control).toBe(200);
+      await expect(page.locator('[data-prep-route], [data-prep-inline-target]')).toHaveCount(0);
+    }
+  } finally {
+    await context.close();
+  }
+});
+
 test('packing catalogue finds the right month, handles no results and resets', async ({ page }) => {
   await page.goto('/packing/');
   const search = page.getByRole('searchbox', { name: 'Поиск страны' });

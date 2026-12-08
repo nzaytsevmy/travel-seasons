@@ -483,10 +483,13 @@ const finalLd = {
 
   <script>
     import { initMonetizationTracking } from '../scripts/monetization-tracking.js';
+    import { recordPrepRouteClick } from '../scripts/prep-interactions.js';
     import { initTripJourney } from '../scripts/trip-journey.js';
     initTripJourney();
     document.addEventListener('astro:page-load', () => initTripJourney());
     initMonetizationTracking();
+    document.addEventListener('click', recordPrepRouteClick);
+    document.addEventListener('auxclick', recordPrepRouteClick);
   </script>
 
   <!-- Cookie-баннер согласия (152-ФЗ) — на всём сайте, показывается до выбора -->
