@@ -14,7 +14,7 @@ qualityScore:
   internalLinks: 9.1
   legal: 9.3
   overall: 9.0
-  ceiling: "Смета зависит от наличия номера, питания и цены обратного трансфера. Маршрут и расходы не проверялись личной поездкой."
+  ceiling: "Смета зависит от наличия номера, питания и цены обратного трансфера. Маршрут и расходы не проверялись личной поездкой. Цена перелёта подтверждена отдельно для одного обратного билета. Общий тариф и условия багажа не подтверждены."
 coverImage: "./_images/abkhazia/gagra-cover.jpg"
 coverAlt: "Пальмы вдоль набережной Гагры у моря на закате"
 coverPosition: "center 55%"
@@ -24,6 +24,10 @@ tags: ["Абхазия", "Гагра", "Море", "Пляжи", "2027"]
 sourceType: "hybrid"
 tripPlace: "Абхазия — Гагра"
 volatileFacts:
+  - id: gagra-2027-sochi-june-flights
+    checkedAt: 2026-12-09
+    reviewAfter: 2027-01-10
+    fallback: "Перепроверить наличие прямых рейсов, время, багаж и цену на выбранные даты. При изменении обновить пример."
   - id: gagra-2027-lodging-and-transfer
     checkedAt: 2026-12-09
     reviewAfter: 2027-02-01
@@ -33,6 +37,14 @@ volatileFacts:
     reviewAfter: 2027-03-01
     fallback: "Сверить тарифы Рицы и пещеры у операторов на дату поездки. При отсутствии цены направлять в профильные гайды."
 checks:
+  - date: 2026-12-09
+    what: "Авиарейсы до Сочи на даты примера"
+    changed: "Добавлены прямые рейсы и цена отдельного обратного билета."
+    sources:
+      - name: "Trip.com — выдача Москва — Сочи на 1–8 июня 2027"
+        url: "https://www.trip.com/flights/moscow-to-sochi/airfares-mow-aer/"
+      - name: "Trip.com — выдача Сочи — Москва на 8 июня 2027"
+        url: "https://www.trip.com/flights/sochi-to-moscow/airfares-aer-mow/"
   - date: 2026-12-09
     what: "Гагра на 2027 год: жильё, трансфер и поезд"
     changed: "Сопоставлены две цены на семь ночей на двоих, групповой трансфер и машина. Добавлены остановки «Диоскурии», подтверждено правило для детей до 14 лет."
@@ -125,7 +137,8 @@ howto:
       text: "Сравните жильё в Старой и Новой Гагре, время пешком до пляжа и питание. Возьмите резерв наличных рублей."
 ---
 import AffiliateNote from '../../components/post/AffiliateNote.astro';
-import { aviasalesRoute, cherehapaCountry, ostrovokCity, sutochnoRegion, kiwitaxiRoute, sputnik8City, tpkDeep } from '../../data/affiliate.js';
+import FlightRoutes from '../../components/post/FlightRoutes.astro';
+import { aviasalesUrl, cherehapaCountry, ostrovokCity, sutochnoRegion, kiwitaxiRoute, sputnik8City, tpkDeep } from '../../data/affiliate.js';
 
 Если приехали в Гагру ради прогулок и старой архитектуры, остановитесь ближе к Приморскому парку. За рынком, кафе и Центральным пляжем удобнее поселиться в Новой Гагре. Расстояние от отеля до нужного участка набережной стоит посмотреть на карте до бронирования.
 
@@ -205,6 +218,26 @@ import { aviasalesRoute, cherehapaCountry, ostrovokCity, sutochnoRegion, kiwitax
 
 Из аэропорта Сочи можно поехать через автомобильный пункт пропуска у Псоу с трансфером или добраться до пешеходного перехода и после границы сесть на местный транспорт. Заранее узнайте, довезут ли до адреса, будет ли смена машины у границы и где заберут багаж. На обратном пути оставьте запас до самолёта.
 
+В разных предложениях на 1 и 8 июня 2027 года нашлись два прямых рейса Utair. Время местное.
+
+<FlightRoutes routes={[
+  {
+    from: 'Москва', to: 'Сочи',
+    flights: [
+      { airline: 'Utair', code: 'UT249', duration: '1 июня, 10:35–14:25',
+        priceUrl: aviasalesUrl('search/MOW0106AER1', 'gagra_2026'), priceUrlLabel: 'Искать билет до Сочи на 1 июня' },
+    ],
+  },
+  {
+    from: 'Сочи', to: 'Москва',
+    flights: [
+      { airline: 'Utair', code: 'UT250', duration: '8 июня, 15:25–19:00' },
+    ],
+  },
+]} caption="Прямые рейсы до Сочи и обратно на даты примера" />
+
+В отдельном поиске обратный UT250 стоил **160 USD** для одного взрослого в экономклассе. Условия багажа в карточке не указаны. Для расчёта всей поездки проверьте два билета и время на дорогу до отеля. [Поиск в Сочи](https://www.trip.com/flights/moscow-to-sochi/airfares-mow-aer/) · [Поиск из Сочи](https://www.trip.com/flights/sochi-to-moscow/airfares-aer-mow/)
+
 Тарифы от аэропорта Сочи или вокзала Адлера действуют в одну сторону.
 
 | Вид трансфера | Цена |
@@ -215,7 +248,7 @@ import { aviasalesRoute, cherehapaCountry, ostrovokCity, sutochnoRegion, kiwitax
 
 Garuda Express указывает цены за пассажира или машину. Для двоих группа стоит **3 400 ₽** в одну сторону. Для четырёх взрослых четыре места стоят **6 800 ₽**, дешевле взять целую машину за 5 700 ₽, если в неё помещается багаж. Возраст ребёнка и кресло указывайте при заказе. Уточните доступность группы на вашу дату. [Тарифы Garuda Express](https://abhaztaxi.ru/uslugi/transfer/adler-gagra)
 
-<a href={aviasalesRoute('MOW', 'AER', 'gagra_2026')} class="aff-cta" rel="sponsored">Найти билет Москва — Адлер</a> · <a href={kiwitaxiRoute('gagra', 'gagra_2026').href} class="aff-cta" rel="sponsored">Сравнить трансферы из аэропорта</a>.
+<a href={kiwitaxiRoute('gagra', 'gagra_2026').href} class="aff-cta" rel="sponsored">Сравнить трансферы из аэропорта</a>.
 
 **Поезд.** Поезда Москва — Сухум останавливаются на вокзале Гагры. «Диоскурия» отправляется из **Сириуса (Имеретинский Курорт)**. Для Старой Гагры сравните Абаату и Гагрыпш с адресом проживания. Для Новой Гагры часто удобнее вокзал Гагры. Станцию и время проверяйте у РЖД на даты поездки. [Остановки «Диоскурии»](https://rzdtour.com/assets/pdf/rzd-mag/RZD_Mag_01_2026.pdf#page=53) · [Билеты РЖД](https://ticket.rzd.ru/)
 
