@@ -59,6 +59,12 @@ const url = `https://traveltribe.ru/packing/${d.slug}/${m.slug}/`;
 const prep = isTravelPrepPilot(url) ? PACKING_EDITORIAL[d.slug] : null;
 const entry = prep ? getEntryRequirements(d) : null;
 const egyptRoutePilot = d.slug === 'egypt' && m.slug === 'december';
+const turkeyOctoberRoute = d.slug === 'turkey' && m.slug === 'october';
+const routeHealthAdvice = egyptRoutePilot
+  ? 'Если планируете дайвинг или поездку в пустыню, проверьте, покрывает ли полис эти занятия.'
+  : turkeyOctoberRoute
+    ? 'Если планируете дайвинг или поход в горах, проверьте, входят ли эти занятия в полис.'
+    : null;
 
 const status = d.r[monthIdx];                             // P/G/O/B/X
 const pageAdvice = getPackingPageAdvice(d.slug, m.slug);
@@ -369,7 +375,9 @@ const TAG_LABEL = { closed: 'выходные', fest: 'фестиваль', cult
       />
     </section>
 
-    <PackingRelatedGuides country={d.slug} month={m.slug} trackRouteClicks={egyptRoutePilot} />
+    {!turkeyOctoberRoute && (
+      <PackingRelatedGuides country={d.slug} month={m.slug} routePlacement={egyptRoutePilot ? 'packing_after_checklist' : undefined} />
+    )}
 
     {/* ПОГОДА — реальные цифры для топ-15, generic для остальных */}
     <section class="pmu-section">
@@ -472,9 +480,9 @@ const TAG_LABEL = { closed: 'выходные', fest: 'фестиваль', cult
         {bucket.health.map((item) => <li>{item}</li>)}
       </ul>
       <p class="pmu-note">Общий список — детали у врача за 3+ недели до вылета.</p>
-      {egyptRoutePilot && (
+      {routeHealthAdvice && (
         <p class="pmu-answer">
-          Если планируете дайвинг или поездку в пустыню, проверьте, покрывает ли полис эти занятия.{' '}
+          {routeHealthAdvice}{' '}
           <a href="/blog/strahovka-dlya-puteshestviy-2026/" class="pmu-link" data-prep-route="packing_health">Как проверить покрытие и обратиться за помощью</a>.
         </p>
       )}
@@ -601,6 +609,10 @@ const TAG_LABEL = { closed: 'выходные', fest: 'фестиваль', cult
         ))}
       </div>
     </section>
+
+    {turkeyOctoberRoute && (
+      <PackingRelatedGuides country={d.slug} month={m.slug} title="Что посмотреть в Турции в октябре" routePlacement="packing_after_article" />
+    )}
 
     {/* СВЯЗАННЫЕ */}
     <section class="pmu-section">

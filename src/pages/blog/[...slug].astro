@@ -12,6 +12,7 @@ import Footer from '../../components/Footer.astro';
 import TableOfContents from '../../components/post/TableOfContents.astro';
 import authorPhoto from '../../assets/author/nikita.webp';
 import { blogGeography } from '../../data/editorial-geography.js';
+import { articleNextSteps } from '../../data/article-next-steps.js';
 import { classifyPage, EXPENSIVE_DESTINATIONS } from '../../data/monetization.js';
 import { aviasalesRoute, cherehapaCountry, cherehapaTravel, otelloStay } from '../../data/affiliate.js';
 import TripServices from '../../components/TripServices.astro';
@@ -129,8 +130,32 @@ const faqs = extractFAQs(post.body);
 const geography = blogGeography(post);
 const primaryDir = geography.primaryDirection;
 const cubaRoutePilot = post.slug === 'kuba-tury-2027';
-const packingNextHref = cubaRoutePilot ? '/packing/cuba/' : primaryDir ? `/packing/${primaryDir.slug}/` : '/packing/';
-const packingNextTitle = cubaRoutePilot ? 'Что взять на Кубу' : primaryDir ? 'Чек-лист вещей в дорогу' : 'Чек-листы вещей по странам';
+const articleRoute = articleNextSteps.get(post.slug);
+const inlineRouteHref = cubaRoutePilot ? '/blog/cuba-insurance-2026/' : articleRoute?.inlineHref;
+const packingNext = {
+  href: cubaRoutePilot ? '/packing/cuba/' : primaryDir ? `/packing/${primaryDir.slug}/` : '/packing/',
+  title: cubaRoutePilot ? 'Что взять на Кубу' : primaryDir ? 'Чек-лист вещей в дорогу' : 'Чек-листы вещей по странам',
+  note: primaryDir ? 'Что взять по сезону и месяцам' : 'Что взять под погоду месяца',
+  tracked: cubaRoutePilot,
+};
+type PlanningLink = { href: string; title: string; note: string; tracked?: boolean };
+const planningLinks: PlanningLink[] = primaryDir ? [
+  packingNext,
+  { href: `/visa/${primaryDir.slug}/`, title: 'Виза и въезд для россиян', note: 'Нужна ли виза, сроки, документы' },
+  { href: `/${primaryDir.slug}/`, title: 'Когда ехать', note: 'Сезоны, погода и цены по месяцам' },
+  { href: '/calculator/', title: 'Рассчитать бюджет', note: 'Перелёт, жильё и еда на поездку' },
+] : [
+  ...(cubaRoutePilot ? [packingNext] : []),
+  ...geography.places.flatMap(place => place.href
+    ? [{ href: place.href, title: place.label, note: 'Статьи и планирование поездки' }]
+    : []),
+  { href: '/countries/', title: 'Подобрать направление', note: 'Фильтр по визе, бюджету и сезону' },
+  { href: '/calculator/', title: 'Рассчитать бюджет поездки', note: 'Перелёт, жильё и еда на поездку' },
+  ...(!cubaRoutePilot ? [packingNext] : []),
+];
+const nextLinks = articleRoute
+  ? [{ ...articleRoute.next, tracked: true }, ...planningLinks.filter(link => link.href !== articleRoute.next.href)]
+  : planningLinks;
 const monetizationDestination = geography.monetizationDestination;
 const editorialAuthor = post.data.author === 'Редакция TravelTribe';
 // Limit the new font subset to the measured article pilot. Older articles keep
@@ -214,7 +239,9 @@ const crumbs = primaryDir
   : [{ label: 'Блог', href: '/blog/' }, { label: post.data.title }];
 
 const planVP = primaryDir ? (primaryDir.cases?.vP || primaryDir.cases?.acc || primaryDir.cases?.nom) : null;
-const siblingPosts = primaryDir ? primaryDir.relatedPosts.filter(p => p.slug !== post.slug).slice(0, 3) : [];
+const siblingPosts = primaryDir
+  ? primaryDir.relatedPosts.filter(p => p.slug !== post.slug && `/blog/${p.slug}/` !== articleRoute?.next.href).slice(0, 3)
+  : [];
 
 const ldJson: any = {
   "@context": "https://schema.org",
@@ -363,7 +390,7 @@ if (faqs.length >= 2) {
 
       <TableOfContents headings={headings} />
 
-      <div class="prose" data-prep-inline-target={cubaRoutePilot ? '/blog/cuba-insurance-2026/' : undefined}>
+      <div class="prose" data-prep-inline-target={inlineRouteHref}>
         <Content />
       </div>
 
@@ -394,30 +421,12 @@ if (faqs.length >= 2) {
       </aside>
 
       <nav class="post-next" aria-label="Куда дальше">
-        {primaryDir ? (
-          <>
-            <h2 class="post-next-title">Спланировать поездку {planVP}</h2>
-            <ul class="post-next-grid">
-              <li><a href={packingNextHref} data-prep-route={cubaRoutePilot ? 'blog_after_article' : undefined}><b>{packingNextTitle}</b><span>Что взять по сезону и месяцам</span></a></li>
-              <li><a href={`/visa/${primaryDir.slug}/`}><b>Виза и въезд для россиян</b><span>Нужна ли виза, сроки, документы</span></a></li>
-              <li><a href={`/${primaryDir.slug}/`}><b>Когда ехать</b><span>Сезоны, погода и цены по месяцам</span></a></li>
-              <li><a href="/calculator/"><b>Рассчитать бюджет</b><span>Перелёт, жильё и еда на поездку</span></a></li>
-            </ul>
-          </>
-        ) : (
-          <>
-            <h2 class="post-next-title">Куда дальше</h2>
-            <ul class="post-next-grid">
-              {cubaRoutePilot && <li><a href={packingNextHref} data-prep-route="blog_after_article"><b>{packingNextTitle}</b><span>Что взять под погоду месяца</span></a></li>}
-              {geography.places.filter(place => place.href).map(place => (
-                <li><a href={place.href}><b>{place.label}</b><span>Статьи и планирование поездки</span></a></li>
-              ))}
-              <li><a href="/countries/"><b>Подобрать направление</b><span>Фильтр по визе, бюджету и сезону</span></a></li>
-              <li><a href="/calculator/"><b>Рассчитать бюджет поездки</b><span>Перелёт, жильё и еда</span></a></li>
-              {!cubaRoutePilot && <li><a href="/packing/"><b>Чек-листы вещей по странам</b><span>Что взять под погоду месяца</span></a></li>}
-            </ul>
-          </>
-        )}
+        <h2 class="post-next-title">{primaryDir ? `Спланировать поездку ${planVP}` : 'Куда дальше'}</h2>
+        <ul class="post-next-grid">
+          {nextLinks.map(({ href, title, note, tracked }) => (
+            <li><a href={href} data-prep-route={tracked ? 'blog_after_article' : undefined}><b>{title}</b><span>{note}</span></a></li>
+          ))}
+        </ul>
         {siblingPosts.length > 0 && (
           <div class="post-next-read">
             <h3>Ещё по теме</h3>

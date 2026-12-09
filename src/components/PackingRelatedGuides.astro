@@ -5,10 +5,10 @@ interface Props {
   country: string;
   month?: string;
   title?: string;
-  trackRouteClicks?: boolean;
+  routePlacement?: 'packing_after_checklist' | 'packing_after_article';
 }
 
-const { country, month, title = 'Чемодан собран — выбираем маршрут', trackRouteClicks } = Astro.props;
+const { country, month, title = 'Чемодан собран — выбираем маршрут', routePlacement } = Astro.props;
 const guides = getPackingRelatedGuides(country, month);
 const regionLabel = country === 'egypt' ? 'Выбрать маршрут по Египту' : title;
 ---
@@ -17,7 +17,7 @@ const regionLabel = country === 'egypt' ? 'Выбрать маршрут по Е
     <h2>{title}</h2>
     <ul>
       {guides.map(({ href, label, note }) => (
-        <li><a href={href} data-prep-route={trackRouteClicks ? 'packing_after_checklist' : undefined}>{label}</a><p>{note}</p></li>
+        <li><a href={href} data-prep-route={routePlacement}>{label}</a><p>{note}</p></li>
       ))}
     </ul>
   </section>

@@ -2,6 +2,7 @@ import { test, expect } from './browser-fixture';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { TRAVEL_PREP_PILOT } from '../src/data/travel-prep-pilot.js';
+import { articleNextSteps } from '../src/data/article-next-steps.js';
 
 test('the ten pilot pages render in initial HTML without changing control templates', () => {
   expect(new Set(TRAVEL_PREP_PILOT).size).toBe(10);
@@ -16,7 +17,7 @@ test('the ten pilot pages render in initial HTML without changing control templa
   }
 });
 
-test('only the two pilot pages render tracked next steps, including without JavaScript', async ({ browser, baseURL }) => {
+test('tracked next steps and their destinations work without JavaScript', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
   try {
     const page = await context.newPage();
@@ -30,7 +31,26 @@ test('only the two pilot pages render tracked next steps, including without Java
     await expect(page.locator('[data-prep-route="packing_after_checklist"]')).toHaveCount(3);
     await expect(page.locator('[data-prep-route="packing_health"]')).toHaveAttribute('href', '/blog/strahovka-dlya-puteshestviy-2026/');
 
-    for (const control of ['/blog/dominican-republic-2027/', '/packing/egypt/january/', '/packing/thailand/december/']) {
+    expect(articleNextSteps.size).toBe(8);
+    for (const [slug, step] of articleNextSteps) {
+      expect((await page.goto(`/blog/${slug}/`))?.status(), slug).toBe(200);
+      const prose = page.locator('.prose[data-prep-inline-target]');
+      await expect(prose).toHaveAttribute('data-prep-inline-target', step.inlineHref);
+      await expect(prose.locator(`a[href="${step.inlineHref}"]`).first()).toBeVisible();
+      const next = page.locator('.post-next-grid li:first-child a');
+      await expect(next).toHaveAttribute('href', step.next.href);
+      await expect(next).toHaveAttribute('data-prep-route', 'blog_after_article');
+      await expect(page.locator(`.post-next a[href="${step.next.href}"]`)).toHaveCount(1);
+    }
+
+    await page.goto('/packing/turkey/october/');
+    await expect(page.locator('[data-prep-route="packing_health"]')).toHaveAttribute('href', '/blog/strahovka-dlya-puteshestviy-2026/');
+    const excursions = page.getByRole('region', { name: 'Что посмотреть в Турции в октябре' });
+    await expect(excursions.locator('[data-prep-route="packing_after_article"]')).toHaveCount(2);
+    await excursions.getByRole('link', { name: 'Спланировать экскурсию в Памуккале или Эфес' }).click();
+    await expect(page.locator('h3[id="памуккале--эфес-1-день-каждый"]')).toBeInViewport();
+
+    for (const control of ['/blog/dominican-republic-2027/', '/packing/egypt/january/', '/packing/thailand/december/', '/packing/turkey/november/']) {
       expect((await page.goto(control))?.status(), control).toBe(200);
       await expect(page.locator('[data-prep-route], [data-prep-inline-target]')).toHaveCount(0);
     }

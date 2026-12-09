@@ -16,10 +16,15 @@ test('Egypt next steps include the winter season and other destinations stay exp
       assert.deepEqual(Object.keys(item).sort(), ['href', 'label', 'note']);
     }
   }
+  assert.deepEqual(advice.getPackingRelatedGuides('turkey', 'october').map(({ href }) => href), [
+    '/blog/turkey-guide-2026/#памуккале--эфес-1-день-каждый',
+    '/blog/cappadocia-2026/',
+  ]);
   for (const { slug: country } of DIRECTIONS) {
     for (const month of [undefined, ...MONTHS.map(({ slug }) => slug)]) {
       if (['georgia', 'armenia', 'china', 'hainan', 'nepal'].includes(country)) continue;
       if (country === 'egypt' && [undefined, 'october', 'november', 'december', 'january', 'february'].includes(month)) continue;
+      if (country === 'turkey' && month === 'october') continue;
       assert.deepEqual(advice.getPackingRelatedGuides(country, month), [], `${country}/${month}`);
     }
   }

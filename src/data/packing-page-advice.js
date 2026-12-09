@@ -134,6 +134,19 @@ const egyptRelatedGuides = [
   },
 ];
 
+const turkeyOctoberGuides = [
+  {
+    href: '/blog/turkey-guide-2026/#памуккале--эфес-1-день-каждый',
+    label: 'Спланировать экскурсию в Памуккале или Эфес',
+    note: 'Сверьте, откуда удобнее выезжать и сколько времени оставить на каждое место.',
+  },
+  {
+    href: '/blog/cappadocia-2026/',
+    label: 'Съездить в Каппадокию',
+    note: 'Выберите дорогу и ночёвку. Проверьте, что делать при отмене полёта на шаре.',
+  },
+];
+
 const planningGuides = {
   egypt: egyptRelatedGuides,
   georgia: [
@@ -169,6 +182,7 @@ export function getDestinationPlanningGuides(country) {
 export function getPackingRelatedGuides(country, month) {
   const months = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
   if (month !== undefined && !months.includes(month)) return [];
+  if (country === 'turkey' && month === 'october') return turkeyOctoberGuides.map(item => ({ ...item }));
   if (country === 'egypt' && ![undefined, 'october', 'november', 'december', 'january', 'february'].includes(month)) return [];
   return getDestinationPlanningGuides(country);
 }
