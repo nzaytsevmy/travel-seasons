@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tripServices, planningEligible } from '../src/data/trip-services.js';
 import { classifyPartner } from '../src/data/monetization.js';
+import { blogGeography } from '../src/data/editorial-geography.js';
 
 test('Madrid has its own hotel city and airport, not the country airport', () => {
   const items = tripServices({ pathname: '/blog/madrid-gde-ostanovitsya/', destination: 'spain', placement: 'planning' });
@@ -19,6 +20,18 @@ test('Madrid has its own hotel city and airport, not the country airport', () =>
 test('all editorial references and news are eligible, service and data paths are excluded', () => {
   for (const path of ['/blog/tutu-vozvrat-bileta-na-poezd-2026/', '/novosti/2026-10-11-madrid-thyssen-free-day/', '/packing/turkey/january/', '/calculator/']) assert.equal(planningEligible(path), true, path);
   for (const path of ['/about/', '/legal/privacy/', '/my/', '/404.html', '/go/', '/data/trip/turkey.json', '/novosti/rss.xml']) assert.equal(planningEligible(path), false, path);
+});
+
+test('a visit to Teotihuacan starts in Mexico City', () => {
+  const slug = 'teotiuakan-iz-mekhiko';
+  const geography = blogGeography({ slug, data: { destinations: ['mexico'] } });
+  const items = tripServices({ pathname: `/blog/${slug}/`, geography });
+  const flight = items.find(item => item.offer === 'flight');
+  const stay = items.find(item => item.offer === 'stay');
+  assert.equal(flight.label, 'Посмотреть билеты Москва — Мехико');
+  assert.match(new URL(flight.href).searchParams.get('u'), /MOW15\d\dMEX1$/);
+  assert.equal(stay.label, 'Выбрать жильё в Мехико');
+  assert.match(new URL(stay.href).searchParams.get('u'), /hotel\/mexico\/mexico_city\//);
 });
 
 test('unknown and multi-country itineraries use a clearly labelled general search', () => {
