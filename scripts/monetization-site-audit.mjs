@@ -90,7 +90,16 @@ export function auditMonetization(dist, articleCoverage = coverage) {
   for (const file of walk(dist)) {
     const path = pagePath(dist, file);
     const info = classifyPage(path);
-    const html = unshieldHtml(readFileSync(file, 'utf8'));
+    const rendered = readFileSync(file, 'utf8');
+    // Скрипт переходов ставит href через setAttribute. В таком адресе &#x26;
+    // становится началом фрагмента, даже когда разбор HTML нашёл sub_id и u.
+    for (const [, encoded] of rendered.matchAll(/\bdata-go=\\?"([A-Za-z0-9+/=]+)\\?"/g)) {
+      const url = Buffer.from(encoded, 'base64').toString('utf8');
+      if (/&(?:amp|AMP|#0*38|#[xX]0*26);[a-z0-9_-]+=/i.test(url)) {
+        errors.push(`${path}: в data-go остался HTML-разделитель параметров ссылки`);
+      }
+    }
+    const html = unshieldHtml(rendered);
     const redirectTarget=SEASON_COUNTRY_REDIRECTS[path.replace(/\/$/, '')];
     const isRedirect=Boolean(redirectTarget && validSeasonRedirect(html,redirectTarget,dist));
     if (redirectTarget && !isRedirect) errors.push(`${path}: некорректная переадресация на ${redirectTarget}`);

@@ -59,3 +59,18 @@ test('новая статья с ранней ссылкой не обходит
     assert.equal(errors({'new-context-fixture': {requiredSections: ['Жильё']}}).length, 0);
   } finally { rmSync(dist, { recursive: true, force: true }); }
 });
+
+test('аудит проверяет адрес из data-go до разбора HTML, в том числе при наличии sub_id', () => {
+  const dist = mkdtempSync(join(tmpdir(), 'tt-query-'));
+  try {
+    const check = (separator) => {
+      const url = 'https://aviasales.tpk.mx/JCSPlC17?sub_id=demo&erid=test' + separator +
+        'u=https%3A%2F%2Fwww.aviasales.ru%2Froutes%2Fmow%2Ftyo';
+      const go = Buffer.from(url).toString('base64');
+      writeFileSync(join(dist, 'index.html'), '<a href="/go/" data-go="' + go + '" rel="sponsored">Билеты</a>');
+      return auditMonetization(dist, {}).errors.filter(e => e.includes('разделитель параметров'));
+    };
+    for (const entity of ['&#x26;', '&#38;', '&amp;']) assert.equal(check(entity).length, 1, entity);
+    assert.deepEqual(check('&'), []);
+  } finally { rmSync(dist, { recursive: true, force: true }); }
+});
