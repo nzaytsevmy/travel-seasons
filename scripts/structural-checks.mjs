@@ -3,6 +3,7 @@
 // для теста в Content Gate (изменённые страницы на preview) и для живой проверки после
 // выкладки (scripts/live-check.mjs). К текущей дате не обращается: ожидаемый месяц берётся
 // из адреса страницы — иначе проверка повторит ту самую ошибку, которую должна ловить.
+import { isStaticResponse, requiresFooter, staticProblems } from './release-static.mjs';
 import { hasHeaderNoindex, hasNoindex } from './lib/search-indexability.mjs';
 
 export const WIDTHS = [402, 768, 1024, 1280];
@@ -44,8 +45,15 @@ export function monthCodesInLinks(hrefs) {
 export async function checkPageStructure(page, url, width, { live = false } = {}) {
   const findings = [];
   await page.setViewportSize({ width, height: 900 });
-  const response = await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 });
   const path = new URL(url, 'https://traveltribe.ru').pathname;
+  if (isStaticResponse(path)) {
+    const res = await page.request.get(url, { maxRedirects: 0 });
+    try {
+      return staticProblems(path, { status:res.status(), body:await res.text(),
+        location:res.headers().location, origin:new URL(res.url()).origin });
+    } finally { await res.dispose(); }
+  }
+  const response = await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 });
   const notFound = path === '/404.html' && response?.status() === 404;
   if (!response || (response.status() >= 400 && !notFound)) {
     findings.push(`HTTP ${response ? response.status() : 'нет ответа'}`);
@@ -62,6 +70,9 @@ export async function checkPageStructure(page, url, width, { live = false } = {}
       if (!directives.some(hasNoindex)) findings.push('Unexpected X-Robots-Tag noindex for Googlebot');
     }
     if (findings.length) return findings;
+  }
+  if (requiresFooter(path) && !(await page.locator('footer').last().isVisible())) {
+    findings.push('Нет видимого подвала');
   }
   // Прокрутка до низа: ленивые картинки должны загрузиться, иначе битую не отличить от неначатой.
   await page.evaluate(async () => {

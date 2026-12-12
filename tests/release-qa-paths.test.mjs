@@ -30,3 +30,29 @@ test('structural checks accept local Playwright paths and keep failing on HTTP e
     assert.deepEqual(await checkPageStructure(page, path, 402), ['HTTP ' + status]);
   }
 });
+
+import { readFileSync, readdirSync } from 'node:fs';
+import { isStaticResponse, requiresFooter, staticProblems } from '../scripts/release-static.mjs';
+
+test('Только штатные страницы без подвала допускают его отсутствие', () => {
+  for (const p of ['/go/', '/izmeneniya/', '/status/', '/maps/sigiriya/']) assert.equal(requiresFooter(p), false);
+  for (const p of ['/', '/404.html', '/visa/', '/blog/tag/Trip.com/', '/blog/status/']) assert.equal(requiresFooter(p), true);
+});
+
+test('Проверка отклоняет чужую цель редиректа и HTML вместо подтверждения', () => {
+  const request = { origin: 'https://traveltribe.ru', status: 200, body: '<html>OK</html>' };
+  const root = new URL('../public/', import.meta.url);
+  const files = readdirSync(root).filter(name => /^(?:yandex_|zen_).*\.html$/.test(name));
+  assert.equal(files.length, 2);
+  for (const name of files) {
+    const path = '/' + name;
+    assert.ok(isStaticResponse(path));
+    assert.ok(staticProblems(path, request).length);
+    assert.deepEqual(staticProblems(path, {...request, body:readFileSync(new URL(name,root), 'utf8')}), []);
+  }
+  const body = '<meta http-equiv="refresh" content="0;url=/turkey/"><link rel="canonical" href="https://traveltribe.ru/turkey/">';
+  assert.deepEqual(staticProblems('/seasons/turkey/', {...request, body}), []);
+  assert.ok(staticProblems('/seasons/turkey/', {...request, body:body.replace('url=/turkey/', 'url=/egypt/')}).length);
+  assert.deepEqual(staticProblems('/mexico_old/', {...request, status:301, location:'/blog/'}), []);
+  assert.ok(staticProblems('/mexico_old/', {...request, status:301, location:'https://example.com/blog/'}).length);
+});

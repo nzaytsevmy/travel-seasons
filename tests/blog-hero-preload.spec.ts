@@ -5,7 +5,7 @@ const paths = ['/blog/novyy-god-tailand-2027/', '/blog/novyy-god-vietnam-2027/',
 
 test.describe('wide cover at mobile DPR 2', () => {
   test.use({ viewport: { width: 412, height: 823 }, deviceScaleFactor: 2, isMobile: true });
-  test('uses a sufficiently detailed 1024px image within the cover weight budget', async ({ page }) => {
+  test('selects the smallest sufficiently detailed WebP for the measured crop within 150 KiB', async ({ page }) => {
     const responses: Response[] = [];
     page.on('response', response => responses.push(response));
     expect((await page.goto('/blog/solnechnoe-zatmenie-2027/', { waitUntil: 'networkidle' }))?.status()).toBe(200);
@@ -16,9 +16,17 @@ test.describe('wide cover at mobile DPR 2', () => {
         const [url, width] = part.trim().split(/\s+/);
         return { url: new URL(url, location.href).href, width: Number.parseInt(width, 10) };
       });
-      return { url: img.currentSrc, width: candidates.find(item => item.url === img.currentSrc)?.width };
+      const frame = img.getBoundingClientRect();
+      // object-fit: cover may crop the sides. Count the hidden pixels as
+      // well as the visible ones when determining the required resolution.
+      const need = Math.ceil(Math.max(frame.width, frame.height * img.naturalWidth / img.naturalHeight) * devicePixelRatio);
+      const widths = candidates.map(item => item.width).sort((a,b) => a - b);
+      return { url: img.currentSrc, width: candidates.find(item => item.url === img.currentSrc)?.width,
+        need, smallest: widths.find(width => width >= need) };
     });
-    expect(selected.width).toBe(1024);
+    expect(selected.need).toBeGreaterThanOrEqual(824);
+    expect(selected.width).toBeGreaterThanOrEqual(selected.need);
+    expect(selected.width).toBe(selected.smallest);
     const response = responses.find(item => item.url() === selected.url);
     expect(response?.status()).toBe(200);
     expect((await response!.body()).byteLength).toBeLessThanOrEqual(150 * 1024);

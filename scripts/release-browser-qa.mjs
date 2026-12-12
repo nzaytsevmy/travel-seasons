@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { chromium } from 'playwright';
 import { checkPageStructure, WIDTHS } from './structural-checks.mjs';
+import { isStaticResponse } from './release-static.mjs';
 import { isReleaseQaPath } from './release-qa-paths.mjs';
 
 const allPaths = JSON.parse(process.env.QA_PATHS || '[]');
@@ -49,17 +50,13 @@ try {
       for (const width of WIDTHS) {
         const row = { path, width, findings: [] };
         try {
-          if (/^\/(?:zen_|yandex_)/.test(path)) {
-            const response = await page.request.get(origin + path);
-            assert.equal(response.status(), 200);
-            assert.ok((await response.text()).trim(), 'Empty verification response');
-            await response.dispose();
-            row.passed = true;
+          row.findings = await checkPageStructure(page, `${origin}${path}?release_qa=${Date.now()}`, width, { live: !preview });
+          if (isStaticResponse(path)) {
+            row.passed = row.findings.length === 0;
             proof.rows.push(row);
             save();
             continue;
           }
-          row.findings = await checkPageStructure(page, `${origin}${path}?release_qa=${Date.now()}`, width, { live: !preview });
           const galleries = page.locator('.post-gallery');
           const articleSlug = path.match(/^\/blog\/([a-z0-9-]+)\/$/)?.[1];
           const articleSource = articleSlug && `src/content/blog/${articleSlug}.mdx`;

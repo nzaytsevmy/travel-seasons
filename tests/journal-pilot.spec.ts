@@ -346,3 +346,31 @@ test('Дневник. Активный фильтр подчёркнут, а т�
     expect.soft(style).toEqual(['rgb(21, 23, 26)', 'rgb(21, 23, 26)', 'solid', 'solid']);
   }
 });
+
+test('Каталог. Снимки соответствуют ширине, последний ряд заполнен при фильтрации', async ({page}) => {
+  await page.goto('/countries/?visa=free_evisa');
+  await expect(page.locator('#cgrid .cd[hidden]').first()).toBeAttached();
+  const grid = page.locator('#cgrid');
+  const cover = grid.locator('.cd:not([hidden]) img').first();
+  const check = await cover.evaluate(async (img: HTMLImageElement) => {
+    await img.decode();
+    const src = img.srcset.split(',').map(s => s.trim().split(/\s+/))
+      .find(([url]) => new URL(url, location.href).href === img.currentSrc);
+    return {selected: parseInt(src?.[1] || '0'), displayed: img.getBoundingClientRect().width};
+  });
+  expect(check.selected).toBeGreaterThanOrEqual(Math.floor(check.displayed));
+  const gaps = await grid.evaluate(node => {
+    const cards = [...node.querySelectorAll<HTMLElement>('.cd')];
+    const visible = cards.filter(el => !el.hidden);
+    const box = node.getBoundingClientRect();
+    const missing: number[] = [];
+    // The real filtered list, then every possible remainder after leading photos.
+    for (const n of [visible.length,1,2,3,4,5,6,7,8,9,10,11]) {
+      visible.forEach((card, idx) => card.hidden = idx >= n);
+      const end = visible[n-1].getBoundingClientRect();
+      if (Math.abs(end.right - box.right) > 2) missing.push(n);
+    }
+    return missing;
+  });
+  expect(gaps).toEqual([]);
+});
