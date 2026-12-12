@@ -1,4 +1,5 @@
 import { test, expect } from './browser-fixture';
+import sharp from 'sharp';
 
 const routes = ['/', '/turkey/', '/blog/novyy-god-vietnam-2027/', '/seasons/', '/calculator/'];
 
@@ -100,7 +101,7 @@ test('Дневник. Карта Турции сохраняет точки и �
   await expect(page.locator('.cm-tile-status')).toBeVisible();
   await expect(page.locator('.cm-list .cm-item')).toHaveCount(7);
   await expect(page.locator('.cm-list a[href*="maps"]')).toHaveCount(14);
-  await expect(map.locator('.leaflet-tile-pane')).toHaveCSS('filter', 'grayscale(1) contrast(1.06)');
+  await expect(map.locator('.leaflet-tile-pane')).toHaveCSS('filter', 'none');
   await expect(map.locator('.leaflet-marker-pane')).toHaveCSS('filter', 'none');
   await map.locator('.cm-pin').first().click();
   await expect(map.locator('.leaflet-popup-content')).toBeVisible();
@@ -561,6 +562,38 @@ for (const path of ['/compare/', '/compare/turkey-vs-egypt/']) {
         if (border) expect(padding, width+'px').toBeGreaterThanOrEqual(8);
         expect(bottom, width+'px').toBeLessThanOrEqual(top+1);
       }
+    }
+  });
+}
+
+for (const path of ['/maps/diani-kenya/', '/turkey/']) {
+  test('Карта. Монохромный фон и синие объекты до и после зума ' + path, async ({page}) => {
+    // WebKit может показывать цветные изображения даже при верном
+    // computedStyle родительского слоя Leaflet. Проверяем видимые пиксели.
+    const tile = await sharp({create:{width:256,height:256,channels:3,background:'#f05008'}}).png().toBuffer();
+    await page.route('https://tile.openstreetmap.org/**', route =>
+      route.fulfill({ contentType:'image/png', body:tile }));
+    await page.goto(path);
+    const map = page.locator('.cm-map, #map').first();
+    await map.scrollIntoViewIfNeeded();
+    for (const zoom of [false,true]) {
+      if (zoom) await map.locator('.leaflet-control-zoom-in').click();
+      await expect(map.locator('.leaflet-tile-pane img.leaflet-tile-loaded').first())
+        .toHaveCSS('filter', 'grayscale(1) contrast(1.06)');
+      await expect(map.locator('.leaflet-marker-pane')).toHaveCSS('filter', 'none');
+      await expect(map.locator('.leaflet-overlay-pane')).toHaveCSS('filter', 'none');
+      await expect.poll(async () => {
+        const image = await map.screenshot({ animations:'disabled', scale:'css' });
+        const { data, info } = await sharp(image).removeAlpha().raw().toBuffer({resolveWithObject:true});
+        let color = 0, grey = 0, blue = 0;
+        for (let i=0;i<data.length;i+=3) {
+          const r=data[i], g=data[i+1], b=data[i+2];
+          if (r>202 && g<130 && b<58) color++;
+          if (Math.abs(r-g)<=2 && Math.abs(g-b)<=2 && r>94 && r<127) grey++;
+          if (b>r+80 && b>g+50) blue++;
+        }
+        return { orangeTile:color>10, greyTile:grey>info.width*info.height*.25, blueMarker:blue>100 };
+      }).toEqual({orangeTile:false,greyTile:true,blueMarker:true});
     }
   });
 }

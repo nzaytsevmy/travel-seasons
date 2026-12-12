@@ -413,7 +413,7 @@ a:hover {
 }
 
 /* Встроенные карты: строго монохромный лист + синяя нитка маршрута */
-.leaflet-tile-pane { filter: grayscale(1) contrast(1.06); }
+.leaflet-tile-pane img.leaflet-tile { filter: grayscale(1) contrast(1.06); }
 
 /* Ошибки ввода без ядовитого красного «светофора» */
 .input-error {
