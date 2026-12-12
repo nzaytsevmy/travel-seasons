@@ -1,4 +1,6 @@
 ---
+import { journalPage } from '../utils/journal.js';
+const journal = journalPage(Astro.url.pathname);
 // CountryMap — карта с номерами точек и список мест под ней.
 // ⛔ Список, а не таблица: на телефоне таблица становилась карточками с подписью у каждого
 //    поля («Тип», «Координаты», «Карты») и чертой под каждой строкой — пометка Никиты
@@ -6,7 +8,7 @@
 // У каждого места — кадр (пометка Никиты 10.09.2026: «в каждой карточке должны быть сочные
 //    картинки»). Файл — в _images/poi/<страна>/, лицензия — в _credits.json той же папки;
 //    публичная атрибуция из этих записей — на /legal/photos/.
-// Lazy-load из CDN через IntersectionObserver (карта инициализируется только когда видна).
+// На страницах дневника используем локальный Leaflet. Загружаем движок при входе карты в область просмотра.
 // Pins — gold круг с номером 01..N, белый контур (без box-shadow по брендбуку).
 //
 // Usage: <CountryMap slug="japan" countryNom="Япония" />
@@ -54,7 +56,8 @@ const TYPE_LABEL: Record<string, string> = {
   </header>
 
   <div class="cm-frame">
-    <div id={mapId} class="cm-map" role="application" aria-roledescription={`Интерактивная карта: ${data.pois.length} ${NOUN.point(data.pois.length)}, ${countryNom || slug}`}></div>
+    <div id={mapId} class="cm-map" data-local-map={journal ? '1' : undefined} aria-label={journal ? 'Карта. ' + (countryNom || slug) : undefined} role="application" aria-roledescription={`Интерактивная карта: ${data.pois.length} ${NOUN.point(data.pois.length)}, ${countryNom || slug}`}></div>
+    {journal && <p class="cm-tile-status" role="status" hidden>Карта недоступна. Ссылки на места есть в списке ниже.</p>}
     <noscript>
       <p class="cm-noscript">Карта требует JavaScript; места перечислены ниже.</p>
     </noscript>
@@ -88,6 +91,8 @@ const TYPE_LABEL: Record<string, string> = {
   (function() {
     var el = document.getElementById(mapId);
     if (!el) return;
+    var local = el.dataset?.localMap === '1';
+    var status = local ? el.parentElement.querySelector('.cm-tile-status') : null;
 
     function load() {
       // Both assets load in parallel; initialize only after the stylesheet is ready.
@@ -97,9 +102,13 @@ const TYPE_LABEL: Record<string, string> = {
       if (!css) {
         css = document.createElement('link');
         css.rel = 'stylesheet';
-        css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-        css.integrity = 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';
-        css.crossOrigin = '';
+        if (local) {
+          css.href = '/maps/vendor/leaflet.css';
+        } else {
+          css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+          css.integrity = 'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';
+          css.crossOrigin = '';
+        }
         css.setAttribute('data-leaflet', '1');
       }
       var styleReady = new Promise(function(resolve, reject) {
@@ -113,10 +122,17 @@ const TYPE_LABEL: Record<string, string> = {
         var L = window.L;
         var map = L.map(mapId, { scrollWheelZoom: false, attributionControl: true })
           .setView([center.lat, center.lng], center.zoom);
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        var tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
           maxZoom: 17,
           attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a>'
-        }).addTo(map);
+        });
+        if (status) {
+          tiles.on('load', function() {
+            status.hidden = Boolean(el.querySelector('.leaflet-tile-loaded'));
+          });
+          tiles.on('tileload', function() { status.hidden = true; });
+        }
+        tiles.addTo(map);
 
         var bounds = [];
         pois.forEach(function(p, i) {
@@ -127,7 +143,7 @@ const TYPE_LABEL: Record<string, string> = {
             iconSize: [30, 30],
             iconAnchor: [15, 15]
           });
-          var m = L.marker([p.lat, p.lng], { icon: icon }).addTo(map);
+          var m = L.marker([p.lat, p.lng], { icon: icon, title: p.name }).addTo(map);
           var html = '<b>' + p.name + '</b>' + (p.note ? '<br><span class="cm-pop-n">' + p.note + '</span>' : '');
           m.bindPopup(html, { closeButton: true, autoClose: true });
           bounds.push([p.lat, p.lng]);
@@ -145,9 +161,13 @@ const TYPE_LABEL: Record<string, string> = {
         var newJs = !js;
         if (!js) {
           js = document.createElement('script');
-          js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-          js.integrity = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
-          js.crossOrigin = '';
+          if (local) {
+            js.src = '/maps/vendor/leaflet.js';
+          } else {
+            js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+            js.integrity = 'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';
+            js.crossOrigin = '';
+          }
           js.setAttribute('data-leaflet', '1');
         }
         js.addEventListener('load', resolve, { once: true });
@@ -155,7 +175,8 @@ const TYPE_LABEL: Record<string, string> = {
         if (newJs) document.head.appendChild(js);
       });
       Promise.all([styleReady, scriptReady]).then(init).catch(function() {
-        // The static list and its map links stay available if the CDN fails.
+        if (status) status.hidden = false;
+        // The static list and its map links stay available if loading fails.
       });
     }
 

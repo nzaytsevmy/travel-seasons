@@ -35,6 +35,12 @@ for (const path of routes) {
     expect(results.bad).toEqual([]);
     expect(results.overflow).toBe(false);
     expect(results.captions).toBe(0);
+    if (path === '/turkey/' || path === '/seasons/') {
+      const offer = page.locator('.tp-cta .tp-cta-btn');
+      await expect(offer).toHaveCount(1);
+      await expect(offer.locator('span')).toHaveCSS('color', 'rgb(29, 64, 174)');
+      await expect(offer).toHaveCSS('text-decoration-line','underline');
+    }
     await expect(page.locator('.trip-services-row dd > p')).toHaveCount(0);
     expect(await page.locator('.trip-context p').evaluateAll(paragraphs => paragraphs.every(
       p => p.textContent?.trim() === p.querySelector('a')?.textContent?.trim()
@@ -79,4 +85,20 @@ test('Дневник. Изменение бюджета, ошибка суммы
   await page.locator('[data-cur="usd"]').click();
   await expect(page.locator('[data-cur="usd"]')).toHaveAttribute('aria-pressed','true');
   await expect(page.locator('.tc-hero-amount')).toContainText('$');
+});
+
+test('Дневник. Карта Турции сохраняет точки и координаты без внешней сети', async ({page}) => {
+  await page.route('https://unpkg.com/**',r=>r.abort());
+  await page.route('https://tile.openstreetmap.org/**',r=>r.abort());
+  await page.goto('/turkey/');
+  const map = page.locator('.cm-map');
+  await map.scrollIntoViewIfNeeded();
+  await expect(map.locator('.cm-pin')).toHaveCount(7);
+  await expect(page.locator('.cm-tile-status')).toBeVisible();
+  await expect(page.locator('.cm-list .cm-item')).toHaveCount(7);
+  await expect(page.locator('.cm-list a[href*="maps"]')).toHaveCount(14);
+  await expect(map.locator('.leaflet-tile-pane')).toHaveCSS('filter', 'grayscale(1) contrast(1.06)');
+  await expect(map.locator('.leaflet-marker-pane')).toHaveCSS('filter', 'none');
+  await map.locator('.cm-pin').first().click();
+  await expect(map.locator('.leaflet-popup-content')).toBeVisible();
 });
