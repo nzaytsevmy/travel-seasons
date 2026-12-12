@@ -337,6 +337,7 @@ function _initCards() {
   if (sysChips[0]) sysChips[0].classList.add('is-active');
 }
 if (document.readyState !== 'loading') _initCards();
+else document.addEventListener('DOMContentLoaded', _initCards, { once: true });
 document.addEventListener('astro:page-load', _initCards);
 </script>
 

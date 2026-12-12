@@ -39,8 +39,9 @@ html[data-journal] #main .pmu-wide img {display:block;width:100%;height:auto;asp
 html[data-journal] #main :is(.pmu-practice,.mgrid,.months-grid,.pack-months-grid) {gap:var(--gutter)}
 html[data-journal] #main :is(.month-card,.mg,.pack-months-grid a,.wc,.mc) {min-width:0;text-align:left;border:0;border-top:1px solid var(--hair);background:transparent}
 html[data-journal] #main :is(.mg-now,.month-card.active,.mc-now) {border-top:2px solid var(--gold);color:var(--gold);background:var(--card)}
-html[data-journal] #main .mc-ph {position:relative}
+html[data-journal] #main .mc-ph {position:relative;min-width:0;width:100%;flex:none}
 html[data-journal] #main .mc-tag {color:var(--ink);background:var(--card);padding:.35rem .55rem}
+html[data-journal] #main .mc-ttl {flex-wrap:wrap}
 html[data-journal] #main .mc-name {font:700 clamp(1.48rem,2.1vw,1.8rem)/1.15 var(--ff-display)}
 @media(min-width:901px){
   html[data-journal] #main .mgrid:has(.mc) {display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}
@@ -55,13 +56,26 @@ html[data-journal] #main .mc-name {font:700 clamp(1.48rem,2.1vw,1.8rem)/1.15 var
   html[data-journal] #main .pck-cat:last-child:nth-child(odd) .pck-list {columns:2;column-gap:var(--gutter)}
 }
 @media(max-width:767px){
-  html[data-journal] #main :is(.pmu-weather-grid,.seasons-facts,.months-grid,.pack-months-grid,.mgrid:not(:has(.mc))) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
-  html[data-journal] #main :is(.wgrid,.pck-cats,.budget-grid,.pl-crosslinks,.mgrid:has(.mc)) {display:grid;grid-template-columns:minmax(0,1fr)}
+  html[data-journal] #main :is(.pmu-weather-grid,.seasons-facts,.months-grid,.pack-months-grid,.mgrid) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+  html[data-journal] #main :is(.wgrid,.pck-cats,.budget-grid,.pl-crosslinks) {display:grid;grid-template-columns:minmax(0,1fr)}
   html[data-journal] #main :is(.pck-bar,.pck-actions,.pck-filters,.pmu-price,.pl-finder-controls) {flex-wrap:wrap;gap:.55rem;min-width:0}
   html[data-journal] #main :is(.pck-btn,.pck-chip) {font-size:.92rem;white-space:normal}
 }
 
-html[data-journal] #main .seasons-section p {overflow-wrap:anywhere}
+html[data-journal] #main .seasons-section p,
+html[data-journal] #main :is(.fact-value,.fact-label,.pl-all-name,.pl-all-tag) {overflow-wrap:anywhere}
+html[data-journal] #main .fact-note {display:block;margin-top:.18rem;color:var(--mid);font:400 .9rem/1.35 var(--ff-body)}
+html[data-journal] #main .pl-all-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr))}
+html[data-journal] #main .pl-all-link {min-width:0;grid-template-columns:minmax(0,1fr) auto}
+html[data-journal] #main .pl-all-item {min-width:0}
+html[data-journal] #main .pl-badge {white-space:normal;text-align:right}
+@media(max-width:420px) {
+  html[data-journal] #main .fact {padding:.75rem .6rem}
+  html[data-journal] #main .fact-value {font-size:1.04rem}
+  html[data-journal] #main .mc-name {font-size:1.22rem}
+  html[data-journal] #main .mc-body {padding-inline:.25rem}
+  html[data-journal] #main :is(.mc-peak li,.mc-go,.mc-tag) {overflow-wrap:anywhere;white-space:normal;max-width:100%}
+}
 html[data-journal] #main .event-date {white-space:normal;overflow-wrap:anywhere}
 html[data-journal] #main :is(.evt-list,.evh-top,.bv-rf-list,.pack-list) {min-width:0}
 @media(min-width:901px){

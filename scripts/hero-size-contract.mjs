@@ -23,7 +23,9 @@ export function blogHeroSizing(width, height, journal = false) {
   const mobileAt2x = Math.ceil(mobileCssPixels * 2);
   // 1024px avoids fetching the desktop 1280px variant just above the 960px cutoff.
   const use1024 = width >= 1024 && mobileAt2x > 960 && mobileAt2x <= 1024;
-  return { sizes, widths: [640, 780, 960, ...(use1024 ? [1024] : []), 1280], requiredWidth: Math.max(824, mobileAt2x) };
+  // A 412px screen at DPR 1.75 needs ~790px for a 16:9 journal cover.
+  const medium = journal && mobileCssPixels * 1.75 > 780 && mobileCssPixels * 1.75 <= 816;
+  return { sizes, widths: [640, 780, ...(medium ? [816] : []), 960, ...(use1024 ? [1024] : []), 1280], requiredWidth: Math.max(824, mobileAt2x) };
 }
 
 export function mobileHeroRequiredWidth(sizes, width, height) {

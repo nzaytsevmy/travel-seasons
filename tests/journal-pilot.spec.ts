@@ -391,3 +391,82 @@ test.describe('Калькулятор до первой отрисовки ра�
     expect(total!.y).toBeGreaterThan(box!.y + box!.height);
   });
 });
+
+test('Сезоны. Длинные пояснения к сезону и стоимости рейса помещаются в сводке', async ({page}) => {
+  for (const route of ['/seasons/bali/december/', '/seasons/kamchatka/august/']) {
+    await page.goto(route);
+    await expect(page.locator('.seasons-facts .fact-value')).toHaveCount(6);
+    for (const width of [360, 402, 767, 768, 1024, 1280]) {
+      await page.setViewportSize({width, height: 840});
+      await page.evaluate(() => document.fonts.ready);
+      const overflow = await page.locator('.seasons-facts .fact-value').evaluateAll(nodes =>
+        nodes.filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.textContent));
+      expect(overflow, route + ' ' + width).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
+test('Сборы. Названия стран, погода и виза помещаются при перестроении каталога', async ({page}) => {
+  await page.goto('/packing/');
+  for (const width of [360, 402, 767, 768, 979, 980, 1024, 1120, 1280]) {
+    await page.setViewportSize({width, height: 840});
+    await page.evaluate(() => document.fonts.ready);
+    const sizes = await page.evaluate(() => {
+      const row = document.querySelector('.pl-all-list')!;
+      return [document.documentElement.scrollWidth - innerWidth, row.scrollWidth - row.clientWidth,
+        ...[...row.querySelectorAll('.pl-all-link, .pl-all-tag, .pl-all-name')].map(e => e.scrollWidth - e.clientWidth)];
+    });
+    expect(Math.max(...sizes), String(width)).toBeLessThanOrEqual(1);
+  }
+});
+
+test('Поездки. Любой текущий месяц остаётся в ряду с соседним', async ({page}) => {
+  await page.goto('/trips/');
+  const months = page.locator('.mgrid .mc');
+  await expect(months).toHaveCount(12);
+  for (const width of [360, 402, 768, 901, 1024, 1280]) {
+    await page.setViewportSize({width, height: 900});
+    await page.evaluate(() => document.fonts.ready);
+    const errors = await months.evaluateAll(items => {
+      const bad: string[] = [];
+      const current = items.findIndex(el => el.classList.contains('mc-now'));
+      for (let i=0; i<items.length; i++) {
+        items.forEach((el,j) => el.classList.toggle('mc-now', j === i));
+        const grouped = new Map<number, number>();
+        for (const el of items) {
+          const box = el.getBoundingClientRect(), top = Math.round(box.top);
+          grouped.set(top,(grouped.get(top) ?? 0)+1);
+          const photo = el.querySelector('.mc-ph')!.getBoundingClientRect();
+          if (photo.right > box.right+1 || el.scrollWidth>el.clientWidth+1) bad.push('ширина ' + i);
+        }
+        if ([...grouped.values()].includes(1)) bad.push('ряд ' + i);
+      }
+      items.forEach((el,j) => el.classList.toggle('mc-now', j === current));
+      return bad;
+    });
+    expect(errors, String(width)).toEqual([]);
+  }
+});
+
+test('Банковские карты. Прямой вход, МИР и поиск меняют видимые страны', async ({page}) => {
+  await page.goto('/cards/');
+  const all = page.locator('#cardsGrid .ccard');
+  const shown = page.locator('#cardsGrid .ccard:visible');
+  const total = await all.count();
+  const supported = await page.locator('#cardsGrid .ccard:not([data-mir="no"])').count();
+  expect(supported).toBeGreaterThan(0);
+  expect(supported).toBeLessThan(total);
+  const mir = page.locator('button[data-system="mir"]');
+  await mir.click();
+  await expect(mir).toHaveAttribute('aria-pressed','true');
+  await expect(shown).toHaveCount(supported);
+  await expect(page.locator('#cardsGrid [data-mir="no"]:visible')).toHaveCount(0);
+  await page.locator('#cardsSearch').fill('неттакойстраны');
+  await expect(shown).toHaveCount(0);
+  await expect(page.locator('#cardsEmpty')).toBeVisible();
+  await page.locator('#cardsSearch').clear();
+  await page.locator('button[data-system="all"]').click();
+  await expect(shown).toHaveCount(total);
+  await expect(page.locator('#cardsEmpty')).toBeHidden();
+});

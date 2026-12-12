@@ -11,6 +11,9 @@ export function getStaticPaths() {
 
 const { country, monthKey, monthMeta, data } = Astro.props;
 const yr = yearForMonth(monthMeta.num);
+// В узкой сводке пояснения должны переноситься отдельно от цены и сезона.
+const [season, seasonNote] = data.seasonLevel.split(/\s+(?=\([^()]+\)$)/);
+const [flight, flightNote] = data.flight.split(/\s+(?=\([^()]+\)$)/);
 const P = country.prep ?? 'в';  // предлог направления: 'на' для островов (Бали, Куба, Мальдивы)
 
 const url = `https://traveltribe.ru/seasons/${country.slug}/${monthKey}/`;
@@ -134,7 +137,7 @@ const otherMonths = seasonMonthKeys(country).filter(m => m !== monthKey);
       </div>
       <div class="fact">
         <div class="fact-label">Сезон</div>
-        <div class="fact-value">{data.seasonLevel}</div>
+        <div class="fact-value">{season}{seasonNote && <span class="fact-note"> {seasonNote}</span>}</div>
       </div>
       <div class="fact">
         <div class="fact-label">Бюджет от</div>
@@ -142,7 +145,7 @@ const otherMonths = seasonMonthKeys(country).filter(m => m !== monthKey);
       </div>
       <div class="fact">
         <div class="fact-label">Перелёт</div>
-        <div class="fact-value">{data.flight}</div>
+        <div class="fact-value">{flight}{flightNote && <span class="fact-note"> {flightNote}</span>}</div>
       </div>
     </section>
 

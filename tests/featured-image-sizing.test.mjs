@@ -26,3 +26,10 @@ test('candidate widths never upscale the original and include its full resolutio
   assert.equal(featuredImageWidths({ width: 1920 }).at(-1), 1920);
   assert.equal(featuredImageWidths({ width: 2400 }).at(-1), 2400);
 });
+
+test('journal featured photo fills the tablet width and seven of twelve desktop columns', () => {
+  const [single, split] = featuredImageSizes({ width: 1440, height: 960 }).split('), ');
+  assert.match(single, /max-width: 900px/);
+  const card = (1280 - 2 * 38.4 - 25.6) * 7 / 12;
+  assert.ok(Number.parseFloat(split) >= card);
+});
