@@ -74,3 +74,25 @@ test('аудит проверяет адрес из data-go до разбора 
     assert.deepEqual(check('&'), []);
   } finally { rmSync(dist, { recursive: true, force: true }); }
 });
+
+test('аудит собранных страниц различает маршруты Aviasales и общую форму', () => {
+  const dist = mkdtempSync(join(tmpdir(), 'tt-flight-'));
+  try {
+    const dir = join(dist, 'blog', 'japan-visa-2026');
+    mkdirSync(dir, {recursive:true});
+    const check = (target) => {
+      const url = 'https://aviasales.tpk.mx/JCSPlC17?erid=test&sub_id=demo&u=' + encodeURIComponent(target);
+      const encoded = Buffer.from(url).toString('base64');
+      writeFileSync(join(dir, 'index.html'), '<a href="/go/" data-go="' + encoded + '" rel="sponsored">Рейс</a>');
+      const result = auditMonetization(dist, {});
+      assert.equal(result.links.length, 1);
+      return result.links[0].generic;
+    };
+    assert.equal(check('https://www.aviasales.ru/routes/mow/tyo'), false);
+    assert.equal(check('https://www.aviasales.ru/routes/mow/uio'), false);
+    assert.equal(check('https://www.aviasales.ru/search/MOW1509TYO1'), false);
+    assert.equal(check('https://www.aviasales.ru/'), true);
+    assert.equal(check('https://www.aviasales.ru/routes/mow/'), true);
+    assert.equal(check('https://other.example/search/MOW1509TYO1'), true);
+  } finally { rmSync(dist, {recursive:true,force:true}); }
+});

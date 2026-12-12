@@ -788,9 +788,9 @@ h1, h2, h3 { font-family: var(--ff-head); }
 /* Кусок, который строка не рвёт: составное слово с дефисом в заголовке (src/utils/nobr.js). */
 .nobr { white-space: nowrap; }
 
-/* Mobile page edges shared by header, breadcrumbs, content and footer. */
+/* Отдельное поле сохраняем только для утверждённого первого экрана с Гергети. */
 @media (max-width: 767px) {
-  :root { --page-edge: var(--edge-mobile, 1rem); }
+  :root[data-journal="home"] { --page-edge: var(--edge-mobile, 1rem); }
   .site-footer { padding-inline: var(--page-edge); }
   .legal-doc { padding-inline: var(--page-edge); }
 }

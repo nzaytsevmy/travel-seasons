@@ -76,11 +76,18 @@ for (const path of ['/', '/countries/', '/seasons/', '/trips/', '/trips/july/', 
     const edges = await page.evaluate(() => {
       const title = document.querySelector('h1')!.getBoundingClientRect();
       const crumbs = document.querySelector('.breadcrumbs');
-      return { title: title.left, crumbs: crumbs ? crumbs.getBoundingClientRect().left + parseFloat(getComputedStyle(crumbs).paddingLeft) : null, footer: parseFloat(getComputedStyle(document.querySelector('.site-footer')!).paddingLeft) };
+      return {
+        title: title.left,
+        logo: document.querySelector('.sw-head .wm')!.getBoundingClientRect().left,
+        crumbs: crumbs ? crumbs.getBoundingClientRect().left + parseFloat(getComputedStyle(crumbs).paddingLeft) : null,
+        footer: parseFloat(getComputedStyle(document.querySelector('.site-footer')!).paddingLeft),
+      };
     });
     // §3. При ширине 390 px поле clamp(1.1rem, 3vw, 2.6rem) равно 1.1rem.
     const edge = 1.1 * 16;
     expect(edges.title, path).toBeCloseTo(edge, 0);
+    // На главной у белой навигации поверх снимка своё согласованное поле.
+    expect(edges.logo, path).toBeCloseTo(path === '/' ? 16 : edge, 0);
     if (['/', '/seasons/', '/calculator/', '/about/', '/legal/privacy/'].includes(path)) expect(edges.crumbs, path).toBeNull();
     else expect(edges.crumbs, path).toBeCloseTo(edge, 0);
     expect(edges.footer, path).toBeCloseTo(edge, 0);

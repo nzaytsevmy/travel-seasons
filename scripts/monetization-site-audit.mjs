@@ -3,7 +3,7 @@
 import { unshieldHtml } from './affiliate-shield.mjs';
 import { readFileSync, readdirSync, statSync, writeFileSync, existsSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { classifyPage, classifyPartner, isGenericAffiliateUrl, expensiveDestinationSlug, EXPENSIVE_FIRST_OFFERS } from '../src/data/monetization.js';
+import { classifyPage, classifyPartner, isAviasalesRoute, isGenericAffiliateUrl, expensiveDestinationSlug, EXPENSIVE_FIRST_OFFERS } from '../src/data/monetization.js';
 import { destinationAffiliateUrl } from '../src/data/affiliate.js';
 import { auditArticlePlacement, placementProblems } from './article-affiliate-placement.mjs';
 import { auditTripServices } from './trip-service-audit.mjs';
@@ -52,7 +52,7 @@ function isGenericBuiltHref(href, partner) {
   let targetUrl = null;
   try { targetUrl = target ? new URL(target) : null; } catch { return true; }
   const path = targetUrl?.pathname.replace(/\/+$/, '') ?? '';
-  if (partner === 'aviasales') return !targetUrl || !targetUrl.pathname.includes('/search/');
+  if (partner === 'aviasales') return !isAviasalesRoute(targetUrl);
   if (partner === 'cherehapa') return !targetUrl || !(targetUrl.searchParams.get('countries[0]') || targetUrl.searchParams.get('countryGroups[0]'));
   if (partner === 'ostrovok') return !targetUrl || path === '' || path === '/hotel';
   if (partner === 'yandex_travel') return !targetUrl || path === '' || path === '/hotels';
