@@ -104,3 +104,32 @@
   [data-journal=seasons] .faq dt {margin-bottom:.55rem}
   #mainTable .region-cell .tags {flex-basis:100%}
 }
+
+@media (max-width:920px) {
+  [data-journal=seasons] .faq h2:not(:first-child) {margin-top:1.5rem}
+  [data-journal=seasons] .faq dl + p + h2 {margin-top:2rem}
+}
+@media screen and (min-width:921px) {
+  [data-journal=seasons] #main {padding-bottom:.5rem}
+  .season-opening {padding-block:2rem 1.5rem}
+  #mainTable .region-cell {padding:.37rem .65rem .37rem 0;line-height:1.25}
+  #mainTable .region-sub {margin:.12rem 0}
+  #mainTable .group-header td {padding:.9rem 0 .45rem}
+  #mainTable thead th {padding-block:.85rem}
+  #mainTable .cell {height:48px}
+  [data-journal=seasons] .faq {
+    display:grid;grid-template-columns:4fr 8fr;column-gap:var(--gutter);
+    align-items:start;padding-block:1.65rem .75rem;
+  }
+  [data-journal=seasons] .faq h2 {margin-top:0}
+  [data-journal=seasons] .faq :is(.faq-hubs,.faq-note) {margin:0;padding-bottom:1.25rem}
+  [data-journal=seasons] .faq > :is(h2:first-child,dl,dl + p) {grid-column:1/-1}
+  [data-journal=seasons] .faq dl div {padding-block:.8rem;grid-template-columns:4fr 8fr}
+  [data-journal=seasons] .faq > dl + p {margin-block:.9rem;max-width:none}
+  [data-journal=seasons] .faq :is(h2:not(:first-child),h2:not(:first-child) + p) {
+    border-top:1px solid var(--hair);margin:0;padding:1.2rem 0;
+  }
+  [data-journal=seasons] .faq h2:not(:first-child) + p {max-width:none}
+  .climate-disclaimer,.table-footer,.footer-contribute {margin-block:1rem;max-width:none}
+  [data-journal=seasons] .tp-cta {margin-block:.75rem;padding-block:.65rem}
+}

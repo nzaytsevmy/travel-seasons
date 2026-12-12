@@ -35,7 +35,8 @@ html[data-journal] .article-spread .toc a:hover {color:var(--gold)}
 html[data-journal] .article-spread .prose {grid-area:1/1/2/9;min-width:0;max-width:100%;margin:0;padding:0}
 html[data-journal] #main .prose :is(p,li) {font-size:clamp(1.0625rem,1.4vw,1.125rem);line-height:1.6;max-width:66ch;color:var(--ink)}
 html[data-journal] #main .prose h2 {border:0;border-top:2px solid var(--ink);margin:clamp(2.5rem,5vw,4.5rem) 0 1.1rem;padding:1.25rem 0 0}
-html[data-journal] #main .prose h2:first-child {margin-top:0}
+html[data-journal] #main .prose > h2:first-child,
+html[data-journal] #main .diary-intro > h2:first-child {margin-top:0}
 html[data-journal] .prose figure.figure-wide {margin:2.2rem 0;max-width:100%;width:100%;background:transparent}
 html[data-journal] .prose figure.figure-wide img {display:block;width:100%;height:auto;margin:0}
 html[data-journal] .prose figure.polaroid {width:85%;max-width:580px;margin:2.8rem auto;background:var(--card);overflow:visible}
@@ -45,7 +46,7 @@ html[data-journal] .post-content .author-bio {background:transparent}
 html[data-journal] .prose .taped-note {max-width:50ch;margin:2.4rem auto;font-size:1.04rem;line-height:1.55}
 @media screen and (min-width:901px){
   html[data-journal] .prose .noted-passage {
-    width:calc(150% + var(--gutter) / 2);
+    width:100%;
     display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--gutter);align-items:start;
   }
   html[data-journal] .noted-passage p {grid-column:span 8;margin:0}
@@ -64,4 +65,46 @@ html[data-journal] .prose .taped-note {max-width:50ch;margin:2.4rem auto;font-si
   html[data-journal] .article-spread {display:block;margin:1.5rem 0}
   html[data-journal] .article-spread .toc {position:static;max-height:none;overflow:visible;padding:.9rem 0;border-top:1px solid var(--hair)}
   html[data-journal] .prose figure.polaroid {width:94%}
+}
+
+/* В начале оглавление делит строку с вводной главой. Ниже работает весь лист. */
+@media screen and (min-width:901px) {
+  html[data-journal] .article-spread:has(.diary-intro) {display:flow-root;margin-block:2rem}
+  html[data-journal] .article-spread:has(.diary-intro) .toc {
+    float:right;width:calc((100% - var(--gutter)*2)/3);
+    margin-left:var(--gutter);padding-block:1rem 0;
+  }
+  html[data-journal] .article-spread .toc li {padding:.35rem 0}
+  html[data-journal] .article-spread .prose:has(.diary-intro) {display:block;max-width:none;width:auto;overflow:visible}
+  html[data-journal] .diary-intro {display:flow-root}
+  html[data-journal] .diary-chapter + .diary-chapter {
+    clear:both; margin-top:2rem;border-top:2px solid var(--ink);padding-top:1.35rem;
+  }
+  html[data-journal] #main .prose .diary-chapter h2 {margin:0 0 .85rem}
+  html[data-journal] #main .prose .diary-chapter + .diary-chapter h2 {border:0;padding:0}
+  html[data-journal] .diary-chapter > :is(p,ol,ul) {margin:0 0 1rem}
+  html[data-journal] .diary-chapter .trip-context {margin:.3rem 0 0;padding:.3rem 0}
+  html[data-journal] .diary-chapter .trip-context p {margin:0}
+  html[data-journal] .prose .diary-intro figure.figure-wide {margin:1.25rem 0 .9rem}
+  html[data-journal] .prose .diary-intro figure.figure-wide img {aspect-ratio:2/1;object-fit:cover}
+  /* Фото остаётся на своём месте в порядке чтения. Рядом с ним идут заголовок и текст. */
+  html[data-journal] .diary-photo:not(:has(.noted-passage)) {
+    display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gutter);
+    align-content:start;align-items:start;
+  }
+  html[data-journal] .diary-photo > :not(figure) {grid-column:1/8;min-width:0}
+  html[data-journal] .prose .diary-photo figure.figure-wide {
+    grid-area:1/8/6/13;margin:0;align-self:center;
+  }
+  html[data-journal] .diary-photo:nth-child(odd) > :not(figure) {grid-column:6/-1}
+  html[data-journal] .prose .diary-photo:nth-child(odd) figure.figure-wide {grid-column:1/6}
+  html[data-journal] .prose .diary-photo figure.polaroid {width:96%;justify-self:center}
+  html[data-journal] .prose .diary-photo .noted-passage + figure.figure-wide {margin:1.5rem 0 0}
+  html[data-journal] .prose .noted-passage + figure.figure-wide img {aspect-ratio:2.55/1;object-fit:cover}
+  html[data-journal] .diary-text {columns:2;column-gap:calc(var(--gutter)*1.5)}
+  html[data-journal] .diary-text > :is(h2,.trip-context) {column-span:all}
+  html[data-journal] .diary-text h3 {break-after:avoid;margin:0 0 .5rem}
+  html[data-journal] .diary-text li {break-inside:avoid}
+  html[data-journal] .post-content .tg-sub {margin:1.25rem auto;max-width:none}
+  html[data-journal] .post-content .post-next {margin-block:1.5rem}
 }

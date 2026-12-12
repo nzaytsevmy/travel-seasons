@@ -31,3 +31,27 @@ test('Дневник. У MD и MDX сохраняются код, внешние
   assert.equal(after, before.replace(' в ', ' в\u00a0'));
   assert.equal(typoHtml(after), after);
 });
+
+test('Дневник. Разделы сохраняют порядок, якоря и исходные узлы MDX', () => {
+  const original = [
+    {type:'mdxjsEsm', value:'import Photo from "./Photo.astro"'},
+    {type:'element', tagName:'h2', properties:{id:'intro'}, children:[]},
+    {type:'element', tagName:'p', children:[]},
+    {type:'element', tagName:'h2', properties:{id:'town'}, children:[]},
+    {type:'mdxJsxFlowElement', name:'figure', children:[]},
+    {type:'element', tagName:'aside', properties:{className:['trip-context']}, children:[]},
+    {type:'element', tagName:'h2', properties:{id:'visa'}, children:[]},
+    {type:'element', tagName:'p', children:[]},
+  ];
+  const tree = {type:'root', children:[...original]};
+  const transform = rehypeJournal();
+  transform(tree,{path:'/src/content/blog/ordinary.mdx'});
+  assert.deepEqual(tree.children,original);
+  const post={path:'/src/content/blog/novyy-god-vietnam-2027.mdx'};
+  transform(tree,post);
+  transform(tree,post);
+  const [esm,...chapters]=tree.children;
+  assert.equal(esm, original[0]);
+  assert.deepEqual(chapters.map(c=>c.properties.className[1]),['diary-intro','diary-photo','diary-text']);
+  assert.deepEqual(chapters.flatMap(c=>c.children),original.slice(1));
+});

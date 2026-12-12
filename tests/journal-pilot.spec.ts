@@ -279,3 +279,37 @@ test('Дневник. Колонки расчёта выровнены влев�
     if (width >= 1024) expect(align).toEqual(['left']);
   }
 });
+
+test('Дневник. На компьютере короткие блоки занимают всю сетку без одинокого последнего кадра', async ({page}) => {
+  await page.setViewportSize({width:1280, height:900});
+  for (const route of routes) {
+    await page.goto(route);
+    await page.evaluate(() => document.fonts.ready);
+    const services = page.locator('.trip-services');
+    const rows = await services.locator('.trip-services-row').evaluateAll(nodes => nodes.map(e => e.getBoundingClientRect().top));
+    expect.soft(rows.length).toBe(3);
+    expect.soft(new Set(rows).size, route + ' — ссылки перед подвалом').toBe(1);
+    if (route === '/') {
+      const gap = await page.locator('.stories-grid').evaluate(grid => {
+        const [first, next] = [grid.children[1], grid.children[3]].map(e => e.getBoundingClientRect());
+        return next.top - first.bottom;
+      });
+      expect.soft(gap, 'интервал между соседними гидами').toBeLessThan(80);
+    } else if (route === '/turkey/') {
+      const spots = await page.locator('.cm-item').evaluateAll(nodes => nodes.map(e => e.getBoundingClientRect().top));
+      expect.soft(spots.length).toBe(7);
+      expect.soft(spots.filter(y => y === spots.at(-1)).length, 'ряд с Анкарой').toBeGreaterThan(1);
+    } else if (route.includes('/blog/')) {
+      const photos = await page.locator('.prose .figure-wide').evaluateAll(nodes => nodes.map(e => e.getBoundingClientRect().right));
+      expect.soft(photos.filter(r => r > 1120).length, 'фотографии используют правую часть разворота').toBeGreaterThanOrEqual(3);
+    } else if (route === '/seasons/') {
+      const heights = await page.locator('#mainTable .region-cell').evaluateAll(nodes => nodes.map(e => e.getBoundingClientRect().height).sort((a,b)=>a-b));
+      expect.soft(heights[Math.floor(heights.length/2)], 'обычная высота строки календаря').toBeLessThan(80);
+      expect.soft(Math.min(...heights)).toBeGreaterThanOrEqual(44);
+    } else if (route === '/calculator/') {
+      const gap = await page.locator('.tc-workbench').evaluate(e =>
+        e.getBoundingClientRect().bottom - e.querySelector('.tc-result-section')!.getBoundingClientRect().bottom);
+      expect.soft(gap, 'разница длин формы и результата').toBeLessThan(180);
+    }
+  }
+});

@@ -191,3 +191,19 @@ html[data-journal] #main :is(.tp-cta .tp-cta-btn,.om-btn:not(.aff-btn)):hover {
   html[data-journal] :is(figure,.boarding-pass,tr,.taped-note) {break-inside:avoid}
   html[data-journal] .post-content { max-width:none!important; padding:0!important }
 }
+
+/* Три сервиса в одной строке выровнены с остальными колонками страницы. */
+@media screen and (min-width:901px) {
+  html[data-journal] .footer-planning {padding-inline:0}
+  html[data-journal] .trip-services {
+    width:calc(100% - 2 * var(--edge));max-width:calc(1280px - 2 * var(--edge));margin:1.65rem auto;
+    display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--gutter);
+    padding-block:1.15rem 0;align-items:start;
+  }
+  html[data-journal] .post-content .trip-services {width:auto;max-width:none}
+  html[data-journal] #trip-services-title {margin:0;grid-column:span 3;font:700 clamp(1.35rem,2.1vw,1.8rem)/1.08 var(--ff-display)}
+  html[data-journal] .trip-services dl {display:grid;grid-column:span 9;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gutter)}
+  html[data-journal] .trip-services .trip-services-row {display:block;padding:0;border-bottom:0}
+  html[data-journal] .trip-services dt {padding:0;font:400 .82rem/1.45 var(--ff-mono);color:var(--mid)}
+  html[data-journal] .trip-services a {font-weight:500;line-height:1.4;padding:.3rem 0}
+}

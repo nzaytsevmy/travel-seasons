@@ -61,3 +61,35 @@ html[data-journal] .tc :is(p,li,.tc-byline,.tc-result,.tc-faq) a {
   html[data-journal] .tc .tc-form-extra {flex-wrap:wrap}
   html[data-journal] .tc .tc-add-country {flex-basis:100%}
 }
+
+@media screen and (min-width:901px) {
+  html[data-journal] .tc .tc-hero {padding-block:2rem 1.35rem}
+  html[data-journal] #main .tc-hero h1 {font-size:clamp(3.2rem,6.2vw,4.95rem)}
+  html[data-journal] .tc #tcForm {padding-block:1rem}
+  html[data-journal] .tc .tc-form-grid {row-gap:.75rem}
+  html[data-journal] .tc .tc-expense {padding:.48rem 0}
+  html[data-journal] .tc .tc-expense-actions {margin-top:0}
+  html[data-journal] .tc .tc-section {padding-block:1.15rem}
+  html[data-journal] .tc .tc-example-table {margin-block:1.25rem}
+  html[data-journal] .tc .tc-example-table :is(td,th) {padding-block:.65rem}
+  html[data-journal] .tc .tc-sources .tc-container {columns:2;column-gap:calc(var(--gutter)*1.5)}
+  html[data-journal] .tc .tc-sources h2 {column-span:all}
+  html[data-journal] .tc .tc-sources h3 {break-after:avoid}
+  html[data-journal] .tc .tc-sources p {margin-block:0 .7rem;orphans:2;widows:2}
+  html[data-journal] .tc .tc-faq .tc-container {display:grid;grid-template-columns:4fr 8fr;gap:var(--gutter)}
+  html[data-journal] .tc .tc-faq-list {margin:0;min-width:0}
+}
+@media screen and (min-width:1150px) {
+  html[data-journal] .tc .tc-expense {
+    display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);
+    gap:0 1.25rem;align-items:center;
+  }
+  html[data-journal] .tc .tc-expense-main {grid-area:1/1}
+  html[data-journal] .tc .tc-expense-actions {
+    grid-area:1/2;display:grid;grid-template-columns:auto 1fr;
+    column-gap:.65rem;row-gap:0;align-items:center;
+  }
+  html[data-journal] .tc .tc-expense-actions > span {grid-column:1/-1;margin:0 0 .3rem}
+  html[data-journal] .tc .tc-expense-actions button {grid-column:1/-1;justify-self:start}
+  html[data-journal] .tc .tc-field-error {grid-column:1/-1}
+}
