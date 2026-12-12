@@ -5,6 +5,13 @@ import destinationStyles from '../styles/journal/destination.css?inline';
 import articleStyles from '../styles/journal/article.css?inline';
 import calculatorStyles from '../styles/journal/calculator.css?inline';
 import seasonsStyles from '../styles/journal/seasons.css?inline';
+import directoryStyles from '../styles/journal/directory.css?inline';
+import readerStyles from '../styles/journal/reader.css?inline';
+import guideStyles from '../styles/journal/guide.css?inline';
+import calendarStyles from '../styles/journal/calendar.css?inline';
+import documentsStyles from '../styles/journal/documents.css?inline';
+import serviceStyles from '../styles/journal/service.css?inline';
+import tables from '../styles/journal/tables.css?inline';
 import journalSheet from '../styles/journal.css?inline';
 import { journalPage } from '../utils/journal.js';
 import SwissHeader from '../components/SwissHeader.astro';
@@ -53,6 +60,8 @@ interface Props {
   ogType?: string;
   ogImage?: string;
   ogImageAlt?: string;
+  ogImageWidth?: number;
+  ogImageHeight?: number;
   ldJson?: object;
   structuredDataAtEnd?: boolean;
   heroOverlay?: boolean;
@@ -78,6 +87,8 @@ const {
   ogDescription = description,
   ogType = 'website',
   ogImage,
+  ogImageWidth = 1200,
+  ogImageHeight = 630,
   ogImageAlt = ogImage ? title : 'TravelTribe — куда поехать и когда: сезоны, визы и бюджет. Гергети, Грузия',
   ldJson,
   structuredDataAtEnd = false,
@@ -96,8 +107,15 @@ const {
   monetizationDestination,
 } = Astro.props;
 const edition = journalPage(Astro.url.pathname);
-const sheet = { home: homeStyles, article: articleStyles, seasons: seasonsStyles, destination: destinationStyles, calculator: calculatorStyles };
-const golosDisplay = edition ? 'swap' : 'optional';
+const sheet = {
+  home: homeStyles, article: articleStyles, seasons: seasonsStyles,
+  destination: destinationStyles, calculator: calculatorStyles,
+  archive: directoryStyles, catalog: directoryStyles, hotels: directoryStyles,
+  dispatch: readerStyles, news: readerStyles, guide: guideStyles,
+  documents: documentsStyles, calendar: calendarStyles, packing: calendarStyles,
+  service: serviceStyles,
+};
+const golosDisplay = 'swap';
 const useJournalFonts = preloadJournalFonts || Boolean(destinationFontProfile);
 
 const monetizationPage = classifyPage(Astro.url.pathname);
@@ -110,7 +128,7 @@ const monetizationContext = {
 
 const OG_IMAGE = ogImage ?? 'https://traveltribe.ru/og-traveltribe-v3.png';
 
-// Для дневника используем swap. На прежних страницах сохраняем optional.
+// Загружаем локальные начертания, сохраняя системный шрифт при медленном соединении.
 const golosFontFace = [
   ['cyrillic-ext', golosCyrExt, 'U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F'],
   ['cyrillic', golosCyr, 'U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116'],
@@ -261,9 +279,9 @@ const finalLd = {
   <meta property="og:description" content={ogDescription} />
   <meta property="og:image" content={OG_IMAGE} />
   <meta property="og:image:secure_url" content={OG_IMAGE} />
-  <meta property="og:image:type" content="image/png" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
+  <meta property="og:image:type" content={/\.jpe?g(?:\?|$)/i.test(OG_IMAGE) ? 'image/jpeg' : 'image/png'} />
+  <meta property="og:image:width" content={String(ogImageWidth)} />
+  <meta property="og:image:height" content={String(ogImageHeight)} />
   <meta property="og:image:alt" content={ogImageAlt} />
 
   <meta name="twitter:card" content="summary_large_image" />
@@ -273,7 +291,7 @@ const finalLd = {
   <meta name="twitter:description" content={ogDescription} />
   <meta name="twitter:image" content={OG_IMAGE} />
   <meta name="twitter:image:alt" content={ogImageAlt} />
-  <meta name="theme-color" content="#fbfbfa" />
+  <meta name="theme-color" content="#f4f5f7" />
 
   <!-- Только dns-prefetch для аналитики (грузится поздно). preconnect убран:
        PageSpeed флагует «unused preconnect» — eager-соединение крало канал у
@@ -399,7 +417,7 @@ const finalLd = {
        bfcache на back/forward). Сайт статичный — нативные полные загрузки надёжнее,
        кастомных transition-анимаций не было. Все скрипты инициализируются на каждой
        полной загрузке (прямые вызовы init), astro:page-load-листенеры стали no-op. -->
-  {edition && <style is:inline data-diary set:html={journalSheet + sheet[edition]}></style>}
+  <style is:inline data-diary set:html={journalSheet + tables + sheet[edition]}></style>
 </head>
 <body
   data-page-type={monetizationContext.type}
@@ -458,7 +476,7 @@ const finalLd = {
   <a href="#main" class="skip-link">Перейти к контенту</a>
 
   <!-- Единое верхнее меню (Swiss) на всём сайте -->
-  {edition && <div class="paper-grain" aria-hidden="true"></div>}
+  <div class="paper-grain" aria-hidden="true"></div>
   <SwissHeader heroOverlay={heroOverlay} />
 
   <slot />

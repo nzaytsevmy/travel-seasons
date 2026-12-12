@@ -34,7 +34,7 @@ const ldJson = {
     <header class="hotel-guide-head">
       <h1>{collection.title}</h1>
       <p class="hotel-guide-intro">{collection.intro}</p>
-      <p class="hotel-guide-note">Выбирали по расположению, архитектуре и характеру интерьеров. Это редакционная подборка; номер в списке не означает оценку. По ссылкам на бронирование TravelTribe может получить комиссию. <a href="/legal/photos/">Источники фотографий</a>.</p>
+      <p class="hotel-guide-note">Подборка по расположению, архитектуре и интерьерам. Порядок отелей произвольный.</p>
       <details class="hotel-guide-directory">
         <summary>Выбрать из 10 отелей</summary>
       <nav class="hotel-guide-jump" aria-label="Выбор отеля">
@@ -48,7 +48,7 @@ const ldJson = {
         <div class="hotel-gallery" id={`photos-${hotel.id}`} role="region" aria-label={`Фотографии ${hotel.name}`} tabindex="0">
           {hotelGallery(country, hotel).map((photo, photoIndex) => <figure>
             <HotelPhoto src={images[`../../assets/hotels/${photo.image}`].default} alt={photo.alt} wide={i === 0} lead={i === 0} sizes={i === 0 ? '(min-width: 768px) calc((min(100vw, 1280px) - clamp(35.2px, 6vw, 83.2px)) * .92), calc((100vw - 32px) * .92)' : '(min-width: 768px) calc((min(100vw, 1280px) - clamp(35.2px, 6vw, 83.2px) - 32px) * 1.45 / 2.45 * .92), calc((100vw - 32px) * .92)'} loading={i === 0 && photoIndex === 0 ? 'eager' : 'lazy'} />
-            <figcaption>{photoIndex + 1} / {hotelGallery(country, hotel).length} · {photo.caption || photo.alt}</figcaption>
+            <figcaption class="frame-number">{photoIndex + 1} / {hotelGallery(country, hotel).length}</figcaption>
           </figure>)}
         </div>
         <div class="hotel-gallery-controls" hidden>

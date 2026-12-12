@@ -5,3 +5,18 @@
 @font-face{font-family:'PT Mono';font-style:normal;font-weight:400;font-display:swap;src:url('./mono.woff2') format('woff2');}
 @font-face{font-family:'Neucha';font-style:normal;font-weight:400;font-display:swap;src:url('./hand.woff2') format('woff2');}
 *{box-sizing:border-box}h1{font-family:"Old Standard TT",serif;font-weight:700}
+html[data-journal]{background:#f4f5f7;color:#15171a;font-synthesis:none}
+html[data-journal] body{font:400 17px/1.58 "Golos Text Variable",Arial,sans-serif}
+html[data-journal] :is(header,main){max-width:1280px;padding-inline:clamp(1.1rem,3vw,2.6rem)}
+html[data-journal] h1{font-size:clamp(2rem,4vw,3.8rem);line-height:1.04;text-wrap:balance}
+html[data-journal] :is(p,li){max-width:67ch}
+html[data-journal] a{color:#1d40ae;text-underline-offset:.2em}
+html[data-journal] a:hover{color:#152f82}
+html[data-journal] :focus-visible{outline:2px solid #1d40ae;outline-offset:3px}
+html[data-journal] :is(button,select){min-height:44px;background:white;border:1px solid #15171a;border-radius:0;color:#15171a}
+html[data-journal] .leaflet-tile-pane{filter:grayscale(1) contrast(1.06)}
+html[data-journal] .leaflet-container{font-family:"Golos Text Variable",Arial,sans-serif;background:#f4f5f7}
+html[data-journal] :is(.leaflet-bar,.leaflet-bar a,.leaflet-popup-content-wrapper,.leaflet-popup-tip){box-shadow:none;border-radius:0}
+html[data-journal] .leaflet-bar a{width:44px;height:44px;line-height:44px}
+html[data-journal] .marker{font:400 15px/44px "PT Mono",monospace}
+@media print{html[data-journal],html[data-journal] body{background:white}button,.leaflet-control-zoom{display:none}}

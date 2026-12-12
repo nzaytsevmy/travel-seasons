@@ -1,7 +1,5 @@
 ---
 import JournalSection from '../../components/JournalSection.astro';
-import { journalPage } from '../../utils/journal.js';
-const diary = journalPage(Astro.url.pathname);
 import { splitCompounds } from '../../utils/nobr.js';
 // Обзоры турфирм, у которых своя оговорка «покупка не совершалась» — её видно под строкой автора.
 const ОГОВОРКА_ОБЗОРА = new Set(['sletat-ru-2026', 'alean-2026']);
@@ -28,14 +26,14 @@ export async function getStaticPaths() {
 }
 
 const { post } = Astro.props;
-const titleParts = diary ? post.data.title.split(/(?<=:)\s+/) : [post.data.title];
+const titleParts = post.data.title.split(/(?<=:)\s+/);
 const { Content, headings } = await post.render();
 const url = `https://traveltribe.ru/blog/${post.slug}/`;
 const coverUrl = typeof post.data.coverImage === 'string' ? post.data.coverImage : `https://traveltribe.ru${post.data.coverImage.src}`;
 const coverQuality = post.data.coverQuality;
 const coverMeta = typeof post.data.coverImage === 'string' ? null : post.data.coverImage;
 const { widths: coverWidths, sizes: coverSizes } = coverMeta
-  ? blogHeroSizing(coverMeta.width, coverMeta.height, !!diary)
+  ? blogHeroSizing(coverMeta.width, coverMeta.height, true)
   : { widths: [640, 960, 1280], sizes: '(max-width: 720px) calc(100vw - 2.8rem), 675px' };
 
 // Preload hero cover для LCP <2.5s: АДАПТИВНЫЙ srcset, точно совпадающий с <Picture>
@@ -50,15 +48,7 @@ const heroWebp = typeof post.data.coverImage === 'string' ? null : await getImag
   format: 'webp',
   quality: coverQuality,
 });
-// AVIF is opt-in after visual review of an individual image. WebP/JPEG remain
-// available to browsers without AVIF; only the supported format is preloaded.
-const heroAvif = !diary && coverMeta && post.data.coverAvifQuality ? await getImage({
-  src: coverMeta, widths: coverWidths, format: 'avif', quality: post.data.coverAvifQuality,
-}) : null;
-const heroJpeg = heroAvif && coverMeta ? await getImage({
-  src: coverMeta, widths: coverWidths, format: 'jpg', quality: coverQuality,
-}) : null;
-const heroPreload = heroAvif ?? heroWebp;
+const heroPreload = heroWebp;
 const ogImageUrl = `https://traveltribe.ru/og/${post.slug}.png`;
 const wordCount = [post.data.lead, post.body].filter(Boolean).join(' ').trim().split(/\s+/).length;
 
@@ -315,7 +305,7 @@ if (faqs.length >= 2) {
   deprioritizeSecondaryFonts={optimizedArticleFonts}
   preloadImageSrcset={heroPreload?.srcSet.attribute}
   preloadImageSizes={coverSizes}
-  preloadImageType={heroAvif ? 'image/avif' : undefined}
+  preloadImageType="image/webp"
   monetizationDestination={monetizationDestination}
 >
   <script is:inline>document.body.classList.add('post-page')</script>
@@ -323,8 +313,8 @@ if (faqs.length >= 2) {
   <main id="main" class="post-page">
 
     <article class="post-content">
-      <JournalSection active={!!diary} class="post-masthead">
-      <JournalSection active={!!diary} class="post-opening">
+      <JournalSection active class="post-masthead">
+      <JournalSection active class="post-opening">
       <div class="post-meta-top">
         <div class="post-tags">
           {post.data.tags.map(t => <a href={`/blog/tag/${t}/`} class="ptag">{t}</a>)}
@@ -340,7 +330,7 @@ if (faqs.length >= 2) {
 
       <h1>{titleParts.map((part, i) => {
         const words = splitCompounds(part).map((p) => (p.nobr ? <span class="nobr">{p.t}</span> : p.t));
-        return diary ? <>{i > 0 && ' '}<span class="title-part">{words}</span></> : words;
+        return <>{i > 0 && ' '}<span class="title-part">{words}</span></>;
       })}</h1>
       <p class="post-author">
         <a href={editorialAuthor ? '/' : '/about/'} class="author-link">
@@ -362,13 +352,7 @@ if (faqs.length >= 2) {
       </JournalSection>
 
     <figure class="post-cover">
-      {heroAvif && heroWebp && heroJpeg && coverMeta ? <picture style="display:block;">
-        <source type="image/avif" srcset={heroAvif.srcSet.attribute} sizes={coverSizes} />
-        <source type="image/webp" srcset={heroWebp.srcSet.attribute} sizes={coverSizes} />
-        <img src={heroJpeg.src} srcset={heroJpeg.srcSet.attribute} sizes={coverSizes}
-          alt={post.data.coverAlt ?? post.data.title} width={coverMeta.width} height={coverMeta.height}
-          loading="eager" fetchpriority="high" decoding="async" style={`object-position: ${post.data.coverPosition};`} />
-      </picture> : <Picture
+      <Picture
         src={post.data.coverImage}
         alt={post.data.coverAlt ?? post.data.title}
         widths={coverWidths}
@@ -380,8 +364,7 @@ if (faqs.length >= 2) {
         fetchpriority="high"
         pictureAttributes={{ style: `display:block;` }}
         style={`object-position: ${post.data.coverPosition};`}
-      />}
-      {!diary && post.data.coverCaption && <figcaption class="post-cover-caption">{post.data.coverCaption}</figcaption>}
+      />
     </figure>
       </JournalSection>
 
@@ -400,7 +383,7 @@ if (faqs.length >= 2) {
         </p>
       )}
 
-      <JournalSection active={!!diary} class="article-spread">
+      <JournalSection active class="article-spread">
       <TableOfContents headings={headings} />
 
       <div class="prose" data-prep-inline-target={inlineRouteHref}>
@@ -438,7 +421,7 @@ if (faqs.length >= 2) {
         <h2 class="post-next-title">{primaryDir ? `Спланировать поездку ${planVP}` : 'Куда дальше'}</h2>
         <ul class="post-next-grid">
           {nextLinks.map(({ href, title, note, tracked }) => (
-            <li><a href={href} data-prep-route={tracked ? 'blog_after_article' : undefined}><b>{title}</b>{!diary && <span>{note}</span>}</a></li>
+            <li><a href={href} data-prep-route={tracked ? 'blog_after_article' : undefined}><b>{title}</b></a></li>
           ))}
         </ul>
         {siblingPosts.length > 0 && (

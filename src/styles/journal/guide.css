@@ -1,0 +1,19 @@
+/* Авторские страницы Японии, Антарктиды и Омана. */
+html[data-journal] #main {max-width:1280px;width:100%;padding:clamp(1.5rem,3vw,2.7rem) var(--edge);margin:0 auto}
+html[data-journal] #main :is(.om-sec,.jp-section,.hub-section,.hub-tldr,.hub-byline,.jp-wide,.om-wide,.best-hotels) {width:100%;margin:1.6rem 0 0;padding:1.35rem 0 0;max-width:none;border-top:1px solid var(--hair)}
+html[data-journal] #main :is(.om-body,.hub-tldr,.hub-section p,.jp-tldr,.jp-list,.om-months,.om-lead,.om-sec p) {max-width:66ch;font:400 clamp(1.0625rem,1.4vw,1.125rem)/1.56 var(--ff-body);color:var(--ink)}
+html[data-journal] #main :is(.hub-hero,.om-tall,.jp-tall,.hub-gallery,.om-fill,.jp-fill) {min-width:0;overflow:hidden}
+html[data-journal] #main :is(.jp-practice,.om-practice,.hub-gallery,.om-pair) {gap:var(--gutter);margin-block:1.5rem}
+html[data-journal] #main :is(.jp-tier-p,.om-big,.pc-price,.om-prices) {font-family:var(--ff-mono);font-weight:400;letter-spacing:0}
+html[data-journal] #main :is(.jp-tier,.pc-card,.om-answer) {background:var(--card);border:0;border-top:2px solid var(--ink);padding:1.15rem}
+html[data-journal] #main :is(.jp-cta,.om-btn,.aff-btn) {min-height:48px;display:inline-flex;align-items:center;padding:.7rem 1rem;background:var(--gold);color:white;letter-spacing:0;text-transform:none;font:600 1rem/1.35 var(--ff-body)}
+html[data-journal] #main :is(.jp-cta,.om-btn,.aff-btn):hover {background:var(--gold-deep)}
+html[data-journal] #main :is(.jp-tier-badge,.me-tag,.hub-card-tag) {font:400 .85rem/1.35 var(--ff-mono);color:var(--ink);background:none;border:0;letter-spacing:0;text-transform:none}
+html[data-journal] #main :is(.jp-wide,.om-wide) img {display:block;width:100%;aspect-ratio:2/1;height:auto;object-fit:cover}
+@media(min-width:901px){
+  html[data-journal] #main .om-months,html[data-journal] #main .jp-list {columns:2;max-width:none;column-gap:calc(var(--gutter)*1.6)}
+  html[data-journal] #main :is(.om-months,.jp-list) li {break-inside:avoid}
+  html[data-journal] #main .hub-gallery {display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}
+  html[data-journal] #main .hub-gallery figure {grid-column:span 3}
+  html[data-journal] #main .hub-gallery figure:nth-child(-n+2) {grid-column:span 6}
+}

@@ -13,7 +13,7 @@ interface Props {
 
 const { title, lead, action, photo, caption, scope } = Astro.props;
 ---
-<header class:list={['prep-opening', { 'prep-opening--photo': photo && caption }]} data-prep-opening>
+<header class:list={['prep-opening', { 'prep-opening--photo': photo }]} data-prep-opening>
   <div class="prep-copy">
     <h1>{title}</h1>
     {scope && <p class="prep-scope">{scope}</p>}
@@ -24,10 +24,9 @@ const { title, lead, action, photo, caption, scope } = Astro.props;
       <a href="/about/">Никита Зайцев</a> · <a href="https://t.me/traveltriberu" target="_blank" rel="noopener">@traveltriberu</a>
     </p>
   </div>
-  {photo && caption && (
+  {photo && (
     <figure class="prep-photo">
-      <Image src={photo} alt={caption} widths={[400, 800, 1200]} sizes="(min-width: 960px) 42vw, 92vw" formats={['webp']} quality={72} loading="lazy" />
-      <figcaption>{caption}</figcaption>
+      <Image src={photo} alt={caption?.trim() || title} widths={[400, 800, 1200]} sizes="(min-width: 960px) 42vw, 92vw" format="webp" quality={72} loading="eager" fetchpriority="high" />
     </figure>
   )}
 </header>
@@ -35,8 +34,8 @@ const { title, lead, action, photo, caption, scope } = Astro.props;
 <style>
   .prep-opening {
     --prep-ink: #15171a;
-    --prep-mid: #5c626b;
-    --prep-line: #d9dbde;
+    --prep-mid: #555b64;
+    --prep-line: #d5d8dd;
     --prep-accent: #1d40ae;
     max-width: 1280px;
     margin: 0 auto;

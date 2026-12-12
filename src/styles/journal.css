@@ -1,4 +1,4 @@
-/* «Дорожный дневник», редакция 3.0. Layout подключает этот лист только для согласуемых макетов. */
+/* «Дорожный дневник», редакция 3.0. Общая типографика, навигация, печать и компоненты всех разделов. */
 @font-face {
   font-family: "Old Standard Fallback";
   src: local("Georgia"), local("Times New Roman");
@@ -207,4 +207,49 @@ html[data-journal] #main :is(.tp-cta .tp-cta-btn,.om-btn:not(.aff-btn)):hover {
   html[data-journal] .trip-services dt {padding:0;font:400 .82rem/1.45 var(--ff-mono);color:var(--mid)}
   html[data-journal] .trip-services a {font-weight:500;line-height:1.4;padding:.3rem 0;text-decoration:none}
   html[data-journal] .trip-services a:hover {text-decoration:underline;text-underline-offset:.2em}
+}
+
+html[data-journal] .cm-map .leaflet-control-attribution {background:var(--card);color:var(--ink)}
+html[data-journal] .cm-map .leaflet-control-attribution a {color:var(--gold);text-decoration:underline;text-underline-offset:.15em}
+html[data-journal] .cm-map .leaflet-tile-pane {filter:grayscale(1) contrast(1.06)}
+html[data-journal] .cm-map .cm-pin-n {font:400 .85rem/1 var(--ff-mono);background:var(--gold);border:2px solid white}
+html[data-journal] .cm-map :is(.leaflet-popup-content-wrapper,.leaflet-popup-tip) {background:var(--card);font-family:var(--ff-body)}
+html[data-journal] .cm-map :is(.leaflet-bar,.leaflet-bar a) {box-shadow:none;border-radius:0}
+html[data-journal] .cm-map .leaflet-bar a {width:44px;height:44px;line-height:44px}
+
+/* Обложка путеводителя и рабочие разделы. Фото и текст не зависят друг от друга. */
+html[data-journal] #main .guide-opening {
+  display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:var(--gutter);margin-block:0 1.6rem;
+}
+html[data-journal] #main .guide-opening > * {margin:0;padding:0;max-width:none;min-width:0;width:100%;text-align:left;border:0}
+html[data-journal] #main .guide-opening > :is(figure,.dest-hero,.pmu-cover,.pack-hero) {
+  height:auto;aspect-ratio:3/2;position:relative;background:var(--card);overflow:hidden;
+}
+html[data-journal] #main .guide-opening :is(img:not(.om-byline img),picture) {
+  display:block;width:100%;max-width:none;height:100%;aspect-ratio:auto;object-fit:cover;position:static;
+}
+html[data-journal] #main .guide-opening h1 {font-size:clamp(2.2rem,4.2vw,3.8rem);line-height:1.04;margin:.7rem 0 1rem}
+html[data-journal] #main .guide-opening :is(.visa-sub,.pmu-tldr,.jp-sub,.hub-sub,.om-lead) {
+  font:400 clamp(1.0625rem,1.4vw,1.125rem)/1.55 var(--ff-body);color:var(--ink);text-align:left;max-width:65ch;
+}
+html[data-journal] #main .guide-opening :is(.pmu-meta,.jp-meta) {font:400 .86rem/1.5 var(--ff-mono);text-transform:none;letter-spacing:0;color:var(--mid)}
+html[data-journal] #main .frame-number {font:400 .88rem/1.45 var(--ff-mono);color:var(--mid);margin-top:.4rem}
+html[data-journal] #main .hotel-gallery-controls button {font:500 1rem/1.4 var(--ff-body);min-width:60px;color:var(--gold)}
+html[data-journal] #main .hotel-gallery-controls button:disabled {color:var(--mid);opacity:1}
+@media(min-width:901px){
+  html[data-journal] #main .guide-opening:has(> :nth-child(2)) {grid-template-columns:repeat(12,minmax(0,1fr));align-items:center}
+  html[data-journal] #main .guide-opening:has(> :nth-child(2)) > * {grid-area:1/1/2/6}
+  html[data-journal] #main .guide-opening:has(> :nth-child(2)) > :is(figure,.dest-hero,.pmu-cover,.pack-hero) {
+    grid-area:1/6/2/13;align-self:stretch;min-height:22rem;aspect-ratio:auto;
+  }
+  html[data-journal] #main .guide-opening > :is(figure,.dest-hero,.pmu-cover,.pack-hero) img {position:absolute;inset:0}
+}
+@media print {
+  html[data-journal] #main :is(.guide-opening,.diary-chapter,.pmu-practice,.article-spread,.hotel-guide-list,.pck-cats,.myp-form,.pck-list) {display:block!important;columns:1;break-inside:auto}
+  html[data-journal] #main :is(.pck-bar,.pck-actions,.pck-filters,.myp-remove,.tsb,.hotel-gallery-controls,.cc-actions,.tg-sub,.om-toc) {display:none!important}
+  html[data-journal] #main :is(.pck-item,.myp-line,.pck-cat-h,li,dt,figcaption) {break-inside:avoid}
+  html[data-journal] #main :is(img,figure,picture) {max-width:100%;max-height:17cm;object-fit:contain;filter:none;float:none;break-inside:avoid}
+  html[data-journal] #main [hidden] {display:none!important}
+  html[data-journal] #main .hotel-gallery {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
+  html[data-journal] #main :is(.article-spread,.post-content,.prose,.diary-chapter,.pck-cat,.myp,.pck,.om,.pmu,.sw) {width:auto;overflow:visible;max-width:none;margin-inline:0;padding-inline:0}
 }

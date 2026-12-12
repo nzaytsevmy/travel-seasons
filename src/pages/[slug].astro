@@ -1,7 +1,5 @@
 ---
 import JournalSection from '../components/JournalSection.astro';
-import { journalPage } from '../utils/journal.js';
-const diary = journalPage(Astro.url.pathname);
 // Краткий hub для каждой страны: /<slug>/
 // «Если коротко» — visa + сезоны + бюджет + связанные посты + FAQ.
 //
@@ -122,8 +120,7 @@ const телефон = (cond, w) => `${cond} and (min-resolution: 2.9dppx) calc(
 // Bali's 3:2 image can use a smaller intermediate file, provided the 240px
 // minimum hero height is accounted for on narrow high-density screens.
 const HERO_WIDTHS = d.slug === 'bali' ? [640, 700, 828, 1080, 1280, 1600] : [640, 828, 1080, 1280, 1600];
-const baliNarrowHero = d.slug === 'bali' ? `${телефон('(max-width: 392px)', '360px')}, ` : '';
-const HERO_SIZES = diary ? '(min-width: 1280px) 794px, (min-width: 1091px) 62vw, (min-width: 901px) 54vw, 100vw' : `${baliNarrowHero}${телефон('(max-width: 768px)', '100vw - 32px')}, (max-width: 1280px) calc(100vw - 48px), 1232px`;
+const HERO_SIZES = '(min-width: 1280px) 794px, (min-width: 1091px) 62vw, (min-width: 901px) 54vw, 100vw';
 // Фото в половину колонки (пары, практика, виды): 380 на телефоне, 736 на 768 (одна колонка до 900), 476 на 1024, 604 шире.
 // Ширины файлов — под телефон при плотности 1,75 и 2 и под компьютер при плотности 1 и 2.
 const HALF_WIDTHS = [400, 680, 780, 1000, 1200];
@@ -442,7 +439,7 @@ if (guide?.itinerary?.length) {
   <main id="main" class="om">
     <Breadcrumbs crumbs={[{ label: 'Страны', href: '/countries/' }, { label: d.cases.nom }]} prefetch={d.slug === 'bali' ? 'hover' : undefined} />
 
-    <JournalSection active={!!(diary && coverImage)} class="om-opening">
+    <JournalSection active={!!coverImage} class="om-opening">
     {coverImage && (
       <figure class="om-hero">
         <Image src={coverImage} alt={d.slug === 'turkey' ? 'Воздушные шары над долинами Каппадокии на рассвете, Турция' : d.cases.nom} widths={HERO_WIDTHS} sizes={HERO_SIZES} formats={['webp']} quality={72} loading="eager" fetchpriority="high" />
@@ -454,17 +451,17 @@ if (guide?.itinerary?.length) {
         <h1>{d.cases.nom} <span class="om-yr">{yr}</span></h1>
         <p class="om-lead">{lead}</p>
       </div>
-      <div class:list={['om-answer', { 'boarding-pass': diary }]}>
-        {diary && <p class="ticket-title">TravelTribe · Сводка маршрута</p>}
+      <div class="om-answer boarding-pass">
+        <p class="ticket-title">TravelTribe · Сводка маршрута</p>
         <dl class="om-facts">
-          <div><dt>{domestic ? 'Документы' : 'Виза россиянам'}</dt><dd><span class:list={{ stamp: diary && !domestic }}>{визаКоротко}</span></dd></div>
+          <div><dt>{domestic ? 'Документы' : 'Виза россиянам'}</dt><dd><span class:list={{ stamp: !domestic }}>{визаКоротко}</span></dd></div>
           <div><dt>Лучшие месяцы</dt><dd>{bestMonths.length ? лучшиеВКарточке : 'круглый год'}</dd></div>
           <div><dt>Бюджет в день</dt><dd>{бюджетКоротко}</dd></div>
           {flightFrom && <div><dt>Перелёт из Москвы</dt><dd>от ${flightFrom}</dd></div>}
           {weekTotal && <div><dt>Неделя на одного</dt><dd>от ${weekTotal}</dd></div>}
         </dl>
         {билеты && flightFrom && (
-          <a class:list={['om-btn', { 'aff-btn': diary }]} href={билеты} rel="sponsored nofollow noopener" target="_blank">{diary ? 'Проверить рейсы' : `Билеты ${d.cases.vP}`} от ${flightFrom}</a>
+          <a class="om-btn aff-btn" href={билеты} rel="sponsored nofollow noopener" target="_blank">Проверить рейсы от ${flightFrom}</a>
         )}
       </div>
       <div class="om-byline">
@@ -505,14 +502,12 @@ if (guide?.itinerary?.length) {
             {inline.slice(0, 2).map((p) => (
               <figure>
                 <Image src={p.img} alt={p.alt} widths={HALF_WIDTHS} sizes={HALF_SIZES} formats={['webp']} quality={78} loading="lazy" />
-                {!diary && <figcaption>{typo(p.caption)}</figcaption>}
               </figure>
             ))}
           </div>
         ) : photosAfter('highlights').map((p) => (
           <figure class="om-figure">
             <Image src={p.img} alt={p.alt} widths={[640, 828, 1080, 1520]} sizes={FIG_SIZES} formats={['webp']} quality={72} loading="lazy" />
-            {!diary && <figcaption>{typo(p.caption)}</figcaption>}
           </figure>
         ))}
         {guide.highlights?.length > 0 && (
@@ -537,7 +532,6 @@ if (guide?.itinerary?.length) {
           {виды.map((p) => (
             <figure>
               <Image src={p.img} alt={p.alt} widths={HALF_WIDTHS} sizes={SIGHT_SIZES} formats={['webp']} quality={78} loading="lazy" />
-              {!diary && <figcaption>{typo(p.caption)}</figcaption>}
             </figure>
           ))}
         </div>
@@ -570,7 +564,7 @@ if (guide?.itinerary?.length) {
       </div>
       {seaRow && <p class="om-body om-sea">{морскаяФраза}</p>}
       <ClimateChart slug={d.slug} countryNom={d.cases.vP} />
-      <ul class="om-months" role={diary ? 'list' : undefined}>
+      <ul class="om-months" role="list">
         {monthsRanked.map((m) => (<li><b>{cap(m.nom)}</b>{typo(` — ${m.text || '—'}`)}</li>))}
       </ul>
     </section>
@@ -582,11 +576,10 @@ if (guide?.itinerary?.length) {
     {/* width — размер запасного src для тех, кто не читает srcset: без него Astro отдаёт
         оригинал в 1920 px, и детальный кадр весит больше мегабайта (проверка SEO сайта
         не пускает файлы тяжелее 800 КБ). */}
-    <JournalSection active={!!(diary && широкий && guide?.itinerary?.length)} class="om-itinerary">
+    <JournalSection active={!!(широкий && guide?.itinerary?.length)} class="om-itinerary">
     {широкий && (
       <figure class="om-wide">
-        <Image src={широкий.img} alt={широкий.alt} width={Math.min(1800, широкий.img.width)} widths={[640, 828, 1080, 1280, 1800]} sizes={diary ? '(min-width: 901px) 40vw, 100vw' : HERO_SIZES} formats={['webp']} quality={78} loading="lazy" />
-        {!diary && <figcaption>{typo(широкий.caption)}</figcaption>}
+        <Image src={широкий.img} alt={широкий.alt} width={Math.min(1800, широкий.img.width)} widths={[640, 828, 1080, 1280, 1800]} sizes="(min-width: 901px) 40vw, 100vw" formats={['webp']} quality={78} loading="lazy" />
       </figure>
     )}
 
@@ -599,7 +592,6 @@ if (guide?.itinerary?.length) {
         {inline.length < 2 && photosAfter('itinerary').map((p) => (
           <figure class="om-figure">
             <Image src={p.img} alt={p.alt} widths={[640, 828, 1080, 1520]} sizes={FIG_SIZES} formats={['webp']} quality={72} loading="lazy" />
-            {!diary && <figcaption>{typo(p.caption)}</figcaption>}
           </figure>
         ))}
       </section>
@@ -643,7 +635,7 @@ if (guide?.itinerary?.length) {
       </section>
     )}
 
-    <BestHotels destination={d.slug} compare={!!diary} />
+    <BestHotels destination={d.slug} compare />
 
     {(guide?.stay?.length > 0 || RU_STAY.has(d.slug)) && (
       <section class="om-sec" id="zhile">
@@ -747,13 +739,11 @@ if (guide?.itinerary?.length) {
         <div class="om-practice">
           <figure class="om-tall">
             <div class="om-fill"><Image src={практика[0].img} alt={практика[0].alt} width={Math.min(900, практика[0].img.width)} widths={HALF_WIDTHS} sizes={HALF_SIZES} formats={['webp']} quality={78} loading="lazy" /></div>
-            {!diary && <figcaption>{typo(практика[0].caption)}</figcaption>}
           </figure>
           <div>
             {практика.slice(1).map((p) => (
               <figure class="om-inline">
                 <Image src={p.img} alt={p.alt} width={Math.min(900, p.img.width)} widths={HALF_WIDTHS} sizes={HALF_SIZES} formats={['webp']} quality={78} loading="lazy" />
-                {!diary && <figcaption>{typo(p.caption)}</figcaption>}
               </figure>
             ))}
           </div>

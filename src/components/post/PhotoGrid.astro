@@ -30,7 +30,7 @@ interface Props {
   caption?: string;
 }
 
-const { images, caption } = Astro.props;
+const { images } = Astro.props;
 ---
 <figure class="photo-grid-figure">
   <div class={`photo-grid photo-grid--${Math.min(images.length, 6)}`}>
@@ -51,11 +51,9 @@ const { images, caption } = Astro.props;
           quality={70}
           loading="lazy"
         />
-        {img.caption && <span class="pg-caption">{img.caption}</span>}
       </a>
     ))}
   </div>
-  {caption && <figcaption class="pg-figcaption">{caption}</figcaption>}
 </figure>
 
 <style>

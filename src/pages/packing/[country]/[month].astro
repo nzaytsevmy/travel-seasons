@@ -309,35 +309,36 @@ const TAG_LABEL = { closed: 'выходные', fest: 'фестиваль', cult
       />
     )}
     {!prep && (<>
-    {/* COVER PHOTO — Swiss-канон: full-bleed, лёгкий filter, без overlay */}
-    {coverImage && (
-      <section class="pmu-cover">
-        <Image
-          src={coverImage}
-          alt={`${d.cases.nom} — пейзаж страны`}
-          widths={HERO_WIDTHS}
-          sizes="100vw"
-          formats={['webp']}
-          quality={70}
-          loading="eager"
-          fetchpriority="high"
-        />
-      </section>
-    )}
+    <div class="guide-opening">
+      {coverImage && (
+        <section class="pmu-cover">
+          <Image
+            src={coverImage}
+            alt={`${d.cases.nom} — пейзаж страны`}
+            widths={HERO_WIDTHS}
+            sizes="100vw"
+            formats={['webp']}
+            quality={70}
+            loading="eager"
+            fetchpriority="high"
+          />
+        </section>
+      )}
 
-    {/* MANIFEST */}
-    <section class="pmu-manifest">
-      <div class="pmu-meta">{d.region}</div>
-      <h1 class="pmu-h1">Что взять {d.cases.vP} <span class="rd">в {m.prep}</span></h1>
-      <p class="pmu-tldr">
-        <b class={`pmu-mark pmu-mark--${rank.tone}`}>{rank.label}</b> {rank.tldr}.
-        {monthText && <> {monthText}</>}
-      </p>
-      <p class="pmu-byline">
-        <a href="/about/" class="byline-author">Никита Зайцев</a> ·
-        <a href="https://t.me/traveltriberu" target="_blank" rel="noopener">@traveltriberu</a>
-      </p>
-    </section>
+      {/* MANIFEST */}
+      <section class="pmu-manifest">
+        <div class="pmu-meta">{d.region}</div>
+        <h1 class="pmu-h1">Что взять {d.cases.vP} <span class="rd">в {m.prep}</span></h1>
+        <p class="pmu-tldr">
+          <b class={`pmu-mark pmu-mark--${rank.tone}`}>{rank.label}</b> {rank.tldr}.
+          {monthText && <> {monthText}</>}
+        </p>
+        <p class="pmu-byline">
+          <a href="/about/" class="byline-author">Никита Зайцев</a> ·
+          <a href="https://t.me/traveltriberu" target="_blank" rel="noopener">@traveltriberu</a>
+        </p>
+      </section>
+    </div>
 
     {/* QUICK FACTS. Без номеров «01–04» (декоративные индексы сняты с сайта 06.07.2026) и без «Сезона» —
         он уже стоит плашкой в шапке. Цена та же, что в блоке перелёта ниже, иначе на странице два разных числа. */}
@@ -408,7 +409,6 @@ const TAG_LABEL = { closed: 'выходные', fest: 'фестиваль', cult
     {широкий && (
       <figure class="pmu-wide">
         <Image src={широкий.img} alt={широкий.alt} width={Math.min(1800, широкий.img.width)} widths={[800, 1200, 1800]} sizes="(max-width: 980px) 100vw, 980px" formats={['webp']} quality={78} loading="lazy" />
-        <figcaption>{typo(широкий.caption)}</figcaption>
       </figure>
     )}
 
@@ -421,8 +421,7 @@ const TAG_LABEL = { closed: 'выходные', fest: 'фестиваль', cult
         </div>}
         <p class="pmu-cta">
           <a class="pmu-aff" href={aviasalesRoute('MOW', d.price.iata, `packing_${d.slug.replaceAll('-', '_')}`, monthIdx)} rel="sponsored noopener" target="_blank">Найти билет Москва — {d.cases.nom}</a>
-          
-          <span class="pmu-trust">оплата картами РФ</span>
+
         </p>
       </section>
     )}
@@ -516,14 +515,12 @@ const TAG_LABEL = { closed: 'выходные', fest: 'фестиваль', cult
       {flightLow && d.price?.iata && (
         <p class="pmu-cta">
           <a class="pmu-aff" href={aviasalesRoute('MOW', d.price.iata, `packing_${d.slug.replaceAll('-', '_')}_docs`, monthIdx)} rel="sponsored noopener" target="_blank">{prep || pageAdvice ? 'Посмотреть цены на перелёт' : `Посмотреть цены на эти даты — от $${flightMonth || flightLow}`}</a>
-          
-          <span class="pmu-trust">оплата картами РФ</span>
+
         </p>
       )}
       <p class="pmu-cta">
         <a class="pmu-aff" href={cherehapaCountry(d.slug, affiliateSubId)} rel="sponsored noopener" target="_blank">Оформить страховку {d.cases.vP}</a>
-        
-        <span class="pmu-trust">оплата картами РФ</span>
+
       </p>
     </section>
 
@@ -531,13 +528,11 @@ const TAG_LABEL = { closed: 'выходные', fest: 'фестиваль', cult
       <div class="pmu-practice">
         <figure class="pmu-tall">
           <div class="pmu-fill"><Image src={тройка[0].img} alt={тройка[0].alt} width={Math.min(900, тройка[0].img.width)} widths={[400, 592, 900]} sizes="(max-width: 760px) 100vw, 460px" formats={['webp']} quality={78} loading="lazy" /></div>
-          <figcaption>{typo(тройка[0].caption)}</figcaption>
         </figure>
         <div>
           {тройка.slice(1).map((p) => (
             <figure>
               <Image src={p.img} alt={p.alt} width={Math.min(900, p.img.width)} widths={[400, 592, 900]} sizes="(max-width: 760px) 100vw, 460px" formats={['webp']} quality={78} loading="lazy" />
-              <figcaption>{typo(p.caption)}</figcaption>
             </figure>
           ))}
         </div>

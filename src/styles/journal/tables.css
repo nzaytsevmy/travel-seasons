@@ -1,0 +1,28 @@
+/* Строка остаётся строкой в DOM и в печати. На телефоне ключ помещается перед значением. */
+html[data-journal] #main [data-diary-table] {width:100%;margin-inline:0;border-collapse:collapse;border-top:1.5px solid var(--ink);border-bottom:1px solid var(--ink)}
+html[data-journal] #main [data-diary-table] :is(th,td) {
+  text-align:left;padding:.7rem .65rem;font-size:.95rem;line-height:1.4;border:0;border-bottom:1px solid var(--hair);vertical-align:top;
+}
+html[data-journal] #main [data-diary-table] thead th {font:400 .85rem/1.45 var(--ff-mono);color:var(--ink);background:none;letter-spacing:0;text-transform:none}
+@media screen and (max-width:767px) {
+  html[data-journal] #main [data-diary-table] thead {
+    position:absolute;display:block;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+  }
+  html[data-journal] #main [data-diary-table],
+  html[data-journal] #main [data-diary-table] :is(tbody,tr) {display:block;min-width:0;width:100%;max-width:100%}
+  html[data-journal] #main [data-diary-table] tbody tr {border-bottom:1px solid var(--hair);padding:.6rem 0}
+  html[data-journal] #main [data-diary-table] tbody tr :is(td,th) {
+    display:flow-root;position:relative;box-sizing:border-box;padding:.38rem 0 .38rem 40%;min-height:2.35rem;
+    min-width:0;width:100%;max-width:none;white-space:normal;overflow-wrap:anywhere;border:0;
+    line-height:1.45;text-align:left;background:none;
+  }
+  html[data-journal] #main [data-diary-table] tbody tr :is(td,th)::before {
+    content:attr(data-label);display:block;float:left;position:static;margin:.08rem 0 0 -66.66%;width:61%;font:400 .82rem/1.3 var(--ff-body);
+    color:var(--mid);white-space:normal;text-transform:none;letter-spacing:0;overflow-wrap:anywhere;
+  }
+}
+@media print {
+  html[data-journal] #main [data-diary-table] {border-top:1.5px solid var(--ink)}
+  html[data-journal] #main [data-diary-table] thead {display:table-header-group}
+  html[data-journal] #main [data-diary-table] td::before {content:none}
+}

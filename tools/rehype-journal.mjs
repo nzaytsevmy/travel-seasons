@@ -5,6 +5,13 @@ const skip = new Set(['script', 'style', 'svg', 'textarea', 'code', 'pre', 'samp
 
 export function journalNodes(node) {
   if (skip.has(node.tagName) || skip.has(node.name)) return;
+  // A photograph keeps its alt text. Diagrams, attribution and table
+  // legends stay in the document, including the contents of custom components.
+  const name = child => child.name || child.tagName;
+  if (name(node) === 'figure' && node.children?.some(c => ['img', 'Picture', 'Image', 'picture'].includes(name(c)))) {
+    node.children = node.children.filter(child => name(child) !== 'figcaption'
+      || child.children?.some(c => name(c) === 'a' || /©|CC BY|Автор фото/i.test(c.value || '')));
+  }
   if (node.type === 'text') node.value = journalTypography(node.value);
   for (const child of node.children || []) journalNodes(child);
 }
@@ -18,10 +25,12 @@ function groupChapters(tree) {
   const chapters = starts.map((from, i) => {
     const children = tree.children.slice(from, starts[i + 1]);
     const photos = children.filter(child => (child.name || child.tagName) === 'figure');
+    const simpleText = children.every(c => c.type === 'text' || ['h2', 'h3', 'p', 'ul', 'ol', 'blockquote'].includes(c.name || c.tagName)
+      || c.properties?.className?.includes('trip-context'));
     const className = ['diary-chapter'];
     if (i === 0) className.push('diary-intro');
     else if (photos.length === 1) className.push('diary-photo');
-    else if (!photos.length) className.push('diary-text');
+    else if (!photos.length && simpleText) className.push('diary-text');
     return { type: 'element', tagName: 'div', properties: { className }, children };
   });
   tree.children = [...intro, ...chapters];

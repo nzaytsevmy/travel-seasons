@@ -9,6 +9,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { labelTable } from './journal-tables.mjs';
 import { typo, journalTypography } from '../src/utils/typo.js';
 
 const TOKEN = /<!--[\s\S]*?-->|<(script|style|pre|code|textarea|svg|title|noscript|math|kbd|samp)\b[^>]*>[\s\S]*?<\/\1\s*>|<[^>]+>/gi;
@@ -19,6 +20,9 @@ const INLINE_OPEN = /^<(a|b|strong|em|i|span|mark|abbr|time|small|sup|sub)\b/i;
 
 export function typoHtml(html) {
   const format = /<html\b[^>]*\bdata-journal=/.test(html) ? journalTypography : typo;
+  // The season switcher and calculator already render live row labels.
+  const label = format === journalTypography && !/data-journal="(?:calculator|seasons)"/.test(html);
+  let tableAt = -1;
   let out = '';
   let last = 0;
   let m;
@@ -26,7 +30,12 @@ export function typoHtml(html) {
   while ((m = TOKEN.exec(html))) {
     let text = format(html.slice(last, m.index));
     if (INLINE_OPEN.test(m[0]) && SHORT_TAIL.test(text)) text = `${text.slice(0, -1)} `;
+    if (label && /^<table\b/i.test(m[0])) tableAt = out.length + text.length;
     out += text + m[0];
+    if (tableAt >= 0 && /^<\/table\s*>/i.test(m[0])) {
+      out = out.slice(0, tableAt) + labelTable(out.slice(tableAt));
+      tableAt = -1;
+    }
     last = TOKEN.lastIndex;
   }
   return out + format(html.slice(last));

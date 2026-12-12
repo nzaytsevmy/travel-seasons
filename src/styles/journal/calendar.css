@@ -1,0 +1,62 @@
+/* Поездки, события, прогноз и сборы. */
+html[data-journal] #main:not(.sw),html[data-journal] #main.sw > .wrap {
+  max-width:1280px;width:100%;margin-inline:auto;padding:clamp(1.35rem,3vw,2.7rem) var(--edge);
+}
+html[data-journal] #main.sw {--paper:#f4f5f7;--mid:#555b64;--hair:#d5d8dd;--ff:var(--ff-body);--mono:var(--ff-mono)}
+html[data-journal] #main :is(.pl-hero,.evt-manifest,.evh-hero,.hero,.seasons-header,.prep-opening) {
+  padding:0 0 1.5rem;margin:0 0 1.5rem;background:none;text-align:left;border-bottom:1px solid var(--ink);height:auto;min-height:0;
+}
+html[data-journal] #main :is(.pl-hero,.evt-manifest,.evh-hero,.hero,.seasons-header,.prep-opening) h1 {
+  font-size:clamp(2.35rem,5vw,4.7rem);line-height:1.04;margin:0 0 .85rem;
+}
+html[data-journal] #main :is(.pl-deck,.evt-tldr,.evh-lede,.seasons-tldr,.sub,.pack-block li,.pmu-list li,.evt-desc,.txt,.sintro,.idesc,.pmu-answer,.pack-season,.prep-lead,.seasons-section p) {
+  font:400 clamp(1.0625rem,1.4vw,1.125rem)/1.56 var(--ff-body);max-width:67ch;color:var(--ink);text-align:left;
+}
+html[data-journal] #main :is(.pmu-section,.sec,.pack-block,.evt-section,.evh-section,.seasons-section,.pl-section,.pack-months-block) {
+  padding:1.4rem 0 0;margin:1.65rem 0 0;max-width:none;border-top:1px solid var(--hair);
+}
+html[data-journal] #main :is(.pmu-shead,.shead,.evt-shead,.evh-shead,.pl-section-head) {padding:0 0 1rem;margin:0;border:0}
+html[data-journal] #main :is(.pmu-shead,.shead,.evt-shead,.evh-shead) h2 {margin:0}
+html[data-journal] #main :is(.pmu-price-main,.pmu-w-v,.bud,.budget-amount,.month-temp,.fact-value,.mc-num,.mg-n,.pck-progress-txt,.pck-name time,.evt-meta) {
+  font:400 1rem/1.35 var(--ff-mono);font-variant-numeric:tabular-nums;color:var(--ink);letter-spacing:0;text-transform:none;
+}
+html[data-journal] #main :is(.pmu-w-v,.pmu-price-main,.fact-value,.budget-amount) {font-size:clamp(1.15rem,1.75vw,1.45rem)}
+html[data-journal] #main :is(.pmu-mark,.pmu-w-k,.evt-tag,.fact-label,.visa,.mg-s,.pck-note,.cap,.pl-badge,.pl-all-tag,.mc-tag,.budget-tier) {
+  color:var(--mid);font:400 .9rem/1.4 var(--ff-body);text-transform:none;letter-spacing:0;border:0;background:none;
+}
+html[data-journal] #main :is(.budget-card,.pmu-w-cell,.fact,.pl-top-card,.pl-crosslink,.pck-cat) {
+  background:var(--card);border:0;border-top:2px solid var(--ink);padding:clamp(.85rem,1.6vw,1.25rem);text-align:left;min-width:0;
+}
+html[data-journal] #main :is(.pmu-weather-grid,.budget-grid,.seasons-facts,.pck-cats,.pl-top-grid,.pl-crosslinks,.wgrid,.picks) {gap:var(--gutter);background:transparent}
+html[data-journal] #main :is(.pck-item,.pck-lbl,.pck-chip,.pck-btn,.pl-all-link,.pack-months-grid a,.month-card,.mg,.mnav a,.evt-monthnav a,.tsb-open) {min-height:44px}
+html[data-journal] #main .pck-item {padding:.6rem 0;border-bottom:1px solid var(--hair);align-items:flex-start}
+html[data-journal] #main .pck-lbl {min-width:0;justify-content:center;line-height:1.42}
+html[data-journal] #main :is(.pck-chip,.pck-btn,.pl-reset,.tsb-open) {font:500 1rem/1.4 var(--ff-body);text-transform:none;letter-spacing:0}
+html[data-journal] #main :is(.pck-bar,.pck-filters,.pl-finder-controls) {background:var(--paper);box-shadow:none;border-block:1px solid var(--hair)}
+html[data-journal] #main :is(.pmu-aff,.evt-aff,.find,.pck-cta,.mc-go,.pack-related a,.pl-top-cta,.tsb-open) {text-transform:none;letter-spacing:0;font:500 1rem/1.42 var(--ff-body);color:var(--gold);background:transparent;border:0;text-decoration:underline;text-underline-offset:.2em}
+html[data-journal] #main :is(.pmu-wide,.pmu-practice) {width:100%;max-width:none;padding:0;margin:1.5rem 0}
+html[data-journal] #main .pmu-wide img {display:block;width:100%;height:auto;aspect-ratio:2/1;object-fit:cover}
+html[data-journal] #main :is(.pmu-practice,.mgrid,.months-grid,.pack-months-grid) {gap:var(--gutter)}
+html[data-journal] #main :is(.month-card,.mg,.pack-months-grid a,.wc,.mc) {min-width:0;text-align:left;border:0;border-top:1px solid var(--hair);background:transparent}
+html[data-journal] #main :is(.mg-now,.month-card.active,.mc-now) {border-top:2px solid var(--gold);color:var(--gold);background:var(--card)}
+html[data-journal] #main .mc-ph {position:relative}
+html[data-journal] #main .mc-tag {color:var(--ink);background:var(--card);padding:.35rem .55rem}
+html[data-journal] #main .mc-name {font:700 clamp(1.48rem,2.1vw,1.8rem)/1.15 var(--ff-display)}
+@media(min-width:901px){
+  html[data-journal] #main .mgrid:has(.mc) {display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}
+  html[data-journal] #main .mgrid .mc {grid-column:span 3}
+  html[data-journal] #main .mgrid .mc:nth-child(-n+2),html[data-journal] #main .mgrid .mc:nth-last-child(-n+2) {grid-column:span 6}
+  html[data-journal] #main .mgrid .mc:nth-child(-n+2) .mc-ph,html[data-journal] #main .mgrid .mc:nth-last-child(-n+2) .mc-ph {aspect-ratio:2.1/1}
+  html[data-journal] #main :is(.pmu-list,.pack-list,.evt-list) {columns:2;column-gap:calc(var(--gutter)*1.6);max-width:none}
+  html[data-journal] #main :is(.pmu-list,.pack-list,.evt-list) li {break-inside:avoid}
+  html[data-journal] #main .pck-cats {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  html[data-journal] #main .pck-cat {margin:0}
+  html[data-journal] #main .pck-cat:last-child:nth-child(odd) {grid-column:1/-1}
+  html[data-journal] #main .pck-cat:last-child:nth-child(odd) .pck-list {columns:2;column-gap:var(--gutter)}
+}
+@media(max-width:767px){
+  html[data-journal] #main :is(.pmu-weather-grid,.seasons-facts,.months-grid,.pack-months-grid,.mgrid:not(:has(.mc))) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+  html[data-journal] #main :is(.wgrid,.pck-cats,.budget-grid,.pl-crosslinks,.mgrid:has(.mc)) {display:grid;grid-template-columns:minmax(0,1fr)}
+  html[data-journal] #main :is(.pck-bar,.pck-actions,.pck-filters,.pmu-price,.pl-finder-controls) {flex-wrap:wrap;gap:.55rem;min-width:0}
+  html[data-journal] #main :is(.pck-btn,.pck-chip) {font-size:.92rem;white-space:normal}
+}

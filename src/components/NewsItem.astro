@@ -71,13 +71,8 @@ const coverNote = newsPhotoCaption(d, newsImageNote(d));
           Discover, но им нужен крупный кадр В РАЗМЕТКЕ, а не в самой странице:
           в замере 01.08.2026 он утяжелил загрузку на мобильном с 1,74 до 2,63 с
           при бюджете 2,5. Крупный кадр отдаётся отдельным дериватом выше. */}
-      <Image src={cover} alt={d.imageAlt ?? d.title} widths={[480, 800]}
+      <Image src={cover} alt={d.imageAlt || coverNote || d.title} widths={[480, 800]}
              sizes="(max-width: 700px) 100vw, 700px" loading="lazy" formats={['webp']} />
-      {coverNote && (
-        <figcaption>
-          {coverNote}
-        </figcaption>
-      )}
     </figure>
   )}
 

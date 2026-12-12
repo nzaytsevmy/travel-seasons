@@ -45,8 +45,10 @@ test('Дневник. Разделы сохраняют порядок, якор
   ];
   const tree = {type:'root', children:[...original]};
   const transform = rehypeJournal();
-  transform(tree,{path:'/src/content/blog/ordinary.mdx'});
+  transform(tree,{path:'/src/content/news/update.mdx'});
   assert.deepEqual(tree.children,original);
+  transform(tree,{path:'/src/content/blog/ordinary.mdx'});
+  assert.equal(tree.children.length, 4);
   const post={path:'/src/content/blog/novyy-god-vietnam-2027.mdx'};
   transform(tree,post);
   transform(tree,post);
@@ -54,4 +56,23 @@ test('Дневник. Разделы сохраняют порядок, якор
   assert.equal(esm, original[0]);
   assert.deepEqual(chapters.map(c=>c.properties.className[1]),['diary-intro','diary-photo','diary-text']);
   assert.deepEqual(chapters.flatMap(c=>c.children),original.slice(1));
+});
+
+test('Дневник. Снимок и alt остаются без подписи, сведения о правах сохраняются', () => {
+  const img = {type:'element', tagName:'img', properties:{alt:'Мост в Каше', src:'photo.jpg'}};
+  const legend = value => ({type:'element', tagName:'figcaption', children:[{ type:'text',value }]});
+  const figure = {type:'element', tagName:'figure', children:[img,legend('Мост'),legend('© Автор')]};
+  rehypeJournal()({type:'root', children:[figure]}, {path:'/src/content/blog/example.md'});
+  assert.deepEqual(figure.children, [img,legend('© Автор')]);
+});
+
+test('Дневник. Таблица получает безопасные названия полей один раз и без изменений в скрипте', () => {
+  const t = '<table><thead><tr><th>Отель &quot;А&quot;</th><th>Цена</th></tr></thead><tbody><tr><td>Каш</td><td>100 ₽</td></tr></tbody></table>';
+  const before = '<html data-journal="calendar"><script>'+t+'</script>'+t;
+  const after = typoHtml(before);
+  assert.ok(after.startsWith('<html data-journal="calendar"><script>'+t+'</script>'));
+  assert.ok(after.includes('data-label="Отель &quot;А&quot;"'));
+  assert.ok(after.includes('data-label="Цена"'));
+  assert.equal(typoHtml(after), after);
+  assert.ok(!typoHtml(before.replace('calendar','seasons')).includes('data-diary-table'));
 });
