@@ -47,6 +47,8 @@ html[data-journal] .article-spread .toc a {font-weight:400;text-decoration:none;
 html[data-journal] .article-spread .toc a:hover {text-decoration:underline;text-underline-offset:.18em}
 html[data-journal] .article-spread .prose {grid-area:1/1/2/9;min-width:0;max-width:100%;margin:0;padding:0}
 html[data-journal] #main .prose :is(p,li) {font-size:clamp(1.0625rem,1.4vw,1.125rem);line-height:1.6;max-width:calc(66 * var(--golos-ch));color:var(--ink)}
+/* В расписании меру строки задают колонки, а не ограничение ширины абзаца. */
+html[data-journal] #main .prose .flight-routes .fr-row {max-width:none}
 html[data-journal] #main .prose h2 {border:0;border-top:1px solid var(--hair);margin:clamp(2.5rem,5vw,4.5rem) 0 1.1rem;padding:1.25rem 0 0}
 html[data-journal] #main .prose > h2:first-child,
 html[data-journal] #main .diary-intro > h2:first-child {margin-top:0}

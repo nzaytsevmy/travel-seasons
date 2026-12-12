@@ -20,6 +20,8 @@ for (const slug of slugs) for (const width of WIDTHS) {
         text: el.textContent?.trim() ?? '', box: el.getBoundingClientRect(),
       })).filter(({box}) => box.width && box.height);
       const bounds = row.getBoundingClientRect();
+      const list = row.parentElement!.getBoundingClientRect();
+      if (Math.abs(bounds.width - list.width) > 2) return ['строка рейса не заполняет список'];
       return boxes.filter(({box, text}) => {
         if (box.left < bounds.left - 1 || box.right > bounds.right + 1) return true;
         if (!/^[·•|]$/.test(text)) return false;
