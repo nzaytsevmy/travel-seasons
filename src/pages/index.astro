@@ -126,7 +126,7 @@ const clientData = JSON.stringify({ rows, pools, reserved, month }).replace(/</g
 
   <section class="wrap journal-section" aria-labelledby="moodTitle">
     <header class="section-head"><div><h2 id="moodTitle">Какого отдыха хочется</h2></div></header>
-    <div class="mood-grid">{moods.map(mood => <a href={catalogHref(state, { vibe: mood.vibe })} class="mood-card" data-home-vibe={mood.vibe} data-photo-file={mood.image.key}><picture><source media="(max-width:767px)" srcset={mood.mobile.srcset} sizes="46vw" width={mood.mobile.width} height={mood.mobile.height} type="image/webp" /><img src={mood.image.src} srcset={mood.image.srcset} sizes="(max-width:767px) 46vw, 25vw" width={mood.image.width} height={mood.image.height} loading="lazy" decoding="async" alt={mood.image.alt} /></picture><h3>{mood.title}</h3><p>{mood.note}</p></a>)}</div>
+    <div class="mood-grid">{moods.map(mood => <a href={catalogHref(state, { vibe: mood.vibe })} class="mood-card" data-home-vibe={mood.vibe} data-photo-file={mood.image.key}><picture><source media="(max-width:767px)" srcset={mood.mobile.srcset} sizes="46vw" width={mood.mobile.width} height={mood.mobile.height} type="image/webp" /><img src={mood.image.src} srcset={mood.image.srcset} sizes="(max-width:767px) 46vw, 25vw" width={mood.image.width} height={mood.image.height} loading="lazy" decoding="async" alt={mood.image.alt} /></picture><h3>{mood.title}</h3></a>)}</div>
   </section>
 
   <section class="feature-story anchor2" aria-labelledby="featureTitle">
@@ -136,7 +136,7 @@ const clientData = JSON.stringify({ rows, pools, reserved, month }).replace(/</g
 
   <section class="wrap journal-section" aria-labelledby="storiesTitle">
     <header class="section-head"><div><h2 id="storiesTitle">Гиды и ответы</h2></div><a href="/blog/">Все материалы</a></header>
-    <div class="stories-grid">{stories.map((post, i) => <article class:list={['journal-post', { 'journal-post-lead': i === 0 }]} data-photo-file={HOME_STORY_PHOTOS[post.slug]}><a class="post-photo" href={`/blog/${post.slug}/`}><Image src={post.data.coverImage} alt={post.data.coverImageAlt || post.data.title} widths={i === 0 ? [480, 960, 1200] : [256, 480, 720]} sizes={i === 0 ? '(max-width:767px) 92vw, 60vw' : '(max-width:767px) 46vw, 25vw'} format="webp" quality={74} loading="lazy" /></a><h3><a href={`/blog/${post.slug}/`}>{post.data.title}</a></h3></article>)}</div>
+    <div class="stories-grid">{stories.map((post, i) => <article class:list={['journal-post', { 'journal-post-lead': i === 0 }]} data-photo-file={HOME_STORY_PHOTOS[post.slug]}><a class="post-photo" href={`/blog/${post.slug}/`}><Image src={post.data.coverImage} alt={post.data.coverAlt || post.data.title} widths={i === 0 ? [480, 960, 1200] : [256, 480, 720]} sizes={i === 0 ? '(max-width:767px) 92vw, 60vw' : '(max-width:767px) 46vw, 25vw'} format="webp" quality={74} loading="lazy" /></a><h3><a href={`/blog/${post.slug}/`}>{post.data.title}</a></h3></article>)}</div>
   </section>
 
   <section class="wrap news-strip" aria-labelledby="newsTitle"><h2 id="newsTitle">Что меняется в поездках</h2><div>{freshNews.map(entry => <a href={newsUrl(entry)}><time datetime={entry.data.date.toISOString()}>{formatDateRu(entry.data.date)}</time><span>{entry.data.title}</span></a>)}</div><a href="/novosti/">Все новости</a></section>

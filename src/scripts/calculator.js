@@ -35,15 +35,20 @@ function event(action) {
   if (window.__analyticsEnabled && typeof window.ym === 'function') window.ym(95832375,'reachGoal',`calculator_${action}`,payload);
 }
 function changed() { event('start'); if (!activeError) event('result'); }
-function message(text) {
+function message(text = '') {
   const box = document.getElementById('costError');
-  const field = activeError && document.querySelector('#personalCosts [aria-invalid="true"]');
+  const field = activeError && editor.querySelector('[aria-invalid="true"]');
+  if (field) {
+    text = field.hasAttribute('data-money')
+      ? 'Проверь выделенное поле расходов.'
+      : 'Проверь число ночей, номеров или запас.';
+  }
   if (box) {
     box.hidden = !field;
-    document.querySelectorAll('#personalCosts [aria-errormessage]').forEach(input => input.removeAttribute('aria-errormessage'));
+    editor.querySelectorAll('[aria-errormessage]').forEach(input => input.removeAttribute('aria-errormessage'));
     if (field) {
       field.setAttribute('aria-errormessage', box.id);
-      const isExpense = field.validity?.customError;
+      const isExpense = field.hasAttribute('data-money');
       box.querySelector('.error-tag').textContent = isExpense ? '[ Проверьте сумму ]' : '[ Проверьте число ]';
       document.getElementById('costErrorHelp').textContent = isExpense ? field.validationMessage : text;
     }
@@ -536,7 +541,7 @@ async function copyText(text, success, action) {
   }
 }
 function refreshPersonalResult() {
-  if (activeError) return;
+  if (activeError) { message(); return; }
   const all = indices();
   resultEl.innerHTML = all.length > 1 ? renderTable(all) : renderSingle(all[0]);
   document.dispatchEvent(new CustomEvent('tt:affiliate-links-updated'));
@@ -554,7 +559,7 @@ editor?.addEventListener('input', e => {
     e.target.setAttribute('aria-invalid',String(invalid));
     activeError = Boolean(editor.querySelector('[aria-invalid="true"]'));
     event('start');
-    if (invalid) { message('Проверь число ночей, номеров или запас.'); return; }
+    if (invalid) { message(); return; }
     const draft = normalizeDraft(drafts[key(+calcSel.value)]);
     draft[e.target.dataset.draft] = Number(e.target.value);
     drafts[key(+calcSel.value)] = normalizeDraft(draft);
@@ -571,7 +576,7 @@ editor?.addEventListener('input', e => {
   document.getElementById(`error-${id}`).textContent = input.validationMessage;
   activeError = Boolean(editor.querySelector('[aria-invalid="true"]'));
   event('start');
-  if (invalid) { message('Проверь выделенное поле расходов.'); return; }
+  if (invalid) { message(); return; }
   const draft = normalizeDraft(drafts[key(+calcSel.value)]);
   draft.costs[id].amount = value;
   drafts[key(+calcSel.value)] = draft;

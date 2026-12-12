@@ -55,8 +55,15 @@ test('3. ни один раздел не потерялся из навигац�
   }
 });
 
-test('4. у каждого вложенного пункта есть пояснение', async ({ page }) => {
-  await page.goto('/');
+test('4. в дневнике только названия, на остальных страницах сохранены пояснения', async ({ page }) => {
+  for (const route of ['/', '/turkey/', '/seasons/', '/calculator/', '/blog/novyy-god-vietnam-2027/']) {
+    await page.goto(route);
+    await expect(page.locator('.sw-head .sub .s-d')).toHaveCount(0);
+    const names = await page.locator('.sw-head .sub a .s-n').allTextContents();
+    expect(names.length).toBeGreaterThan(0);
+    expect(names.every(name=>name.trim().length>0)).toBe(true);
+  }
+  await page.goto('/countries/');
   const без = await page.locator('.sw-head .sub a').evaluateAll((a) =>
     a.filter((e) => !(e.querySelector('.s-d')?.textContent || '').trim())
      .map((e) => e.textContent!.trim()));
@@ -421,7 +428,9 @@ test('22. цвет меню на главной согласован с прок
       await burger.click();
       await expect(head.locator('.grp summary').first()).toHaveCSS('color', 'rgb(21, 23, 26)');
       await head.locator('.grp summary').first().click();
-      await expect(head.locator('.grp[open] .s-d').first()).toHaveCSS('color', 'rgb(85, 91, 100)');
+      await expect(head.locator('.grp[open] .s-n').first()).toBeVisible();
+      await expect(head.locator('.grp[open] .s-n').first()).toHaveCSS('color', 'rgb(21, 23, 26)');
+      await expect(head.locator('.grp[open] .s-d')).toHaveCount(0);
       await page.keyboard.press('Escape');
       await expect(burger).toHaveAttribute('aria-expanded', 'false');
       await expect(head).toHaveCSS('background-color', 'rgb(244, 245, 247)');

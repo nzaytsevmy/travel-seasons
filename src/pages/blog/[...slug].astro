@@ -436,7 +436,7 @@ if (faqs.length >= 2) {
         <h2 class="post-next-title">{primaryDir ? `Спланировать поездку ${planVP}` : 'Куда дальше'}</h2>
         <ul class="post-next-grid">
           {nextLinks.map(({ href, title, note, tracked }) => (
-            <li><a href={href} data-prep-route={tracked ? 'blog_after_article' : undefined}><b>{title}</b><span>{note}</span></a></li>
+            <li><a href={href} data-prep-route={tracked ? 'blog_after_article' : undefined}><b>{title}</b>{!diary && <span>{note}</span>}</a></li>
           ))}
         </ul>
         {siblingPosts.length > 0 && (

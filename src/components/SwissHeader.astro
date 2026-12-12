@@ -1,4 +1,6 @@
 ---
+import { journalPage } from '../utils/journal.js';
+const journal = journalPage(Astro.url.pathname);
 interface Props { heroOverlay?: boolean }
 const { heroOverlay = false } = Astro.props;
 // Единый Swiss-хедер для всего сайта (брендбук). Самодостаточный: свои токены,
@@ -63,7 +65,7 @@ const activen = (п) => is(п.href) || (п.под || []).some(([h]) => is(h));
               <ul class="sub">
                 {п.под.map(([h, имя, что]) => (
                   <li><a href={h} class={is(h) ? 'on' : ''} aria-current={is(h) ? 'page' : undefined}>
-                    <span class="s-n">{имя}</span><span class="s-d">{что}</span>
+                    <span class="s-n">{имя}</span>{!journal && <span class="s-d">{что}</span>}
                   </a></li>
                 ))}
               </ul>

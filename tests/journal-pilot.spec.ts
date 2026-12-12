@@ -143,3 +143,112 @@ test('Дневник. Сумма бюджета и знак рубля набр�
     } finally { await session.detach(); }
   }
 });
+
+test('Дневник. Две ошибки в бюджете последовательно связаны со своими полями', async ({page}) => {
+  await page.goto('/calculator/');
+  const nights=page.locator('#personalNights');
+  const money=page.locator('#personalCosts [data-money]:enabled').first();
+  const box=page.locator('#costError');
+  await nights.fill('91');
+  await money.fill('-12');
+  await expect(nights).toHaveAttribute('aria-errormessage','costError');
+  await expect(box).toContainText('Проверьте число');
+  await expect(box).toContainText('ночей');
+  await nights.fill('7');
+  await expect(nights).not.toHaveAttribute('aria-errormessage','costError');
+  await expect(money).toHaveAttribute('aria-errormessage','costError');
+  await expect(box).toContainText('Проверьте сумму');
+  await expect(box).toContainText('положительную сумму');
+  await money.fill('123');
+  await expect(box).toBeHidden();
+  await expect(page.locator('#personalCosts [aria-errormessage]')).toHaveCount(0);
+});
+
+test('Дневник. Описания фотографий и короткие ссылки без пояснений', async ({page}) => {
+  await page.goto('/');
+  const photos=page.locator('.journal-post .post-photo img');
+  await expect(photos).toHaveCount(8);
+  const repeated=await photos.evaluateAll(imgs=>imgs.filter(img=>{
+    const alt=img.getAttribute('alt')?.trim();
+    return !alt||alt.replace(/\s+/g,' ')===img.closest('article')?.querySelector('h3')?.textContent?.trim().replace(/\s+/g,' ');
+  }).length);
+  expect(repeated).toBe(0);
+  await expect(page.locator('.sw-head .s-d, .mood-card p')).toHaveCount(0);
+  await page.goto('/blog/novyy-god-vietnam-2027/');
+  await expect(page.locator('.post-next-grid a > span')).toHaveCount(0);
+  await expect(page.locator('.post-next-grid a b').first()).toBeVisible();
+});
+
+test('Дневник. Указатели и ответ о календаре в JSON-LD совпадают с текстом страницы', async ({page}) => {
+  await page.goto('/seasons/');
+  const result=await page.evaluate(()=>{
+    const nodes=[...document.querySelectorAll('script[type="application/ld+json"]')].flatMap(tag=>{
+      const data=JSON.parse(tag.textContent||'{}');
+      return data['@graph']||[data];
+    });
+    const selectors=nodes.flatMap(node=>node.speakable?.cssSelector||[]);
+    const help=nodes.flatMap(node=>node.mainEntity||[]).find(q=>q.name==='Как пользоваться таблицей сезонов?');
+    const normalize=(text:string)=>text.replace(/[\u00a0\u202f\s]+/gu,' ').trim();
+    return {selectors,valid:selectors.every(s=>document.querySelector(s)),help:normalize(help?.acceptedAnswer.text||''),text:normalize(document.querySelector('.season-key')?.textContent||'')};
+  });
+  expect(result.selectors).toContain('.season-key');
+  expect(result.valid).toBe(true);
+  expect(result.help).toBe(result.text);
+});
+
+test('Дневник. Смена страны в панели сезонов обновляет маршрут и атрибуцию клика', async ({page}) => {
+  await page.route('https://*.tpk.mx/**',r=>r.abort());
+  await page.goto('/seasons/');
+  const btn=page.locator('#panelAviasales');
+  const ids=new Set();
+  for(const [slug,month] of [['turkey',5],['thailand',1]] as const) {
+    const cell=page.locator('td.cell[data-slug="'+slug+'"][data-month="'+month+'"]').first();
+    const code=await cell.getAttribute('data-iata');
+    expect(code).toMatch(/^[A-Z]{3}$/);
+    await cell.focus();
+    await page.keyboard.press('Enter');
+    await expect(btn).toBeVisible();
+    const event=await btn.evaluate((el:HTMLAnchorElement)=>{
+      let click:Record<string,string>|undefined;
+      const record=(e:Event)=>{click=(e as CustomEvent).detail};
+      document.addEventListener('tt:affiliate-click',record);
+      el.addEventListener('click',e=>e.preventDefault(),{once:true});
+      el.click();
+      document.removeEventListener('tt:affiliate-click',record);
+      return {href:el.href,click};
+    });
+    const url=new URL(event.href);
+    expect(url.searchParams.get('u')).toBe('https://www.aviasales.ru/search/MOW15'+String(month+1).padStart(2,'0')+code+'1');
+    expect(url.searchParams.get('erid')).toBeTruthy();
+    expect(event.click?.contract).toBe('revenue_v2');
+    expect(event.click?.destination).toBe(slug);
+    expect(event.click?.cta_id).toBeTruthy();
+    expect(event.click?.click_id).toMatch(/^c[a-f0-9]{20}$/);
+    expect(url.searchParams.get('sub_id')).toContain(event.click?.click_id);
+    ids.add(event.click?.click_id);
+    await page.keyboard.press('Escape');
+  }
+  expect(ids.size).toBe(2);
+});
+
+test('Дневник. Цена в панели появляется только при наличии оценки', async ({page}) => {
+  await page.goto('/seasons/');
+  const cell=page.locator('td.cell[data-slug="turkey"]').first();
+  const cta=page.locator('#panelAviasales');
+  // Меняем только данные в изолированном тесте. Срок свежести проверяется на сборке.
+  for(const sample of ['', '12500', '']) {
+    await cell.evaluate((td,value)=>{td.dataset.price=value},sample);
+    await cell.focus(); await page.keyboard.press('Enter');
+    await expect(cta).toBeVisible();
+    if(sample) {
+      await expect(page.locator('#panelPrice')).toBeVisible();
+      await expect(cta).toContainText('12 500');
+      await expect(cta).toHaveClass(/panel-cta-primary/);
+    } else {
+      await expect(page.locator('#panelPrice')).toBeHidden();
+      await expect(cta).not.toContainText('₽');
+      await expect(cta).not.toHaveClass(/panel-cta-primary/);
+    }
+    await page.keyboard.press('Escape');
+  }
+});

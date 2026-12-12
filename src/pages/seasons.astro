@@ -85,6 +85,8 @@ if (destinationRows.some(r => !(r.meta.slug || seasonEntitySlugs[r.region]))) {
   throw new Error('Season destination needs a stable entity slug');
 }
 
+const seasonHelp = 'Выбери месяц, чтобы выделить его в календаре. В ячейках отмечены пик сезона, хорошие, приемлемые и плохие условия, а также закрытые направления. Нажми на ячейку, чтобы узнать о погоде и событиях.';
+const hasPrices = destinationRows.some(row => Object.values(row.prices).some(value => Number(value) > 0));
 // JSON-LD: WebPage + ItemList + все TouristDestination + FAQPage + Breadcrumbs
 const ldJson = {
   "@context": "https://schema.org",
@@ -94,13 +96,13 @@ const ldJson = {
       "@id": "https://traveltribe.ru/seasons/#webpage",
       "url": "https://traveltribe.ru/seasons/",
       "name": `Сезоны для путешествий ${brandYear} — куда и когда из России | TravelTribe`,
-      "description": "Интерактивная таблица: 70+ направлений мира, лучшее время для поездки, виза, бюджет и реальные цены билетов из Москвы. Для путешественников из России.",
+      "description": "Интерактивная таблица: 70+ направлений мира, лучшее время для поездки, виза и бюджет поездки из Москвы. Для путешественников из России.",
       "inLanguage": "ru-RU",
       "isPartOf": { "@id": "https://traveltribe.ru/#website" },
       "mainEntity": { "@id": "https://traveltribe.ru/seasons/#destinations" },
       "speakable": {
         "@type": "SpeakableSpecification",
-        "cssSelector": ["h1", ".seasons-tldr"]
+        "cssSelector": ["h1", ".season-key"]
       }
     },
     {
@@ -147,7 +149,7 @@ const ldJson = {
           "name": "Как пользоваться таблицей сезонов?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Каждая ячейка — оценка месяца для конкретного региона: пик (зелёный), хорошо (синий), нормально (жёлтый), плохо (красный), закрыто (пунктир). Кликните на ячейку — откроется панель с описанием погоды, событиями, личными пометками и ценой билета. Используйте поиск и фильтр по месяцу, чтобы быстро найти направление."
+            "text": seasonHelp
           }
         }
       ]
@@ -164,10 +166,10 @@ const ldJson = {
 ---
 <Layout
   title={`Сезоны для путешествий ${brandYear} — куда и когда из России`}
-  description="Таблица сезонности: 70+ направлений — когда лететь, виза, бюджет и реальные цены билетов из Москвы по месяцам. Кликни месяц для погоды и деталей."
+  description="Сравни сезоны для поездки по 70+ направлениям. Погода и события по месяцам, условия въезда и бюджет с перелётом из Москвы."
   canonical="https://traveltribe.ru/seasons/"
-  ogTitle="Сезоны для путешествий из России — 70+ направлений и цены"
-  ogDescription="Таблица сезонности: где сейчас комфортно, когда лететь дёшево, какие события в каком месяце. Реальные цены Aviasales."
+  ogTitle="Сезоны для путешествий из России — 70+ направлений по месяцам"
+  ogDescription="Погода, события и условия въезда. Выбери месяц и сравни направления в календаре."
   ldJson={ldJson}
   noTransitions
 >
@@ -175,13 +177,13 @@ const ldJson = {
   <main id="main">
   <header class="season-opening">
     <div><h1>Сезоны для <em>путешествий</em></h1>
-    <p class="subtitle">{destinationRows.length} {NOUN.direction(destinationRows.length)} · виза, бюджет и цены билетов</p>
+    <p class="subtitle">{destinationRows.length} {NOUN.direction(destinationRows.length)} · виза и бюджет</p>
     <p class="seasons-byline">
       <a href="/about/" class="byline-author">Никита Зайцев</a> ·
       <a href="https://t.me/traveltriberu" target="_blank" rel="noopener">@traveltriberu</a>
     </p>
     </div>
-    <p class="season-key">Выбери месяц, чтобы выделить его в календаре. Нажми на ячейку, чтобы узнать погоду, события и стоимость перелёта.</p>
+    <p class="season-key">{seasonHelp}</p>
   </header>
 
   <div class="controls">
@@ -296,11 +298,11 @@ const ldJson = {
   </div>
 
   <p class="climate-disclaimer">
-    Классические сезоны дождей и муссонов <strong>сдвинулись на 2–3 недели</strong> относительно «учебников» 2010-х. Цены — самые дешёвые билеты в одну сторону из Москвы.
+    Классические сезоны дождей и муссонов <strong>сдвинулись на 2–3 недели</strong> относительно «учебников» 2010-х. {hasPrices && 'Показаны самые дешёвые билеты в одну сторону из Москвы.'}
   </p>
 
   <footer class="table-footer">
-    <p>Цены указаны в тысячах рублей за перелёт из Москвы в одну сторону. Бюджет на неделю с перелётом, проживанием и питанием — до 1 500 $ ($), 1 500–3 000 $ ($$), свыше 3 000 $ ($$$).</p>
+    <p>{hasPrices && 'Цены указаны в тысячах рублей за перелёт из Москвы в одну сторону. '}Бюджет на неделю с перелётом, проживанием и питанием — до 1 500 $ ($), 1 500–3 000 $ ($$), свыше 3 000 $ ($$$).</p>
     <p>Условия въезда указаны для граждан России. eVisa оформляется онлайн.</p>
   </footer>
 
@@ -576,8 +578,12 @@ function openPanel(cell) {
 
   // Aviasales
   const avBtn = document.getElementById('panelAviasales');
-  if (iata) {
-    const yr = monthIdx >= new Date().getMonth() ? new Date().getFullYear() : new Date().getFullYear() + 1;
+  // Элемент один, маршрут меняется. Трекер должен взять новый базовый URL до клика.
+  delete avBtn.dataset.ctaPrepared;
+  delete avBtn.dataset.attributionHref;
+  delete avBtn.dataset.impressionWatched;
+  avBtn.dataset.destination = slug || '';
+  if (/^[A-Z]{3}$/.test(iata)) {
     const mm = String(monthIdx + 1).padStart(2, '0');
     avBtn.href = atob('aHR0cHM6Ly9hdmlhc2FsZXMudHBrLm14L0pDU1BsQzE3P2VyaWQ9MlZ0enF4a240TEYmc3ViX2lkPXNlYXNvbnNfcGFuZWwmdT0=') + encodeURIComponent(`https://www.aviasales.ru/search/MOW15${mm}${iata}1`);
     // Анкор с выгодой и цифрой вместо бренда: цена уже посчитана выше для
@@ -587,9 +593,14 @@ function openPanel(cell) {
     avBtn.textContent = price
       ? `Найти билет от ${parseInt(price, 10).toLocaleString('ru-RU')}\u00A0₽`
       : 'Найти билет на эти даты';
+    avBtn.dataset.ctaId = 'seasons_panel';
+    avBtn.dataset.placement = 'seasons_panel';
     avBtn.removeAttribute('hidden');
+    document.dispatchEvent(new CustomEvent('tt:affiliate-links-updated'));
   } else {
     avBtn.setAttribute('hidden', '');
+    avBtn.setAttribute('href', '#');
+    delete avBtn.dataset.ctaId;
   }
 
   // Ссылка вглубь сайта — хаб страны (визы, сезоны, бюджет, гайды). Есть у всех 70.

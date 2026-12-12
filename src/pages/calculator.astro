@@ -22,6 +22,9 @@ import calculatorSource from '../scripts/calculator.js?raw';
 const rates = await getBudgetRates();
 const calculatorModified = calculatorLastModified(DATA_UPDATED, rates.date, calculatorSourceDate());
 const examples = buildCalculatorExamples({ prices: PRICES, directions: DIRECTIONS, visas: VISA_DETAILS, rates });
+// Для всех стран общий порядок расходов. Пропущенная оценка не означает нулевую цену.
+const exampleCosts = [...new Map(examples.flatMap(example => example.rows)
+  .filter(row => row.known || row.minor > 0).map(row => [row.id, row.label] as const))];
 const commonUnknown = examples[0].unknown.filter((cost: string) => examples.every(example => example.unknown.includes(cost)));
 const undocumentedExamples = examples.filter(example => example.recordedAt === '2026-04-30').map(example => example.name);
 const dateRu = (value: string) => new Intl.DateTimeFormat('ru-RU', {
@@ -282,21 +285,37 @@ const ldJson = {
       <div class="tc-container">
         <h2 class="tc-section-title" id="examples-title">Сколько стоит поездка: примеры расходов</h2>
         <p class="tc-examples-intro">Поездка из Москвы на 7 дней: один путешественник с паспортом РФ, 7 ночей, один номер, уровень «Эконом», месяц не выбран. Это известная часть бюджета без запаса.</p>
-        <div class="tc-example-grid">
-          {examples.map(example => (
-            <section class="tc-example" data-example={example.slug} data-price-index={example.index} aria-labelledby={`example-${example.slug}`}>
-              <h3 id={`example-${example.slug}`}><a href={`/${example.slug}/`}>{example.name}</a></h3>
-              <dl>
-                {example.rows.filter(row => row.known || row.minor > 0).map(row => (
-                  <div><dt>{row.label}{!row.known && ' — известная часть'}</dt><dd data-cost={row.id}>{rub(row.minor)}</dd></div>
-                ))}
-              </dl>
-              <p class="tc-example-total">Учтённые расходы <strong data-example-total>{rub(example.totalMinor)}</strong></p>
-              {example.unknown.some(cost => !commonUnknown.includes(cost)) && <p class="tc-example-date">Дополнительно нужно уточнить: {example.unknown.filter(cost => !commonUnknown.includes(cost)).map(cost => cost.toLocaleLowerCase('ru')).join(', ')}.</p>}
-              <p class="tc-example-date">{example.recordedAt ? <>Запись оценок перелёта, жилья и питания изменялась <time datetime={example.recordedAt}>{dateRu(example.recordedAt)}</time>.</> : 'Дата записи оценок перелёта, жилья и питания не указана.'}</p>
-            </section>
-          ))}
-        </div>
+        <table class="tc-example-table" aria-labelledby="examples-title">
+          <thead><tr>
+            <th scope="col">Страна</th>
+            {exampleCosts.map(([,label]) => <th scope="col">{label}</th>)}
+            <th scope="col">Учтённые расходы</th>
+            <th scope="col">Дата записи оценок</th>
+          </tr></thead>
+          <tbody>{examples.map(example => (
+            <tr class="tc-example" data-example={example.slug} data-price-index={example.index}>
+              <th scope="row"><a href={`/${example.slug}/`}>{example.name}</a></th>
+              {exampleCosts.map(([id,label]) => {
+                const row = example.rows.find(item => item.id === id);
+                const present = row && (row.known || row.minor > 0);
+                return <td>
+                  <span class="tc-example-label" aria-hidden="true">{label}</span>
+                  {present ? <span><span data-cost={id}>{rub(row.minor)}</span>{!row.known && ' — известная часть'}</span> : 'Нет оценки'}
+                </td>;
+              })}
+              <td class="tc-example-total">
+                <span class="tc-example-label" aria-hidden="true">Учтённые расходы</span>
+                <strong data-example-total>{rub(example.totalMinor)}</strong>
+              </td>
+              <td class="tc-example-date">
+                <span class="tc-example-label" aria-hidden="true">Дата записи оценок</span>
+                {example.recordedAt ? <time datetime={example.recordedAt}>{dateRu(example.recordedAt)}</time> : 'Дата не указана'}
+              </td>
+            </tr>
+          ))}</tbody>
+        </table>
+        {examples.map(example => example.unknown.some(cost => !commonUnknown.includes(cost)) &&
+          <p class="tc-example-date">{example.name}. Дополнительно нужно уточнить {example.unknown.filter(cost => !commonUnknown.includes(cost)).map(cost => cost.toLocaleLowerCase('ru')).join(', ')}.</p>)}
         <p class="tc-examples-note">{commonUnknown.length > 0 && <>Не учтены {commonUnknown.map((cost: string) => cost.toLocaleLowerCase('ru')).join(', ')}. </>}Запас по умолчанию добавляется отдельно к оставшейся сумме; стоимость зависит от дат, места и ваших условий.</p>
       </div>
     </section>
@@ -449,17 +468,7 @@ const ldJson = {
 .tc .tc-sources p { margin:0 0 14px; }
 .tc .tc-sources h3 { font-family:var(--ff-display); font-size:22px; margin:24px 0 10px; }
 .tc #sources-title { scroll-margin-top:120px; }
-.tc .tc-example-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px; margin:24px 0; }
-.tc .tc-example { min-width:0; border-top:2px solid var(--text); padding-top:16px; }
-.tc .tc-example h3 { font-family:var(--ff-display); font-size:24px; margin:0 0 12px; }
-.tc .tc-example h3 a,.tc .tc-sources a { color:var(--gold); text-underline-offset:3px; }
-.tc .tc-example h3 a { display:inline-flex; align-items:center; min-height:44px; }
-.tc .tc-example dl { margin:0; }
-.tc .tc-example dl > div { display:flex; justify-content:space-between; gap:12px; border-bottom:1px solid var(--line); padding:9px 0; }
-.tc .tc-example dt { min-width:0; }
-.tc .tc-example dd { margin:0; text-align:right; white-space:nowrap; font-family:var(--ff-mono); }
-.tc .tc-example-total { display:flex; justify-content:space-between; gap:12px; margin:12px 0 4px; font-size:15px; }
-.tc .tc-example-total strong { text-align:right; font-family:var(--ff-mono); white-space:nowrap; }
+.tc .tc-sources a { color:var(--gold); text-underline-offset:3px; }
 .tc .tc-example-date,.tc .tc-examples-note { color:var(--text-faint); font-size:14px; line-height:1.5; }
 .tc .tc-example-date { margin:4px 0 0; }
 .tc .tc-faq-item { border-top:1px solid var(--line); }
@@ -467,7 +476,6 @@ const ldJson = {
 .tc .tc-faq-item p,.tc .tc-tourcta { font-size:16px; line-height:1.6; max-width:780px; }
 .tc :focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
 @media(max-width:900px) {
-  .tc .tc-example-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .tc .tc-workbench { display:flex; flex-direction:column; gap:24px; }
   .tc .tc-work { display:contents; }
   .tc .tc-form-section { order:0; width:100%; }
@@ -486,7 +494,6 @@ const ldJson = {
   .tc .tc-hero-amount { font-size:32px; }
 }
 @media(max-width:520px) {
-  .tc .tc-example-grid { grid-template-columns:1fr; gap:20px; }
   .tc .tc-hero { padding:20px 0 12px; }
   .tc .tc-h1 { margin-bottom:8px; }
   .tc .tc-form-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
