@@ -252,3 +252,30 @@ test('Дневник. Цена в панели появляется только
     await page.keyboard.press('Escape');
   }
 });
+
+test('Дневник. Колонки расчёта выровнены влево, в узкой вёрстке есть подписи полей', async ({page}) => {
+  await page.goto('/calculator/');
+  const table = page.locator('.tc-example-table');
+  await expect(table).toBeVisible();
+  for (const width of [402, 1023, 1024, 1280]) {
+    await page.setViewportSize({width, height: 840});
+    const {rows, labels, align, indent, overflow} = await table.evaluate(t => {
+      const norm = (cell: Element) => (cell.textContent || '').replace(/\s+/g,' ').trim();
+      const names = Array.from(t.querySelectorAll('thead th'), norm).slice(1);
+      const rows = [...t.querySelectorAll('tbody tr')];
+      const labels = rows.every(r => {
+        const shown = [...r.querySelectorAll<HTMLElement>('.tc-example-label')].filter(e => e.offsetWidth);
+        return shown.length === names.length && shown.every((e, i) => norm(e) === names[i] && e.scrollWidth <= e.clientWidth + 1);
+      });
+      return { rows: rows.length, labels,
+        align: [...new Set([...t.querySelectorAll('th,td')].map(e => getComputedStyle(e).textAlign))],
+        indent: getComputedStyle(t.querySelector('tbody th')!).paddingLeft,
+        overflow: document.documentElement.scrollWidth - innerWidth };
+    });
+    expect(rows).toBeGreaterThan(0);
+    expect(labels).toBe(width < 1024);
+    expect(overflow).toBe(0);
+    expect(indent).toBe('0px');
+    if (width >= 1024) expect(align).toEqual(['left']);
+  }
+});
