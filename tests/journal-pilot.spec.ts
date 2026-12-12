@@ -597,3 +597,37 @@ for (const path of ['/maps/diani-kenya/', '/turkey/']) {
     }
   });
 }
+
+test('Главная. При раздельной загрузке прямого и курсивного начертания заголовок остаётся на месте', async ({page}) => {
+  await page.setViewportSize({width:1280, height:900});
+  let release!: () => void;
+  const wait = new Promise<void>(resolve => { release = resolve; });
+  let delayed = 0;
+  await page.route(/\.woff2(\?|$)/i, async route => {
+    if (/italic|golos[^/]*latin/i.test(route.request().url())) {
+      delayed++;
+      await wait;
+    }
+    await route.continue();
+  });
+  const title = page.locator('#homeTitle');
+  const bounds = () => title.evaluate(el => {
+    const {y, height} = el.getBoundingClientRect();
+    return {y, height};
+  });
+  let before;
+  try {
+    await page.goto('/', {waitUntil:'domcontentloaded'});
+    await page.evaluate(async () => {
+      await document.fonts.load('700 88px "Old Standard TT"','Куда');
+      await document.fonts.load('400 16px "Golos Text Variable"','Никита');
+      await new Promise(requestAnimationFrame);
+    });
+    await expect.poll(() => delayed).toBeGreaterThan(0);
+    before = await bounds();
+  } finally { release(); }
+  await page.evaluate(() => document.fonts.ready);
+  const after = await bounds();
+  expect(Math.abs(after.y-before.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(after.height-before.height)).toBeLessThanOrEqual(1);
+});

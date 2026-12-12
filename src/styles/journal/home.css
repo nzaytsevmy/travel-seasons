@@ -5,7 +5,12 @@ html[data-journal] .journal .veil {
   background:linear-gradient(to bottom,rgba(8,12,16,.63) 0%,rgba(8,12,16,.57) 11%,rgba(8,12,16,.12) 34%,rgba(8,12,16,.52) 54%,rgba(8,12,16,.72) 93%);
 }
 html[data-journal] #main .manifest .h1 {color:white;font-size:clamp(3.1rem,7.1vw,5.6rem);padding-bottom:0}
-html[data-journal] #main .manifest .rd {font-weight:400;font-style:italic;text-decoration:none;padding-right:.04em}
+/* Курсив может прийти позже основного начертания. Отдельная строка
+   сохраняет высоту заголовка при замене системного шрифта. */
+html[data-journal] #main .manifest .rd {
+  display:inline-block;vertical-align:top;
+  font-weight:400;font-style:italic;text-decoration:none;padding-right:.04em
+}
 html[data-journal] .journal .manifest .sub {color:#fff;font-size:1rem}
 html[data-journal] .journal .manifest .vi-l {font-weight:500;line-height:1.28}
 html[data-journal] .journal .manifest .vi:first-child a {padding-left:0}
