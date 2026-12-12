@@ -392,6 +392,8 @@ test('Aviasales отличает страницу конкретного мар�
   assert.equal(generic('https://www.aviasales.ru/search/MOW1509TYO1'), false);
   for (const target of ['https://www.aviasales.ru/', 'https://www.aviasales.ru/routes/mow',
     'https://www.aviasales.ru/routes/mow/tyo/other', 'https://www.aviasales.ru.example.org/routes/mow/tyo',
+    'https://www.aviasales.ru.example.org/search/MOW1509TYO1', 'https://other.example/search/MOW1509TYO1',
+    'https://www.aviasales.ru/search/', 'https://www.aviasales.ru/other/search/MOW1509TYO1',
     'https://www.aviasales.ru@other.example/routes/mow/tyo', 'http://www.aviasales.ru/routes/mow/tyo']) {
     assert.equal(generic(target), true, target);
   }

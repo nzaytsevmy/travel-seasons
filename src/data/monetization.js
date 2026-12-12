@@ -246,8 +246,8 @@ export function isGenericAffiliateUrl(href, partnerName) {
   const path = targetUrl?.pathname.replace(/\/+$/, '') ?? '';
   if (partnerName === 'aviasales') {
     // Страница маршрута сохраняет пару городов и позволяет выбрать свои даты.
-    const route = targetUrl?.origin === 'https://www.aviasales.ru' && /^\/routes\/[a-z]{3}\/[a-z]{3}$/.test(path);
-    return !route && (!targetUrl || !targetUrl.pathname.includes('/search/'));
+    if (!targetUrl || !['https://www.aviasales.ru', 'https://aviasales.ru'].includes(targetUrl.origin)) return true;
+    return !/^\/routes\/[a-z]{3}\/[a-z]{3}$/.test(path) && !/^\/search\/[^/]+$/.test(path);
   }
   if (partnerName === 'cherehapa') return !targetUrl || !(targetUrl.searchParams.get('countries[0]') || targetUrl.searchParams.get('countryGroups[0]'));
   if (partnerName === 'ostrovok') return !targetUrl || path === '' || path === '/hotel';
