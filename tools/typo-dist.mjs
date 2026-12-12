@@ -13,7 +13,9 @@ import { fileURLToPath } from 'node:url';
 import { labelTable } from './journal-tables.mjs';
 import { typo, journalTypography } from '../src/utils/typo.js';
 
-const TOKEN = /<!--[\s\S]*?-->|<(script|style|pre|code|textarea|svg|title|noscript|math|kbd|samp)\b[^>]*>[\s\S]*?<\/\1\s*>|<[^>]+>/gi;
+// A quoted media query, alt or title can contain a literal >. Consume
+// the whole quoted value before treating the next > as the end of a tag.
+const TOKEN = /<!--[\s\S]*?-->|<(script|style|pre|code|textarea|svg|title|noscript|math|kbd|samp)\b[^>]*>[\s\S]*?<\/\1\s*>|<(?:[^<>"']|"[^"]*"|'[^']*')+>/gi;
 // «в <a>Турцию</a>»: предлог в конце куска текста перед ссылкой или выделением —
 // внутри одного куска типограф его не видит, потому что следующее слово уже в теге.
 const SHORT_TAIL = /(^|[\s(«„])(в|во|с|со|к|ко|у|о|об|от|до|за|на|по|из|при|и|а|но|не|ни|же|ли|бы|для|над|под|без|про|или|что|как) $/i;

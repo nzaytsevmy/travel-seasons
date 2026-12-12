@@ -18,7 +18,7 @@ import { feedEntries, formatDateRu, newsUrl } from '../data/news.js';
 import authorPhoto from '../assets/author/nikita.webp';
 import heroCover from '../assets/destinations/georgia.jpg';
 import heroMobileCover from '../assets/destinations/georgia-mobile.png';
-const heroMobile = await getImage({ src: heroMobileCover, widths: [480, 800, 1200], format: 'webp', quality: 64 });
+const heroMobile = await getImage({ src: heroMobileCover, widths: [480, 800, 960, 1088, 1200], format: 'webp', quality: 64 });
 const photoFiles = import.meta.glob('../content/blog/_images/**/*.{jpg,jpeg,webp}', { import: 'default' });
 const rates = await getBudgetRates();
 const rows = withHomeSeasonCaptions(createDestinationRows(DIRECTIONS, PRICES, VISA_DETAILS, rates, ACTIVITY_TAGS));

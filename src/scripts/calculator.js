@@ -403,6 +403,7 @@ function renderCalc() {
 
   // Add country select state
   if (compareList.length < 2 && all.length < 3) {
+    addSelect.disabled = false;
     addSelect.hidden = false;
     addSelect.value = '';
     Array.from(addSelect.options).forEach(opt => {

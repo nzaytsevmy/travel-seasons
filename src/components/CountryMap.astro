@@ -1,6 +1,4 @@
 ---
-import { journalPage } from '../utils/journal.js';
-const journal = journalPage(Astro.url.pathname);
 // CountryMap — карта с номерами точек и список мест под ней.
 // ⛔ Список, а не таблица: на телефоне таблица становилась карточками с подписью у каждого
 //    поля («Тип», «Координаты», «Карты») и чертой под каждой строкой — пометка Никиты
@@ -56,8 +54,8 @@ const TYPE_LABEL: Record<string, string> = {
   </header>
 
   <div class="cm-frame">
-    <div id={mapId} class="cm-map" data-local-map={journal ? '1' : undefined} aria-label={journal ? 'Карта. ' + (countryNom || slug) : undefined} role="application" aria-roledescription={`Интерактивная карта: ${data.pois.length} ${NOUN.point(data.pois.length)}, ${countryNom || slug}`}></div>
-    {journal && <p class="cm-tile-status" role="status" hidden>Карта недоступна. Ссылки на места есть в списке ниже.</p>}
+    <div id={mapId} class="cm-map" data-local-map="1" aria-label={'Карта. ' + (countryNom || slug)} role="application" aria-roledescription={`Интерактивная карта: ${data.pois.length} ${NOUN.point(data.pois.length)}, ${countryNom || slug}`}></div>
+    <p class="cm-tile-status" role="status" hidden>Карта недоступна. Ссылки на места есть в списке ниже.</p>
     <noscript>
       <p class="cm-noscript">Карта требует JavaScript; места перечислены ниже.</p>
     </noscript>

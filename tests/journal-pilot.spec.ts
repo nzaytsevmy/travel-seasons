@@ -74,6 +74,7 @@ test('Дневник. Сезоны — поиск, выбор, открытие 
 
 test('Дневник. Изменение бюджета, ошибка суммы и исправление', async ({page}) => {
   await page.goto('/calculator/');
+  await expect(page.locator('#addCountrySelect')).toBeEnabled();
   await page.locator('#daysUp').click();
   await expect(page.locator('#calcDaysDisplay')).toHaveText('8');
   const field = page.locator('#personalCosts [data-money]:enabled').first();
@@ -352,6 +353,8 @@ test('Каталог. Снимки соответствуют ширине, по
   await expect(page.locator('#cgrid .cd[hidden]').first()).toBeAttached();
   const grid = page.locator('#cgrid');
   const cover = grid.locator('.cd:not([hidden]) img').first();
+  await cover.scrollIntoViewIfNeeded();
+  await expect.poll(() => cover.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
   const check = await cover.evaluate(async (img: HTMLImageElement) => {
     await img.decode();
     const src = img.srcset.split(',').map(s => s.trim().split(/\s+/))
@@ -373,4 +376,18 @@ test('Каталог. Снимки соответствуют ширине, по
     return missing;
   });
   expect(gaps).toEqual([]);
+});
+
+test.describe('Калькулятор до первой отрисовки расчёта', () => {
+  test.use({javaScriptEnabled:false, viewport:{width:412, height:915}});
+  test('Поле сравнения уже занимает своё место над итогом', async ({page}) => {
+    await page.goto('/calculator/');
+    const field = page.locator('#addCountrySelect');
+    await expect(field).toBeVisible();
+    await expect(field).toBeDisabled();
+    const box = await field.boundingBox();
+    const total = await page.locator('.tc-result-section').boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(48);
+    expect(total!.y).toBeGreaterThan(box!.y + box!.height);
+  });
 });

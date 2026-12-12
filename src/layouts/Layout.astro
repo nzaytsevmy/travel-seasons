@@ -250,7 +250,7 @@ const finalLd = {
     })();
   </script>}
 
-  <!-- Тёмная тема убрана 2026-05-23 — сайт только светлый (брендбук Swiss). -->
+  <!-- Тёмная тема убрана 2026-05-23 — сайт только светлый («Дорожный дневник»). -->
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <!-- Подтверждение площадки для партнёрской сети (takprodam), 07.09.2026. Не снимать: сети перепроверяют владение. -->
@@ -302,12 +302,9 @@ const finalLd = {
   <link rel="dns-prefetch" href="https://mc.yandex.ru" />
   <link rel="dns-prefetch" href="https://analytics.ahrefs.com" />
 
-  {destinationFontProfile && [homeOst, destinationFontProfile === 'year' ? destinationYear : destinationItalic, destinationRuble].map(href =>
-    <link rel="preload" as="font" type="font/woff2" href={href} crossorigin="anonymous" />)}
-
-  <!-- У дневника swap и локальные кириллические и латинские подмножества. -->
+  <!-- Сначала кириллица и основной кадр. Остальные подмножества
+       браузер подбирает по символам, которые есть на странице. -->
   <link rel="preload" as="font" type="font/woff2" href={golosCyr} crossorigin="anonymous" />
-  <link rel="preload" as="font" type="font/woff2" href={useJournalFonts ? (destinationFontProfile ? destinationLatin : homeGolosLat) : golosLat} crossorigin="anonymous" />
   {deferHomePhotos && <script is:inline>
     (() => {
       const root = document.documentElement;
@@ -335,8 +332,7 @@ const finalLd = {
       fallbackTimer = setTimeout(reveal, 2000); // Restore photos even if an unrelated resource stalls.
     })();
   </script>}
-  {/* Discover the three combined journal fonts before the first layout. */}
-  {useJournalFonts && (destinationFontProfile === 'year' ? [] : destinationFontProfile ? [homeOstB, homeMono] : [homeOstB, homeOst, homeMono]).map(href =>
+  {useJournalFonts && (destinationFontProfile === 'year' ? [homeOst] : [homeOstB, homeMono]).map(href =>
     <link rel="preload" as="font" type="font/woff2" href={href} crossorigin="anonymous" fetchpriority={deprioritizeSecondaryFonts ? 'low' : undefined} />)}
   <style set:html={golosFontFace + journalFontFace + homeFontFace + monoRubleFace + rubleFace + destinationFontFace}></style>
 

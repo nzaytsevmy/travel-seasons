@@ -1,4 +1,4 @@
-const candidates = [400, 600, 720, 860, 1280, 1600, 1920];
+const candidates = [400, 600, 672, 720, 860, 1280, 1600, 1920];
 
 // Never manufacture pixels beyond the source; retain its original size as a cap.
 export function featuredImageWidths(image) {

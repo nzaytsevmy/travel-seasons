@@ -21,7 +21,7 @@ test('a narrower image keeps the mobile box width', () => {
 });
 
 test('candidate widths never upscale the original and include its full resolution', () => {
-  assert.deepEqual(featuredImageWidths({ width: 1000 }), [400, 600, 720, 860, 1000]);
+  assert.deepEqual(featuredImageWidths({ width: 1000 }), [400, 600, 672, 720, 860, 1000]);
   assert.deepEqual(featuredImageWidths({ width: 300 }), [300]);
   assert.equal(featuredImageWidths({ width: 1920 }).at(-1), 1920);
   assert.equal(featuredImageWidths({ width: 2400 }).at(-1), 2400);

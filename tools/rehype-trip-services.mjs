@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-import { journalPage } from '../src/utils/journal.js';
 import { tripServices } from '../src/data/trip-services.js';
 import { classifyPartner } from '../src/data/monetization.js';
 
@@ -83,7 +82,6 @@ export default function rehypeTripServices(options={}) {
     const path=String(file.history?.[0] || file.path || '');
     if(!/src\/content\/blog\//.test(path)) return;
     const slug=path.split('/').pop().replace(/\.mdx?$/,'');
-    const journal = journalPage('/blog/' + slug + '/');
     const rule=articles[slug];
     if(!rule) throw new Error(`Missing trip-service coverage: ${slug}`);
     const children=tree.children || [];
@@ -101,7 +99,6 @@ export default function rehypeTripServices(options={}) {
         element('a',{href:item.href,rel:['sponsored','noopener'],target:'_blank',className:['aff-cta'],
           'data-cta-id':item.ctaId,'data-placement':item.placement,'data-destination':item.destination,
           ...(item.generic ? {'data-generic-fallback':'1'} : {})},[value(item.label)]),
-        ...(journal ? [] : [value(`. ${item.note}`)]),
       ]));
       insertions.push({at:end,node:element('aside',{className:['trip-context'],'aria-label':'Для этой поездки','data-trip-context':section.heading},paragraphs)});
     }

@@ -14,8 +14,9 @@ const rest = allPosts.slice(1);
 const cover = featured?.data.coverImage;
 const coverWidths = featuredImageWidths(cover);
 const coverSizes = featuredImageSizes(cover);
+const featuredQuality = 63;
 const topPhoto = cover && typeof cover !== 'string'
-  ? await getImage({src:cover,widths:coverWidths,format:'webp',quality:68}) : null;
+  ? await getImage({src:cover,widths:coverWidths,format:'webp',quality:featuredQuality}) : null;
 
 function readingTime(body: string) {
   return Math.max(1, Math.ceil(body.trim().split(/\s+/).length / 200));
@@ -126,7 +127,7 @@ const ldJson = {
               widths={coverWidths}
               sizes={coverSizes}
               format="webp"
-              quality={68}
+              quality={featuredQuality}
               loading="eager"
               fetchpriority="high"
               style={`object-position: ${featured.data.coverPositionCard || featured.data.coverPosition || 'center'};`}
@@ -161,7 +162,7 @@ const ldJson = {
                   sizes="(max-width: 599px) calc(100vw - 2rem), (max-width: 900px) 46vw, min(380px, 31vw)"
                   format="webp"
                   quality={80}
-                  loading="lazy"
+                  loading="lazy" fetchpriority="low"
                   style={`object-position: ${post.data.coverPositionCard || post.data.coverPosition || 'center'};`}
                 />
               </div>

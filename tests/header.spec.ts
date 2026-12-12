@@ -55,19 +55,16 @@ test('3. ни один раздел не потерялся из навигац�
   }
 });
 
-test('4. в дневнике только названия, на остальных страницах сохранены пояснения', async ({ page }) => {
-  for (const route of ['/', '/turkey/', '/seasons/', '/calculator/', '/blog/novyy-god-vietnam-2027/']) {
+test('4. единое меню содержит только понятные названия ссылок во всех разделах', async ({ page }) => {
+  for (const route of ['/', '/turkey/', '/countries/', '/seasons/', '/calculator/', '/blog/novyy-god-vietnam-2027/', '/visa/', '/status/']) {
     await page.goto(route);
-    await expect(page.locator('.sw-head .sub .s-d')).toHaveCount(0);
-    const names = await page.locator('.sw-head .sub a .s-n').allTextContents();
+    const links = page.locator('.sw-head .sub a');
+    await expect(links.locator('.s-d')).toHaveCount(0);
+    const names = await links.locator('.s-n').allTextContents();
     expect(names.length).toBeGreaterThan(0);
+    expect(names).toHaveLength(await links.count());
     expect(names.every(name=>name.trim().length>0)).toBe(true);
   }
-  await page.goto('/countries/');
-  const без = await page.locator('.sw-head .sub a').evaluateAll((a) =>
-    a.filter((e) => !(e.querySelector('.s-d')?.textContent || '').trim())
-     .map((e) => e.textContent!.trim()));
-  expect(без, 'название без пояснения не даёт понять, что за ним').toEqual([]);
 });
 
 test('5. все обещанные пункты на месте', async ({ page }) => {
@@ -373,8 +370,7 @@ test('21. меню остаётся у верхнего края при прок
         await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
         await expect.poll(() => head.evaluate(e => Math.round(e.getBoundingClientRect().top)),
           { message: `${path} @${width}: меню уехало за экран при прокрутке до ${y}` }).toBe(0);
-        const journal = path === '/' || path === '/turkey/';
-        await expect(head).toHaveCSS('background-color', journal ? 'rgb(244, 245, 247)' : 'rgb(251, 251, 250)');
+        await expect(head).toHaveCSS('background-color', 'rgb(244, 245, 247)');
         await expect(head.locator('.wm')).toHaveCSS('color', 'rgb(21, 23, 26)');
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       }

@@ -1,5 +1,4 @@
 ---
-import { journalPage } from '../../utils/journal.js';
 // Строк «куда ведёт кнопка» и «партнёрская ссылка, цена та же» у виджета нет нигде:
 // читателю это не важно (правило Никиты 08–09.09.2026). До 10.09 так было только на
 // страницах стран (свойство plain), теперь — везде.
@@ -35,7 +34,6 @@ const {
 // шортлинка). Из-за этого срезы по страницам были пустыми.
 // Без явного subid берём метку из адреса страницы — иначе клик уходит безымянным.
 const pageSub = (Astro.url?.pathname || '').replace(/^\/+|\/+$/g, '').replace(/[^a-zA-Z0-9]+/g, '_');
-const journal = journalPage(Astro.url.pathname);
 const attribution = subid || pageSub || 'home';
 // У Aviasales рабочий предзаполненный маршрут — /search/MOW15MMDEST1.
 // query-параметры origin_iata/destination_iata партнёр игнорирует.
@@ -48,7 +46,7 @@ const href = destination
   <div class="tp-cta-text">
     <h3 class="tp-cta-title">{title}</h3>
   </div>
-  <a class:list={['tp-cta-btn', journal ? 'cta-link' : 'aff-btn']} href={href} target="_blank" rel="noopener sponsored">
+  <a class="tp-cta-btn cta-link" href={href} target="_blank" rel="noopener sponsored">
     <span>{buttonText}</span>
   </a>
 </aside>

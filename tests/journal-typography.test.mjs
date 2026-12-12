@@ -86,3 +86,10 @@ test('Дневник. До назначения id заголовок сохра
   assert.ok(typoHtml(html).includes('id="памуккале--эфес-1-день-каждый"'));
   assert.ok(typoHtml(html).includes('1\u00a0день'));
 });
+
+test('Знак сравнения в media не закрывает тег и не меняет размеры изображения', () => {
+  const links = `<link rel="preload" media="(width > 767px)" imagesizes="calc(100vw - 32px)">
+    <img alt='Акция 3 > 2' sizes='calc((100vw - 32px) * .92)' src="/a.webp">`;
+  const html = '<html data-journal="hotels">' + links + '<p>Жить в Каше</p></html>';
+  assert.equal(typoHtml(html), html.replace('в Каше','в\u00a0Каше'));
+});
