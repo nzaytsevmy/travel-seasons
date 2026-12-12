@@ -517,3 +517,50 @@ test('Банковские карты. Прямой вход, МИР и поис
   await expect(shown).toHaveCount(total);
   await expect(page.locator('#cardsEmpty')).toBeHidden();
 });
+
+for (const path of ['/bali/', '/turkey/']) {
+  test('Карточки мест. Фото заполняет ширину карточки ' + path, async ({page})=>{
+    await page.goto(path);
+    await page.evaluate(()=>document.fonts.ready);
+    for(const width of [402,768,901,1024,1280]){
+      await page.setViewportSize({width,height:844});
+      const boxes=await page.locator('.cm-item .cm-ph img').evaluateAll(nodes=>nodes.map(img=>{
+        const item=img.closest('.cm-item')!.getBoundingClientRect();
+        const photo=img.getBoundingClientRect();
+        return [item.width,photo.width,photo.height];
+      }));
+      expect(boxes.length).toBeGreaterThan(1);
+      for(const [item,photo,h] of boxes){
+        expect(photo,width+'px').toBeGreaterThanOrEqual(item-2);
+        expect(photo,width+'px').toBeLessThanOrEqual(item+1);
+        expect(h,width+'px').toBeGreaterThanOrEqual(photo*.49);
+      }
+    }
+  });
+}
+
+for (const path of ['/compare/', '/compare/turkey-vs-egypt/']) {
+  test('Сравнение. Две равные колонки с отступом от разделителя ' + path, async ({page}) => {
+    await page.goto(path);
+    await expect(page.locator('.cmp-row--head .cmp-cell--b').first()).toBeVisible();
+    for (const width of [360,390,402,640,641,720,767]) {
+      await page.setViewportSize({width,height:844});
+      const cells = await page.locator('.cmp-row:visible').evaluateAll(rows => rows.map(row => {
+        const a = row.querySelector('.cmp-cell--a')!.getBoundingClientRect();
+        const right = row.querySelector('.cmp-cell--b')!;
+        const b = right.getBoundingClientRect();
+        const style = getComputedStyle(right);
+        const label = row.querySelector('.cmp-cell--label')?.getBoundingClientRect();
+        return [a.width, b.width, b.x - a.right + parseFloat(style.paddingLeft),
+          parseFloat(style.borderLeftWidth), parseFloat(style.paddingLeft), label?.bottom || 0, a.top];
+      }));
+      expect(cells.length).toBeGreaterThan(2);
+      for (const [a,b,gap,border,padding,bottom,top] of cells) {
+        expect(Math.abs(a-b), width+'px').toBeLessThan(1);
+        expect(gap, width+'px').toBeGreaterThanOrEqual(8);
+        if (border) expect(padding, width+'px').toBeGreaterThanOrEqual(8);
+        expect(bottom, width+'px').toBeLessThanOrEqual(top+1);
+      }
+    }
+  });
+}

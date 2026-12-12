@@ -284,24 +284,3 @@ test('в списке событий нет черт между пунктами
     expect(м.линий, `на ${ширина}px в списке событий ${м.линий} черт`).toBe(0);
   }
 });
-
-for (const path of ['/bali/', '/turkey/']) {
-  test('Карточки мест. Фото заполняет ширину карточки ' + path, async ({page})=>{
-    await page.goto(path);
-    await page.evaluate(()=>document.fonts.ready);
-    for(const width of [402,768,901,1024,1280]){
-      await page.setViewportSize({width,height:844});
-      const boxes=await page.locator('.cm-item .cm-ph img').evaluateAll(nodes=>nodes.map(img=>{
-        const item=img.closest('.cm-item')!.getBoundingClientRect();
-        const photo=img.getBoundingClientRect();
-        return [item.width,photo.width,photo.height];
-      }));
-      expect(boxes.length).toBeGreaterThan(1);
-      for(const [item,photo,h] of boxes){
-        expect(photo,width+'px').toBeGreaterThanOrEqual(item-2);
-        expect(photo,width+'px').toBeLessThanOrEqual(item+1);
-        expect(h,width+'px').toBeGreaterThanOrEqual(photo*.49);
-      }
-    }
-  });
-}

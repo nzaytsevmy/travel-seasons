@@ -42,9 +42,17 @@ html[data-journal] #main .cmp-good {color:var(--gold);font-weight:600;background
   html[data-journal] #main :is(.cards-grid,.banks-grid,.cp-picker) {grid-template-columns:minmax(0,1fr)}
   html[data-journal] #main :is(.visa-months) {grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem}
   html[data-journal] #main :is(.va-card-link,.ccard__name) {font-size:1.18rem;overflow-wrap:anywhere}
-  html[data-journal] #main .cmp-row {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
-  html[data-journal] #main .cmp-cell--label {grid-column:1/-1}
+  html[data-journal] #main .cmp-row {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-areas:"label label" "a b";
+    gap:.3rem 0;
+  }
+  html[data-journal] #main .cmp-row--head {grid-template-areas:"a b"}
+  html[data-journal] #main .cmp-row--head .cmp-cell--label {display:none}
   html[data-journal] #main .cmp-cell {padding:.4rem 0}
+  html[data-journal] #main .cmp-cell--a {padding-right:.65rem}
+  html[data-journal] #main .cmp-cell--b {padding-left:.65rem;border-left:1px solid var(--hair)}
 }
 
 html[data-journal] #main .va-card-body {overflow-wrap:anywhere;min-width:0}
