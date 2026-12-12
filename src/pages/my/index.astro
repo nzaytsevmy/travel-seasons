@@ -257,24 +257,28 @@ const title = 'Моя поездка — TravelTribe';
     const daysInp = document.getElementById('mypDays');
     const peopleInp = document.getElementById('mypPeople');
     const dateInp = document.getElementById('mypDate');
-    monthSel.value = trip.monthIdx != null ? String(trip.monthIdx) : String(new Date().getMonth());
-    daysInp.value = trip.days || 7;
-    peopleInp.value = trip.people || 1;
-    dateInp.value = trip.dateStart || '';
+    function showFields(item) {
+      monthSel.value = String(item.monthIdx ?? new Date().getMonth());
+      daysInp.value = item.days || 7;
+      peopleInp.value = item.people || 1;
+      dateInp.value = item.dateStart || '';
+    }
+    showFields(trip);
 
-    function save() {
+    // Страна может появиться в списке заново. savedAt — время добавления
+    // записи, которое не меняется при редактировании её параметров.
+    const sameTrip = item => item.slug === trip.slug && item.savedAt === trip.savedAt;
+    function save(event) {
       const list = getTrips();
-      // В другой вкладке могли добавить, переставить или удалить поездку.
-      const index = list.findIndex(item => item.slug === trip.slug);
-      if (index < 0) return render();
-      list[index] = {
-        ...list[index],
-        monthIdx: Number(monthSel.value),
-        days: Math.max(1, Number(daysInp.value) || 7),
-        people: Math.max(1, Number(peopleInp.value) || 1),
-        dateStart: dateInp.value || null,
-      };
+      const entry = list.find(sameTrip);
+      if (!entry) return render(trip.slug);
+      // В другой вкладке могли изменить соседние поля или порядок поездок.
+      if (event.target === monthSel) entry.monthIdx = Number(monthSel.value);
+      if (event.target === daysInp) entry.days = Math.max(1, Number(daysInp.value) || 7);
+      if (event.target === peopleInp) entry.people = Math.max(1, Number(peopleInp.value) || 1);
+      if (event.target === dateInp) entry.dateStart = dateInp.value || null;
       setTrips(list);
+      showFields(entry);
       draw();
     }
     for (const field of [monthSel, daysInp, peopleInp, dateInp]) {
@@ -283,11 +287,10 @@ const title = 'Моя поездка — TravelTribe';
 
     document.getElementById('mypRemove').addEventListener('click', () => {
       const list = getTrips();
-      const index = list.findIndex(item => item.slug === trip.slug);
-      if (index >= 0) {
-        list.splice(index, 1);
-        setTrips(list);
-      }
+      const index = list.findIndex(sameTrip);
+      if (index < 0) return render(trip.slug);
+      list.splice(index, 1);
+      setTrips(list);
       render();
     }, {signal});
 

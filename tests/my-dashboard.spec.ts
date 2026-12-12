@@ -170,4 +170,33 @@ test.describe('Переключение поездок', () => {
     await page.locator('#mypRemove').click();
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tt_trips')!))).toEqual([turkey]);
   });
+
+  for (const action of ['изменение', 'удаление']) {
+    test('Новая запись той же страны сохраняется при попытке выполнить ' + action + ' в старой форме', async ({page}) => {
+      await page.goto('/my/');
+      await expect(page.locator('#mypTitle')).toHaveText('Перу');
+      const replacement = {...TRIP, monthIdx:10, savedAt:2};
+      await page.evaluate(list => localStorage.setItem('tt_trips', JSON.stringify(list)), [replacement, turkey]);
+      if (action === 'изменение') {
+        await page.locator('#mypDays').fill('12');
+        await page.locator('#mypDays').blur();
+      } else {
+        await page.locator('#mypRemove').click();
+      }
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tt_trips')!))).toEqual([replacement, turkey]);
+      await expect(page.locator('#mypMonth')).toHaveValue('10');
+    });
+  }
+
+  test('Правки разных полей в двух вкладках сохраняются вместе', async ({page}) => {
+    await page.goto('/my/');
+    await expect(page.locator('#mypTitle')).toHaveText('Перу');
+    const changed = {...TRIP, people:4, dateStart:'2027-07-14'};
+    await page.evaluate(list => localStorage.setItem('tt_trips', JSON.stringify(list)), [changed, turkey]);
+    await page.locator('#mypDays').fill('12');
+    await page.locator('#mypDays').blur();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tt_trips')!))).toEqual([{...changed,days:12},turkey]);
+    await expect(page.locator('#mypPeople')).toHaveValue('4');
+    await expect(page.locator('#mypDate')).toHaveValue('2027-07-14');
+  });
 });
