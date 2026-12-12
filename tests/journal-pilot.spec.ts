@@ -327,3 +327,22 @@ test('Дневник. На компьютере короткие блоки за
     }
   }
 });
+
+test('Дневник. Активный фильтр подчёркнут, а таблица начинается у левого края', async ({page}) => {
+  await page.setViewportSize({width:1280, height:900});
+  for (const seasons of [true,false]) {
+    await page.goto(seasons ? '/seasons/' : '/calculator/');
+    if (seasons) await page.locator('.month-btn[data-month="0"]').click();
+    const active = page.locator(seasons ? '.month-btn.active' : '.tc-seg-btn.active').first();
+    await expect.soft(active).toHaveCSS('color', 'rgb(29, 64, 174)', {timeout:1500});
+    await expect.soft(active).toHaveCSS('text-decoration-thickness', '2px', {timeout:1500});
+    const table = page.locator(seasons ? '#mainTable' : '.tc-example-table');
+    const first = table.locator(seasons ? '.region-cell' : 'tbody th').first();
+    expect.soft(await first.evaluate(e=>getComputedStyle(e).paddingLeft)).toBe('0px');
+    const style = await table.evaluate(t => {
+      const css = getComputedStyle(t);
+      return [css.borderTopColor, css.borderBottomColor, css.borderTopStyle, css.borderBottomStyle];
+    });
+    expect.soft(style).toEqual(['rgb(21, 23, 26)', 'rgb(21, 23, 26)', 'solid', 'solid']);
+  }
+});

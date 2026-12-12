@@ -424,3 +424,33 @@ test('пояснение к неполной стоимости не сдвиг�
     }
   }
 });
+
+test('сравнение недели ставит цену рядом с кадром и не увеличивает мелкий файл по высоте', async ({page}) => {
+  for (const width of [402, 1280]) {
+    await page.setViewportSize({width,height:900});
+    await page.goto('/?m=12');
+    const cards = page.locator('#homeCheap .home-card');
+    await expect(cards).toHaveCount(6);
+    await page.evaluate(() => document.fonts.ready);
+    for (const card of await cards.all()) {
+      await card.scrollIntoViewIfNeeded();
+      const info = await card.evaluate(async c => {
+        const image = c.querySelector('img')!;
+        await image.decode();
+        const original = new Image();
+        original.src = image.currentSrc;
+        await original.decode();
+        const frame = image.getBoundingClientRect();
+        const price = c.querySelector('.home-budget')!.getBoundingClientRect();
+        const copy = c.querySelector('.home-season')!.getBoundingClientRect();
+        return {
+          slug:c.getAttribute('data-destination'), scaled:original.naturalHeight + 1 < frame.height ||
+            original.naturalWidth + 1 < frame.width,
+          beside: price.top < frame.bottom && price.left >= frame.right && price.bottom <= copy.top + 1
+        };
+      });
+      if (width === 402) expect.soft(info.beside, String(info.slug)).toBe(true);
+      else expect.soft(info.scaled, String(info.slug)).toBe(false);
+    }
+  }
+});

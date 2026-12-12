@@ -3,7 +3,7 @@ import { VISA_LABELS } from '../utils/destination-selection.js';
 import { destinationStay } from '../utils/destination-stay.js';
 import { homeCardLayout } from '../data/home-journal.js';
 const { row, placement, index, count, lodging = false } = Astro.props;
-const { columns, sizes } = homeCardLayout(placement, index, count);
+const { columns, sizes } = homeCardLayout(placement, index, count, row.photo);
 const { photo } = row;
 const stay = destinationStay(row.slug, `home_${placement}_${row.slug}`);
 const fmt = value => value.toLocaleString('ru-RU');

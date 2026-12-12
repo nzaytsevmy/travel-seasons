@@ -7,7 +7,7 @@ const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 const budgetFormat = new Intl.NumberFormat('ru-RU');
 const fmt = n => budgetFormat.format(n);
 function card(row, placement, lodging, index, count) {
-  const { columns, sizes } = homeCardLayout(placement, index, count);
+  const { columns, sizes } = homeCardLayout(placement, index, count, row.photo);
   const p = row.photo;
   const stay = destinationStay(row.slug, `home_${placement}_${row.slug}`);
   return `<article class="home-card" data-columns="${columns}" data-destination="${esc(row.slug)}" data-budget="${row.budget ?? ''}" data-photo-file="${esc(p.key)}">
