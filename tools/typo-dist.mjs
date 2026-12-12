@@ -7,7 +7,8 @@
 // Трогается только текст между тегами. Атрибуты, скрипты, стили, код, SVG и <title>
 // остаются байт в байт. Типограф идемпотентен: повторный прогон ничего не меняет.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
+import { journalProblems } from './journal-contract.mjs';
 import { fileURLToPath } from 'node:url';
 import { labelTable } from './journal-tables.mjs';
 import { typo, journalTypography } from '../src/utils/typo.js';
@@ -53,12 +54,20 @@ export default function ttTypography() {
     name: 'tt-typography',
     hooks: {
       'astro:build:done': async ({ dir, logger }) => {
-        const files = htmlFiles(fileURLToPath(dir));
+        const root = fileURLToPath(dir);
+        const files = htmlFiles(root);
+        const issues = [];
         let changed = 0;
         for (const f of files) {
           const src = readFileSync(f, 'utf8');
           const res = typoHtml(src);
+          const path = '/' + relative(root, f).split(sep).join('/').replace(/(^|\/)index\.html$/, '$1');
+          const problems = journalProblems(path, res);
+          if (problems.length) issues.push(path + ' — ' + problems.join(', '));
           if (res !== src) { writeFileSync(f, res); changed += 1; }
+        }
+        if (issues.length) {
+          throw new Error(`Оформление дневника, страниц с ошибками ${issues.length}\n${issues.slice(0, 20).join('\n')}`);
         }
         logger.info(`типограф: страниц ${files.length}, изменено ${changed}`);
       },
