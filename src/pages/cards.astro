@@ -122,17 +122,17 @@ const ldJson = {
         autocomplete="off"
         spellcheck="false"
       />
-      <div class="cards-filters" role="tablist" aria-label="Фильтр по региону">
-        <button class="chip is-active" data-region="all" type="button">Все</button>
+      <div class="cards-filters" role="group" aria-label="Фильтр по региону">
+        <button class="chip is-active" data-region="all" type="button" aria-pressed="true">Все</button>
         {Object.entries(regionLabels).map(([key, label]) => (
-          <button class="chip" data-region={key} type="button">{label}</button>
+          <button class="chip" data-region={key} type="button" aria-pressed="false">{label}</button>
         ))}
       </div>
-      <div class="cards-filters cards-filters--system" aria-label="Фильтр по системе">
-        <button class="chip chip--sys" data-system="all" type="button">Любая</button>
-        <button class="chip chip--sys" data-system="mir" type="button">МИР</button>
-        <button class="chip chip--sys" data-system="unionpay" type="button">UnionPay</button>
-        <button class="chip chip--sys" data-system="foreign" type="button">Visa/MC</button>
+      <div class="cards-filters cards-filters--system" role="group" aria-label="Фильтр по системе">
+        <button class="chip chip--sys" data-system="all" type="button" aria-pressed="true">Любая</button>
+        <button class="chip chip--sys" data-system="mir" type="button" aria-pressed="false">МИР</button>
+        <button class="chip chip--sys" data-system="unionpay" type="button" aria-pressed="false">UnionPay</button>
+        <button class="chip chip--sys" data-system="foreign" type="button" aria-pressed="false">Visa/MC</button>
       </div>
     </section>
 
@@ -315,8 +315,9 @@ function _initCards() {
 
   regionChips.forEach(function (chip) {
     chip.addEventListener('click', function () {
-      regionChips.forEach(function (c) { c.classList.remove('is-active'); });
+      regionChips.forEach(function (c) { c.classList.remove('is-active'); c.setAttribute('aria-pressed','false'); });
       chip.classList.add('is-active');
+      chip.setAttribute('aria-pressed','true');
       state.region = chip.getAttribute('data-region');
       apply();
     });
@@ -324,8 +325,9 @@ function _initCards() {
 
   sysChips.forEach(function (chip) {
     chip.addEventListener('click', function () {
-      sysChips.forEach(function (c) { c.classList.remove('is-active'); });
+      sysChips.forEach(function (c) { c.classList.remove('is-active'); c.setAttribute('aria-pressed','false'); });
       chip.classList.add('is-active');
+      chip.setAttribute('aria-pressed','true');
       state.system = chip.getAttribute('data-system');
       apply();
     });

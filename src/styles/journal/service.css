@@ -22,7 +22,8 @@ html[data-journal] #main.status .late {color:var(--ink);font-weight:600;text-dec
 @media(min-width:901px) {
   html[data-journal] #main .author-hero {display:grid;grid-template-columns:4fr 8fr;gap:var(--gutter);align-items:center}
   html[data-journal] #main .author-photo {width:100%;height:auto;aspect-ratio:4/3}
-  html[data-journal] #main .about-body {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.55rem calc(1.6 * var(--gutter))}
+  html[data-journal] #main .about-body {display:block;columns:2;column-gap:calc(1.6 * var(--gutter))}
+  html[data-journal] #main .about-body section {break-inside:avoid;margin-bottom:1.4rem}
   html[data-journal] #main .about-body :is(h2,h3) {break-after:avoid}
   html[data-journal] #main .about-body :is(p,li) {break-inside:avoid}
   html[data-journal] #main .myp-empty-links {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem var(--gutter)}

@@ -31,8 +31,8 @@ const широкий = await сКадром(фотоЯпонии.wide);
 const практика = await Promise.all(фотоЯпонии.practice.map(сКадром));
 // Ширины обложки и предзагрузки совпадают, иначе браузер скачает не тот вариант.
 const HERO_WIDTHS = [320, 384, 512, 640, 720, 768, 1024, 1280, 1600];
-const HERO_SIZES = '(max-width: 767px) calc(100vw - 2rem), 100vw';
-const heroPreload = await getImage({ src: герой.img, widths: HERO_WIDTHS, formats: ['webp'], quality: 72 });
+const HERO_SIZES = '(max-width: 900px) calc(100vw - 2rem), min(700px, 55vw)';
+const heroPreload = await getImage({ src: герой.img, widths: HERO_WIDTHS, format: 'webp', quality: 72 });
 
 const faqs = [
   {
@@ -126,7 +126,7 @@ const ldJson = {
   <main id="main" class="jp">
     <div class="guide-opening">
       <figure class="jp-hero">
-        <Image src={герой.img} alt={герой.alt} widths={HERO_WIDTHS} sizes={HERO_SIZES} formats={['webp']} quality={72} loading="eager" fetchpriority="high" />
+        <Image src={герой.img} alt={герой.alt} widths={HERO_WIDTHS} sizes={HERO_SIZES} format="webp" quality={72} loading="eager" fetchpriority="high" />
       </figure>
 
       {/* MANIFEST */}

@@ -19,9 +19,9 @@ async function candidates(aspect: number, maximum: number) {
   // A crop must fit both native dimensions. Width-only checks admit blurry crops.
   const limit = Math.floor(Math.min(maximum, native.width, native.height * aspect));
   if (limit < 400) throw new Error('Hotel photo cannot cover the smallest native candidate');
-  const widths = [...new Set([400, 800, 1200, 1600, 2000, 2400, limit].filter(width => width <= limit))].sort((a, b) => a - b);
+  const widths = [...new Set([400, ...(lead ? [640, 720] : []), 800, 1200, 1600, 2000, 2400, limit].filter(width => width <= limit))].sort((a, b) => a - b);
   const variants = await Promise.all(widths.map(width => width === 400 ? seed : getImage({ src, width,
-    height: Math.round(width / aspect), fit: 'cover', format: 'webp', quality: 88 })));
+    height: Math.round(width / aspect), fit: 'cover', format: 'webp', quality: lead && width <= 800 ? 79 : 88 })));
   return { srcset: variants.map((image, i) => `${image.src} ${widths[i]}w`).join(', '),
     largest: variants.at(-1)!, width: limit, height: Math.round(limit / aspect) };
 }
@@ -32,7 +32,7 @@ const mobile = wide ? await candidates(4 / 3, 1600) : desktop;
   {wide && <source media="(max-width: 767px)" srcset={mobile.srcset} sizes={sizes} type="image/webp" />}
   <img src={desktop.largest.src} srcset={desktop.srcset} sizes={sizes}
     width={desktop.width} height={desktop.height} alt={alt} loading={loading}
-    decoding="async" fetchpriority={loading === 'eager' ? 'high' : 'auto'} />
+    decoding="async" fetchpriority={loading === 'eager' ? 'high' : 'low'} />
 </picture>
 <script>
   // Keep the declarative sizes fallback for the initial request and no-JS visits.

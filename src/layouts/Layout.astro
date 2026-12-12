@@ -91,12 +91,12 @@ const {
   ogImageHeight = 630,
   ogImageAlt = ogImage ? title : 'TravelTribe — куда поехать и когда: сезоны, визы и бюджет. Гергети, Грузия',
   ldJson,
-  structuredDataAtEnd = false,
+  structuredDataAtEnd = true,
   heroOverlay = false,
   deferHomePhotos = false,
   preloadJournalFonts = false,
   destinationFontProfile,
-  deprioritizeSecondaryFonts = false,
+  deprioritizeSecondaryFonts = true,
   preloadImageMedia,
   preloadImage,
   preloadImageSrcset,
@@ -116,7 +116,7 @@ const sheet = {
   service: serviceStyles,
 };
 const golosDisplay = 'swap';
-const useJournalFonts = preloadJournalFonts || Boolean(destinationFontProfile);
+const useJournalFonts = preloadJournalFonts || Boolean(destinationFontProfile) || edition === 'calculator';
 
 const monetizationPage = classifyPage(Astro.url.pathname);
 const monetizationContext = {
@@ -258,6 +258,8 @@ const finalLd = {
   <meta name="color-scheme" content="light" />
   <meta name="format-detection" content="telephone=no" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
+  {/* Discover the LCP image before metadata, icons and secondary fonts. */}
+  {preloadImageSrcset && <link media={preloadImageMedia} rel="preload" as="image" type={preloadImageType} href={preloadImageSrcset.split(' ')[0]} imagesrcset={preloadImageSrcset} imagesizes={preloadImageSizes} fetchpriority="high" />}
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
@@ -299,8 +301,6 @@ const finalLd = {
   <link rel="dns-prefetch" href="https://mc.yandex.ru" />
   <link rel="dns-prefetch" href="https://analytics.ahrefs.com" />
 
-  {/* Start the homepage image before the font preload queue. */}
-  {useJournalFonts && preloadImageSrcset && <link media={preloadImageMedia} rel="preload" as="image" type={preloadImageType} href={preloadImageSrcset.split(' ')[0]} imagesrcset={preloadImageSrcset} imagesizes={preloadImageSizes} fetchpriority="high" />}
   {destinationFontProfile && [homeOst, destinationFontProfile === 'year' ? destinationYear : destinationItalic, destinationRuble].map(href =>
     <link rel="preload" as="font" type="font/woff2" href={href} crossorigin="anonymous" />)}
 
@@ -349,7 +349,6 @@ const finalLd = {
       Браузеры с поддержкой imagesrcset (все современные) href игнорируют и
       берут вариант из набора, так что двойной загрузки нет; href — самый
       лёгкий вариант, запас для странного клиента. */}
-  {!useJournalFonts && preloadImageSrcset && <link media={preloadImageMedia} rel="preload" as="image" type={preloadImageType} href={preloadImageSrcset.split(' ')[0]} imagesrcset={preloadImageSrcset} imagesizes={preloadImageSizes} fetchpriority="high" />}
 
   <!-- Аналитика: базовая Яндекс.Метрика (обезличенная статистика + ПФ) и Ahrefs (cookieless)
        грузятся на production-домене для работы/улучшения Сайта (тот же законный интерес, что

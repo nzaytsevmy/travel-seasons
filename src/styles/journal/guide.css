@@ -6,8 +6,8 @@ html[data-journal] #main :is(.hub-hero,.om-tall,.jp-tall,.hub-gallery,.om-fill,.
 html[data-journal] #main :is(.jp-practice,.om-practice,.hub-gallery,.om-pair) {gap:var(--gutter);margin-block:1.5rem}
 html[data-journal] #main :is(.jp-tier-p,.om-big,.pc-price,.om-prices) {font-family:var(--ff-mono);font-weight:400;letter-spacing:0}
 html[data-journal] #main :is(.jp-tier,.pc-card,.om-answer) {background:var(--card);border:0;border-top:2px solid var(--ink);padding:1.15rem}
-html[data-journal] #main :is(.jp-cta,.om-btn,.aff-btn) {min-height:48px;display:inline-flex;align-items:center;padding:.7rem 1rem;background:var(--gold);color:white;letter-spacing:0;text-transform:none;font:600 1rem/1.35 var(--ff-body)}
-html[data-journal] #main :is(.jp-cta,.om-btn,.aff-btn):hover {background:var(--gold-deep)}
+html[data-journal] #main :is(.jp-aff:only-child,.om-btn,.aff-btn) {min-height:48px;display:inline-flex;align-items:center;padding:.7rem 1rem;background:var(--gold);color:white;letter-spacing:0;text-transform:none;font:600 1rem/1.35 var(--ff-body)}
+html[data-journal] #main :is(.jp-aff:only-child,.om-btn,.aff-btn):hover {background:var(--gold-deep)}
 html[data-journal] #main :is(.jp-tier-badge,.me-tag,.hub-card-tag) {font:400 .85rem/1.35 var(--ff-mono);color:var(--ink);background:none;border:0;letter-spacing:0;text-transform:none}
 html[data-journal] #main :is(.jp-wide,.om-wide) img {display:block;width:100%;aspect-ratio:2/1;height:auto;object-fit:cover}
 @media(min-width:901px){
@@ -30,6 +30,9 @@ html[data-journal] #main .guide-opening .jp-vi span {color:var(--mid);font:400 .
 html[data-journal] #main .guide-opening .jp-vi > div {font:400 .96rem/1.5 var(--ff-mono);overflow-wrap:anywhere;white-space:normal}
 html[data-journal] #main .guide-opening .jp-meta {text-align:left}
 @media(min-width:901px){
-  html[data-journal] #main .guide-opening:has(.hub-header) .hub-hero {aspect-ratio:auto;min-height:clamp(23rem,36vw,30rem);height:auto;padding:0}
+  html[data-journal] #main .guide-opening:has(.hub-header) .hub-hero {aspect-ratio:auto;min-height:0;height:clamp(23rem,36vw,30rem);padding:0}
   html[data-journal] #main .guide-opening .hub-hero::before {content:none}
 }
+
+html[data-journal] #main .jp-cta {display:flex;flex-wrap:wrap;gap:.45rem 1.4rem;align-items:center;background:none;padding:0}
+html[data-journal] #main .jp-cta .jp-aff:not(:only-child) {color:var(--gold);min-height:44px;background:transparent;display:inline-flex;align-items:center;padding:0;font:500 1rem/1.45 var(--ff-body);text-decoration:underline;text-underline-offset:.2em}
