@@ -25,8 +25,23 @@ const title = 'Моя поездка — TravelTribe';
 ---
 <Layout title={title} description="Личный план поездки: виза, бюджет, сезон и чек-лист для сохранённого направления." canonical={url} noindex={true}>
   <main id="main" class="myp">
+    <script is:inline>
+      // Пока загружаются параметры сохранённой поездки, не показываем
+      // карточки пустого списка. Без JS остаётся обычная навигация.
+      (() => {
+        try {
+          const saved = JSON.parse(localStorage.getItem('tt_trips') || 'null');
+          const trip = Array.isArray(saved) ? saved[0] : JSON.parse(localStorage.getItem('tt_trip') || 'null');
+          if (!trip?.slug) return;
+          const root = document.getElementById('main');
+          root.setAttribute('aria-busy', 'true');
+          setTimeout(() => root.removeAttribute('aria-busy'), 6000);
+        } catch { /* Хранилище недоступно или пусто. */ }
+      })();
+    </script>
     <section class="myp-hero">
       <h1 class="myp-h1" id="mypTitle">Моя поездка</h1>
+      <p class="myp-pending" role="status">Загружаем сохранённую поездку…</p>
       <p class="myp-lede" id="mypLede">
         Нажми «Хочу сюда» на странице направления в нужном месяце — здесь появится план: виза, бюджет, сезон и чек-лист в одном месте.
       </p>
@@ -193,9 +208,19 @@ const title = 'Моя поездка — TravelTribe';
       return;
     }
 
-    const res = await fetch(`/data/trip/${trip.slug}.json`);
-    if (!res.ok) { empty.hidden = false; dash.hidden = true; return; }
-    const data = await res.json();
+    let data;
+    try {
+      const res = await fetch(`/data/trip/${trip.slug}.json`);
+      if (!res.ok) throw new Error('Trip unavailable');
+      data = await res.json();
+    } catch {
+      document.getElementById('mypTitle').textContent = 'Моя поездка';
+      document.getElementById('mypLede').textContent =
+        'Не удалось загрузить поездку. Она сохранена в браузере. Проверьте соединение и обновите страницу.';
+      empty.hidden = false;
+      dash.hidden = true;
+      return;
+    }
 
     empty.hidden = true;
     dash.hidden = false;
@@ -315,10 +340,14 @@ const title = 'Моя поездка — TravelTribe';
     draw();
   }
 
-  render();
+  render().finally(() => document.getElementById('main')?.removeAttribute('aria-busy'));
 </script>
 
 <style>
+.myp-pending { display: none; }
+.myp[aria-busy="true"] { min-block-size: 100svh; }
+.myp[aria-busy="true"] .myp-pending { display: block; }
+.myp[aria-busy="true"] :is(#mypLede, #mypEmpty, .myp-disclaimer) { display: none; }
 .myp-trips { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1.4rem; }
 .myp-trips[hidden] { display: none; }
 .myp-trip {

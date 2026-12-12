@@ -88,7 +88,15 @@ const ldJson = {
       </form>
       <noscript><style>.va-tool { display: none !important; }</style><p>Все направления и документы доступны ниже.</p></noscript>
     </header>
-    <p class="va-empty" id="visaEmpty" hidden>Страна не найдена. Проверьте название или сбросьте фильтры.</p>
+    <section class="va-empty" id="visaEmpty" hidden aria-labelledby="emptyVisaTitle">
+      <h2 id="emptyVisaTitle">Страна не найдена</h2>
+      <p>Проверьте название или сбросьте фильтры. Условия въезда можно посмотреть и в других разделах.</p>
+      <nav aria-label="Другие способы проверить въезд">
+        <a href="/bezviz/"><strong>Безвизовые страны</strong><span>Документы и сроки пребывания без визы</span></a>
+        <a href="/compare/"><strong>Сравнить страны</strong><span>Условия въезда и расходы для двух направлений</span></a>
+        <a href="/izmeneniya/"><strong>Изменения правил</strong><span>Какие документы и сроки изменились</span></a>
+      </nav>
+    </section>
     {groups.filter((g) => g.directions.length).map((g, groupIndex) => (
       <>
         <section class="va-section" data-section={g.mode} aria-labelledby={`visa-${g.mode}`}>
@@ -247,6 +255,13 @@ const ldJson = {
   .va-card:hover h3 { color: #1d40ae; }
   .va-money-row p, .va-foot p { max-width: 64ch; color: #555b64; }
   .va-money-row a { display: inline-flex; align-items: center; min-height: 44px; margin-right: 1.5rem; }
+  .va-empty { margin: 1.5rem 0; padding: 1.35rem var(--gutter); background: var(--card); }
+  .va-empty h2 { margin: 0 0 .45rem; }
+  .va-empty p { margin: 0 0 1.25rem; line-height: 1.5; }
+  .va-empty a { display: grid; grid-template-columns: minmax(13rem, 1fr) 2fr; align-items: center; gap: .35rem var(--gutter); padding: 1.1rem 0; border-top: 1px solid var(--hair); text-decoration: none; }
+  .va-empty strong { font-weight: 550; text-decoration: underline; text-underline-offset: .18em; }
+  .va-empty span { color: var(--mid); }
+  @media(max-width: 767px) { .va-empty a { grid-template-columns: 1fr; } }
   .va-faq { max-width: 70ch; }
   .va-faq details { border-bottom: 1px solid #d5d8dd; }
   .va-faq summary { min-height: 44px; align-content: center; padding: .65rem 0; font-weight: 600; cursor: pointer; }

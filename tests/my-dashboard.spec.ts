@@ -79,3 +79,23 @@ test.describe('Дашборд: шенгенские дни', () => {
     await expect(page.locator('#mypSchengenWrap')).toBeHidden();
   });
 });
+
+test('Моя поездка. При медленной загрузке пустое состояние не мигает и сбой не стирает поездку', async ({page})=>{
+  await page.addInitScript(trip=>localStorage.setItem('tt_trips',JSON.stringify([trip])), TRIP);
+  let release!: () => void;
+  const waiting = new Promise<void>(resolve=>{release=resolve});
+  await page.route('**/data/trip/peru.json',async route=>{
+    await waiting;
+    await route.abort();
+  });
+  try {
+    await page.goto('/my/',{waitUntil:'domcontentloaded'});
+    await expect(page.locator('.myp-pending')).toBeVisible();
+    await expect(page.locator('#mypEmpty')).not.toBeVisible();
+    await expect(page.locator('.myp-disclaimer')).not.toBeVisible();
+  } finally { release(); }
+  await expect(page.locator('#mypLede')).toContainText('Не удалось загрузить поездку');
+  await expect(page.locator('#mypEmpty')).toBeVisible();
+  await expect(page.locator('.myp-pending')).not.toBeVisible();
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('tt_trips')||'[]'))).toEqual([TRIP]);
+});

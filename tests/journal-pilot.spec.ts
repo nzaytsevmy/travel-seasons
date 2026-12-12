@@ -67,6 +67,8 @@ test('Дневник. Сезоны — поиск, выбор, открытие 
   await expect(page.locator('#cellPanel')).not.toHaveClass(/is-open/);
   await page.locator('#seasonsSearch').fill('абвгдежз');
   await expect(page.locator('#emptyState')).toBeVisible();
+  await expect(page.locator('#emptyState a[href^="/trips/"]')).toHaveCount(12);
+  await expect(page.locator('#emptyState a[href="/trips/july/"]')).toBeVisible();
   await page.locator('#resetBtn').click();
   await expect(page.locator('#emptyState')).not.toBeVisible();
   await expect(month).toHaveAttribute('aria-pressed','false');

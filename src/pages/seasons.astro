@@ -5,6 +5,7 @@ import Footer from '../components/Footer.astro';
 import AviasalesWidget from '../components/post/AviasalesWidget.astro';
 import { data } from '../data/regions.js';
 import { NOUN } from '../data/plural.js';
+import { MONTHS as tripMonths } from '../data/directions.js';
 import { regionMeta } from '../data/regions-meta.js';
 import { regionsRich } from '../data/regions-rich.js';
 import pricesData from '../data/prices-cache.json';
@@ -294,7 +295,19 @@ const ldJson = {
         ))}
       </tbody>
     </table>
-    <p class="empty-state" id="emptyState" hidden>Ничего не найдено. Попробуй другой запрос или сбрось фильтры.</p>
+    <section class="empty-state" id="emptyState" hidden aria-labelledby="emptySeasonTitle">
+      <h2 id="emptySeasonTitle">Ничего не найдено</h2>
+      <p>Проверьте название страны или региона. Если даты уже известны, выберите месяц поездки.</p>
+      <nav class="empty-months" aria-label="Поездки по месяцам">
+        {tripMonths.map((month, i) => {
+          const peak = destinationRows.filter(row => row.r[i] === 'P').length;
+          return <a href={`/trips/${month.slug}/`}>
+            <strong>{MONTH_NAMES[i]}</strong>
+            <span>Пик сезона · {peak} {NOUN.direction(peak)}</span>
+          </a>;
+        })}
+      </nav>
+    </section>
   </div>
 
   <p class="climate-disclaimer">

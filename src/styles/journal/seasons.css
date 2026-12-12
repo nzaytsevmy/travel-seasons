@@ -155,3 +155,14 @@
   #mainTable :is(.region-link,.region-sub,.tag,.group-header td) {overflow-wrap:anywhere;white-space:normal}
   #mainTable .cell {min-width:0;overflow-wrap:anywhere}
 }
+
+/* При пустой выдаче остаётся другой путь к тем же направлениям. */
+#emptyState {max-width:none;margin:1.5rem 0;padding:1.35rem var(--gutter);background:var(--card);color:var(--ink)}
+#emptyState h2 {margin:0 0 .45rem;font:700 1.65rem/1.12 var(--ff-display)}
+#emptyState p {margin:0 0 1.25rem;line-height:1.5}
+.empty-months {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 var(--gutter)}
+.empty-months a {display:grid;gap:.22rem;align-content:center;border-top:1px solid var(--hair);padding:.8rem 0;min-height:44px;text-decoration:none}
+.empty-months strong {font-weight:550;text-decoration:underline;text-underline-offset:.18em}
+.empty-months span {font:400 .9rem/1.4 var(--ff-body);color:var(--mid)}
+@media(max-width:900px){.empty-months{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:540px){.empty-months{grid-template-columns:1fr}}
