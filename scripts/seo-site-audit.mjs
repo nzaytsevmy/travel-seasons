@@ -7,6 +7,7 @@
 // Не сеть, только файлы dist/ — секунды на 2300 страниц. Exit 1 при находках.
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { journalAssetCheck } from './lib/journal-assets.mjs';
 import { headMetadata, duplicateMetadata, destinationIdCollisions } from './lib/seo-identity.mjs';
 import { headingStructure } from './lib/heading-structure.mjs';
 import { googlebotAllowed, hasNoindex } from './lib/search-indexability.mjs';
@@ -57,6 +58,19 @@ const urlOf = (f) => {
 };
 
 const findings = [];
+const checkCover = journalAssetCheck(DIST, ORIGIN);
+for (const feed of ['rss.xml','dzen-rss.xml']) {
+  const path = join(DIST,feed);
+  if (!existsSync(path)) continue;
+  const xml = readFileSync(path,'utf8');
+  for (const tag of ['enclosure','media:content','media:thumbnail','img']) {
+    for (const {attrs} of tags(xml,tag)) {
+      const file = attrs.url || attrs.src;
+      const error = checkCover(file,attrs.type);
+      if (error) findings.push(['feed.image',feed,file,error]);
+    }
+  }
+}
 const locations = xml => [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1].trim());
 
 function sitemapUrls() {
@@ -112,6 +126,17 @@ for (const f of htmlFiles) {
 
   const metas = tags(head, 'meta');
   const metaBy = (key, val) => metas.filter(t => (t.attrs[key] || '').toLowerCase() === val);
+  if (/\bdata-journal=/.test(head) && !/data-journal=["']?(?:map|go)\b/.test(head)) {
+    for (const [name,field] of [['property','og:image'],['name','twitter:image']]) {
+      const urls = metaBy(name,field);
+      if (urls.length !== 1) findings.push(['social.image_count',url,field,urls.length]);
+      for (const {attrs} of urls) {
+        const mime = field === 'og:image' ? metaBy('property','og:image:type')[0]?.attrs.content : undefined;
+        const error = checkCover(attrs.content,mime);
+        if (error) findings.push(['social.image',url,field,attrs.content,error]);
+      }
+    }
+  }
   page.noindex = ['robots', 'googlebot'].some(name =>
     metaBy('name', name).some(tag => hasNoindex(tag.attrs.content)));
   if (smUrls.has(url) && !canCrawl(url)) findings.push(['sitemap.robots_blocked', url]);

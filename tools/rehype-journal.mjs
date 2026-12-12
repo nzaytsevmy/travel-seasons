@@ -4,6 +4,9 @@ import { journalTypography } from '../src/utils/typo.js';
 const skip = new Set(['script', 'style', 'svg', 'textarea', 'code', 'pre', 'samp', 'kbd', 'math', 'noscript', 'title']);
 
 export function journalNodes(node) {
+  // Astro computes heading slugs from the text after rehype. NBSPs would
+  // collapse to nothing there. Format these headings only in typo-dist.
+  if (/^h[1-6]$/.test(node.tagName || node.name) && !node.properties?.id) return;
   if (skip.has(node.tagName) || skip.has(node.name)) return;
   // A photograph keeps its alt text. Diagrams, attribution and table
   // legends stay in the document, including the contents of custom components.

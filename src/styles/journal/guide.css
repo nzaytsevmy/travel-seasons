@@ -17,3 +17,19 @@ html[data-journal] #main :is(.jp-wide,.om-wide) img {display:block;width:100%;as
   html[data-journal] #main .hub-gallery figure {grid-column:span 3}
   html[data-journal] #main .hub-gallery figure:nth-child(-n+2) {grid-column:span 6}
 }
+
+html[data-journal] #main .guide-opening :is(.om-top,.jp-manifest) {display:block}
+html[data-journal] #main .guide-opening .om-answer {margin-block:1.2rem;padding:.9rem 1rem}
+html[data-journal] #main .guide-opening .om-byline {margin-top:1rem}
+html[data-journal] #main .om-facts > div {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:.65rem;align-items:baseline}
+html[data-journal] #main .om-facts :is(dt,dd) {font-size:.94rem;white-space:normal;overflow-wrap:anywhere;min-width:0}
+html[data-journal] #main .om-facts dd {font:400 .9rem/1.45 var(--ff-mono)}
+html[data-journal] #main .guide-opening .jp-vlist {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;margin-top:1.25rem}
+html[data-journal] #main .guide-opening .jp-vi {padding:.6rem 0 0;min-width:0;border-top:1px solid var(--hair)}
+html[data-journal] #main .guide-opening .jp-vi span {color:var(--mid);font:400 .9rem/1.4 var(--ff-body);text-transform:none;letter-spacing:0}
+html[data-journal] #main .guide-opening .jp-vi > div {font:400 .96rem/1.5 var(--ff-mono);overflow-wrap:anywhere;white-space:normal}
+html[data-journal] #main .guide-opening .jp-meta {text-align:left}
+@media(min-width:901px){
+  html[data-journal] #main .guide-opening:has(.hub-header) .hub-hero {aspect-ratio:auto;min-height:clamp(23rem,36vw,30rem);height:auto;padding:0}
+  html[data-journal] #main .guide-opening .hub-hero::before {content:none}
+}

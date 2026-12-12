@@ -149,7 +149,6 @@ const ldJson = {
           <details>
             <summary>
               <div class="ccard__head">
-                <span class="ccard__flag" aria-hidden="true">{c.flag}</span>
                 <h2 class="ccard__name">{c.name}</h2>
                 <span class="ccard__region">{regionLabels[c.region]}</span>
                 <span class="ccard__chev" aria-hidden="true">⌃</span>
@@ -403,9 +402,9 @@ document.addEventListener('astro:page-load', _initCards);
     border-radius: 50%;
     flex: 0 0 auto;
   }
-  .dot-yes     { background: var(--green); box-shadow: 0 0 8px rgba(34, 197, 94, 0.5); }
+  .dot-yes     { background: var(--green); }
   .dot-partial { background: var(--yellow); }
-  .dot-limited { background: #e87a3a; }
+  .dot-limited { background: var(--mid); }
   .dot-no      { background: var(--red); opacity: 0.7; }
 
   /* ── Controls ── */
@@ -515,12 +514,6 @@ document.addEventListener('astro:page-load', _initCards);
     align-items: center;
     gap: 0.7rem;
   }
-  .ccard__flag {
-    font-size: 1.6rem;
-    line-height: 1;
-    flex: 0 0 auto;
-    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
-  }
   .ccard__name {
     font-family: var(--ff-head, var(--ff-display));
     font-size: 1.05rem;
@@ -580,8 +573,8 @@ document.addEventListener('astro:page-load', _initCards);
   .status-yes .dot { background: var(--green); }
   .status-partial { color: var(--ok-text); }
   .status-partial .dot { background: var(--yellow); }
-  .status-limited { color: #a8431a; }
-  .status-limited .dot { background: #e87a3a; }
+  .status-limited { color: var(--mid); }
+  .status-limited .dot { background: var(--mid); }
   .status-no      { color: var(--text-faint); }
   .status-no .dot { background: var(--red); opacity: 0.55; }
 

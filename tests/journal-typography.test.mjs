@@ -76,3 +76,13 @@ test('Дневник. Таблица получает безопасные на�
   assert.equal(typoHtml(after), after);
   assert.ok(!typoHtml(before.replace('calendar','seasons')).includes('data-diary-table'));
 });
+
+test('Дневник. До назначения id заголовок сохраняет пробелы, из которых Astro делает дефисы', () => {
+  const title = 'Памуккале + Эфес (1 день каждый)';
+  const heading = {type:'element', tagName:'h3', properties:{}, children:[{ type:'text',value:title }]};
+  rehypeJournal()({type:'root',children:[heading]},{path:'/src/content/blog/turkey-guide-2026.mdx'});
+  assert.equal(heading.children[0].value,title);
+  const html='<html data-journal="article"><h3 id="памуккале--эфес-1-день-каждый">'+title+'</h3>';
+  assert.ok(typoHtml(html).includes('id="памуккале--эфес-1-день-каждый"'));
+  assert.ok(typoHtml(html).includes('1\u00a0день'));
+});
