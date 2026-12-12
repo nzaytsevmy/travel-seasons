@@ -120,3 +120,26 @@ test('Дневник. Печать статьи скрывает интерфе�
   await expect(page.locator('article img')).toHaveCount(9);
   await expect(page.locator('article img').last()).toBeVisible();
 });
+
+test('Дневник. Сумма бюджета и знак рубля набраны PT Mono 400', async ({page,browserName}) => {
+  await page.goto('/calculator/');
+  const amount=page.locator('.tc-hero-amount');
+  await expect(amount).toContainText('₽');
+  await expect(amount).toHaveCSS('font-weight','400');
+  await page.evaluate(()=>document.fonts.ready);
+  await expect.poll(()=>page.evaluate(()=>Array.from(document.fonts).some(face =>
+    face.family.replace(/["']/g,'')==='PT Mono' && /^U\+20BD(?:-20BD)?$/i.test(face.unicodeRange) && face.status==='loaded'
+  ))).toBe(true);
+  if (browserName === 'chromium') {
+    // Проверяем реальные глифы, а не только запрошенное семейство в CSS.
+    const session=await page.context().newCDPSession(page);
+    try {
+      await session.send('DOM.enable');
+      await session.send('CSS.enable');
+      const {root}=await session.send('DOM.getDocument');
+      const {nodeId}=await session.send('DOM.querySelector',{nodeId:root.nodeId,selector:'.tc-hero-amount'});
+      const {fonts}=await session.send('CSS.getPlatformFontsForNode',{nodeId});
+      expect([...new Set(fonts.map(f=>f.postScriptName))]).toEqual(['PTMono-Regular']);
+    } finally { await session.detach(); }
+  }
+});

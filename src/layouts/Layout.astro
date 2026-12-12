@@ -41,6 +41,7 @@ import destinationYear from '../assets/fonts/destinations/year-italic.woff2';
 import neuchaCyr from '@fontsource/neucha/files/neucha-cyrillic-400-normal.woff2';
 import neuchaLat from '@fontsource/neucha/files/neucha-latin-400-normal.woff2';
 import ptMonoCyr from '@fontsource/pt-mono/files/pt-mono-cyrillic-400-normal.woff2';
+import ptMonoLatExt from '@fontsource/pt-mono/files/pt-mono-latin-ext-400-normal.woff2';
 import ptMonoLat from '@fontsource/pt-mono/files/pt-mono-latin-400-normal.woff2';
 
 interface Props {
@@ -143,6 +144,9 @@ const homeFontFace = useJournalFonts ?
     `@font-face{font-family:'${family}';font-style:normal;font-display:swap;font-weight:${weight};src:url(${url}) format('woff2');unicode-range:${CYR_R},${HOME_LAT_R}}`
   ).join('') : '';
 // Keep the original outlines while avoiding extra complete fonts for ₽ or í.
+// PT Mono хранит ₽ в latin-ext. Только цифры с рублями требуют этого набора.
+const monoRubleFace = edition ?
+  `@font-face{font-family:'PT Mono';font-style:normal;font-display:swap;font-weight:400;src:url(${ptMonoLatExt}) format('woff2');unicode-range:U+20BD}` : '';
 const rubleFace = (destinationFontProfile || edition) ?
   `@font-face{font-family:'Golos Text Variable';font-style:normal;font-display:${golosDisplay};font-weight:400 900;src:url(${destinationRuble}) format('woff2-variations');unicode-range:U+20BD}` : '';
 const destinationFontFace = destinationFontProfile ?
@@ -315,7 +319,7 @@ const finalLd = {
   {/* Discover the three combined journal fonts before the first layout. */}
   {useJournalFonts && (destinationFontProfile === 'year' ? [] : destinationFontProfile ? [homeOstB, homeMono] : [homeOstB, homeOst, homeMono]).map(href =>
     <link rel="preload" as="font" type="font/woff2" href={href} crossorigin="anonymous" fetchpriority={deprioritizeSecondaryFonts ? 'low' : undefined} />)}
-  <style set:html={golosFontFace + journalFontFace + homeFontFace + rubleFace + destinationFontFace}></style>
+  <style set:html={golosFontFace + journalFontFace + homeFontFace + monoRubleFace + rubleFace + destinationFontFace}></style>
 
   {!structuredDataAtEnd && <script type="application/ld+json" set:html={JSON.stringify(finalLd)} />}
 
