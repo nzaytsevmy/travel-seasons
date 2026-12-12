@@ -259,6 +259,7 @@ const finalLd = {
   <meta name="format-detection" content="telephone=no" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   {/* Discover the LCP image before metadata, icons and secondary fonts. */}
+  <slot name="preloadPhotos" />
   {preloadImageSrcset && <link media={preloadImageMedia} rel="preload" as="image" type={preloadImageType} href={preloadImageSrcset.split(' ')[0]} imagesrcset={preloadImageSrcset} imagesizes={preloadImageSizes} fetchpriority="high" />}
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />

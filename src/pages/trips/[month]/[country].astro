@@ -242,59 +242,65 @@ const tourOffer = preferredTourCountry(d.slug, `trip_${d.slug}_${m.slug}`);
 
   <main id="main" class="sw">
     <div class="wrap">
-      <header class="hero grid">
-        <h1 class="h1">{reframe ? <>Стоит ли ехать {d.cases.vP}{' '}<span class="rd">в {m.prep}</span>{' '}{yr}</> : <>{d.cases.nom}{' '}<span class="rd">в {m.prep}</span>{' '}{yr}</>}</h1>
-        <p class="sub">{seasonalAdvice ? 'Пляж, риф или экскурсии: выбор бухты и маршрута.' : `${lbl.verdict}. ${d.region} — ${d.sub}.`}</p>
-        <p class="byl">
-          <a href="/about/" class="byl-a">Никита Зайцев</a> ·
-          <a href="https://t.me/traveltriberu" target="_blank" rel="noopener">@traveltriberu</a> ·
-          <span>был лично на 7 континентах</span>
-        </p>
-        <TripSaveButton slug={d.slug} nom={d.cases.nom} monthIdx={monthIdx} />
-      </header>
+      <div class="trip-opening">
+        <header class="hero grid">
+          <h1 class="h1">{reframe ? <>Стоит ли ехать {d.cases.vP}{' '}<span class="rd">в {m.prep}</span>{' '}{yr}</> : <>{d.cases.nom}{' '}<span class="rd">в {m.prep}</span>{' '}{yr}</>}</h1>
+          <p class="sub">{seasonalAdvice ? 'Пляж, риф или экскурсии: выбор бухты и маршрута.' : `${lbl.verdict}. ${d.region} — ${d.sub}.`}</p>
+          <p class="byl">
+            <a href="/about/" class="byl-a">Никита Зайцев</a> ·
+            <a href="https://t.me/traveltriberu" target="_blank" rel="noopener">@traveltriberu</a> ·
+            <span>был лично на 7 континентах</span>
+          </p>
+          <TripSaveButton slug={d.slug} nom={d.cases.nom} monthIdx={monthIdx} />
+        </header>
 
-      <p class="lead">{text}</p>
+        <p class="lead">{text}</p>
+      </div>
 
       {seasonalSections.map((section) => (
-        <section class="sec">
-          <div class="shead"><h2>{section.title}</h2></div>
-          {section.paragraphs.map((paragraph) => <p class="txt">{paragraph}</p>)}
-          {section.action && <p class="findcta"><a class="find" href={section.action.href} data-cta-id={`seasonal_${d.slug}_${m.slug}_${section.action.id}`} rel="sponsored noopener" target="_blank">{section.action.label}</a></p>}
-          {section.secondAction && <p class="findcta"><a class="find" href={section.secondAction.href} data-cta-id={`seasonal_${d.slug}_${m.slug}_${section.secondAction.id}`} rel="sponsored noopener" target="_blank">{section.secondAction.label}</a></p>}
-          {section.image && <figure class="seasonal-photo"><Image src={section.image} alt={section.photo.alt} width={Math.min(1200, section.image.width)} widths={[400, 800, 1200]} sizes="(max-width: 760px) 100vw, 960px" formats={['webp']} loading="lazy" /></figure>}
+        <section class:list={['sec', 'trip-note', { 'has-photo': section.image }]}>
+          <div class="trip-copy">
+            <div class="shead"><h2>{section.title}</h2></div>
+            {section.paragraphs.map((paragraph) => <p class="txt">{paragraph}</p>)}
+            {section.action && <p class="findcta"><a class="find" href={section.action.href} data-cta-id={`seasonal_${d.slug}_${m.slug}_${section.action.id}`} rel="sponsored noopener" target="_blank">{section.action.label}</a></p>}
+            {section.secondAction && <p class="findcta"><a class="find" href={section.secondAction.href} data-cta-id={`seasonal_${d.slug}_${m.slug}_${section.secondAction.id}`} rel="sponsored noopener" target="_blank">{section.secondAction.label}</a></p>}
+          </div>
+          {section.image && <figure class="seasonal-photo"><Image src={section.image} alt={section.photo.alt} width={Math.min(1200, section.image.width)} widths={[400, 800, 1200]} sizes="(max-width: 900px) calc(100vw - 32px), (max-width: 1280px) 40vw, 510px" format="webp" loading="lazy" /></figure>}
         </section>
       ))}
       {seasonalAdvice && <p class="txt"><a href={seasonalAdvice.next.href}>{seasonalAdvice.next.label}</a>.</p>}
 
-      <section class="sec">
-        <div class="shead"><h2>{seasonalAdvice ? `Погода в Хургаде в ${m.prep}` : `Погода ${d.cases.loc} в ${m.prep}`}</h2></div>
-        {monthWeather ? (
-          <>
-            <ul class="facts">
-              <li><span class="fk">Температура</span><span class="fv">{monthWeather.temp}</span></li>
-              <li><span class="fk">Осадки</span><span class="fv">{monthWeather.rain}</span></li>
-              <li><span class="fk">Тип климата</span><span class="fv">{weatherBucket.label}</span></li>
-            </ul>
-            <p class="wnote">{seasonalAdvice ? 'Это средние температуры месяца, а не прогноз на ваши даты. Для другого курорта и морской прогулки проверьте погоду отдельно.' : `Замер по городу ${monthWeather.city}.`}</p>
-          </>
-        ) : (
-          <p class="wnote">{weatherBucket.summary}. Точные температуры по месяцам — в <a href="/seasons/">таблице сезонов</a>.</p>
-        )}
-      </section>
+      <div class="trip-summary">
+        <section class="sec">
+          <div class="shead"><h2>{seasonalAdvice ? `Погода в Хургаде в ${m.prep}` : `Погода ${d.cases.loc} в ${m.prep}`}</h2></div>
+          {monthWeather ? (
+            <>
+              <ul class="facts">
+                <li><span class="fk">Температура</span><span class="fv">{monthWeather.temp}</span></li>
+                <li><span class="fk">Осадки</span><span class="fv">{monthWeather.rain}</span></li>
+                <li><span class="fk">Тип климата</span><span class="fv">{weatherBucket.label}</span></li>
+              </ul>
+              <p class="wnote">{seasonalAdvice ? 'Это средние температуры месяца, а не прогноз на ваши даты. Для другого курорта и морской прогулки проверьте погоду отдельно.' : `Замер по городу ${monthWeather.city}.`}</p>
+            </>
+          ) : (
+            <p class="wnote">{weatherBucket.summary}. Точные температуры по месяцам — в <a href="/seasons/">таблице сезонов</a>.</p>
+          )}
+        </section>
 
-      <section class="sec">
-        <div class="shead"><h2>Кратко: формат поездки</h2></div>
-        <ul class="facts">
-          <li><span class="fk">Виза</span><span class="fv"><a href={`/visa/${d.slug}/`}>{VISA_LABEL[d.visa]}</a></span></li>
-          <li><span class="fk">Бюджет</span><span class="fv">{seasonalAdvice ? 'Под даты, отель и состав поездки' : BUDGET_LABEL[d.budget]}</span></li>
-          {!seasonalAdvice && flightFrom > 0 && <li><span class="fk">Перелёт из Москвы</span><span class="fv">от ${flightFrom} в одну сторону</span></li>}
-          {!seasonalAdvice && hotelFrom > 0 && <li><span class="fk">Отель эконом</span><span class="fv">от ${hotelFrom}/ночь</span></li>}
-          {!seasonalAdvice && weekTotal && <li><span class="fk">Неделя эконом</span><span class="fv">от ${weekTotal} на человека</span></li>}
-        </ul>
-        {!seasonalAdvice && flightFrom > 0 && iata && (
-          <p class="findcta"><a class="find" href={aviasalesRoute('MOW', iata, `trips_${m.slug.replaceAll('-', '_')}_${d.slug.replaceAll('-', '_')}`, monthIdx)} rel="sponsored noopener" target="_blank">Найти перелёт Москва — {d.cases.nom} от ${flightFrom}</a> </p>
-        )}
-      </section>
+        <section class="sec">
+          <div class="shead"><h2>Кратко: формат поездки</h2></div>
+          <ul class="facts">
+            <li><span class="fk">Виза</span><span class="fv"><a href={`/visa/${d.slug}/`}>{VISA_LABEL[d.visa]}</a></span></li>
+            <li><span class="fk">Бюджет</span><span class="fv">{seasonalAdvice ? 'Под даты, отель и состав поездки' : BUDGET_LABEL[d.budget]}</span></li>
+            {!seasonalAdvice && flightFrom > 0 && <li><span class="fk">Перелёт из Москвы</span><span class="fv">от ${flightFrom} в одну сторону</span></li>}
+            {!seasonalAdvice && hotelFrom > 0 && <li><span class="fk">Отель эконом</span><span class="fv">от ${hotelFrom}/ночь</span></li>}
+            {!seasonalAdvice && weekTotal && <li><span class="fk">Неделя эконом</span><span class="fv">от ${weekTotal} на человека</span></li>}
+          </ul>
+          {!seasonalAdvice && flightFrom > 0 && iata && (
+            <p class="findcta"><a class="find" href={aviasalesRoute('MOW', iata, `trips_${m.slug.replaceAll('-', '_')}_${d.slug.replaceAll('-', '_')}`, monthIdx)} rel="sponsored noopener" target="_blank">Найти перелёт Москва — {d.cases.nom} от ${flightFrom}</a> </p>
+          )}
+        </section>
+      </div>
 
       {status !== 'X' && <PackingRelatedGuides country={d.slug} month={m.slug} title="Что выбрать до бронирования" />}
 
@@ -514,7 +520,6 @@ const tourOffer = preferredTourCountry(d.slug, `trip_${d.slug}_${m.slug}`);
 .find:hover{color:var(--gold)}
 .seasonal-photo{max-width:960px;margin:1.4rem 0 0}
 .seasonal-photo :global(img){display:block;width:100%;height:auto}
-.seasonal-photo figcaption{font-size:.82rem;line-height:1.5;color:var(--mid);margin-top:.5rem}
 .adm{font-size:.6rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--mid)}
 .adm-row{margin-top:.55rem;font-size:.66rem;color:var(--mid)}
 

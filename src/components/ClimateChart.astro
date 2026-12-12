@@ -40,34 +40,14 @@ const PAD = 19;       // место под подпись над и под ст�
 const usable = PLOT_H - PAD * 2;
 const yOf = (t: number) => PAD + (1 - (t - lo) / (hi - lo)) * usable;
 
-// Цвет по градусам: холод синий, тепло жёлтое, жара красная. Это смысл, а не
-// украшение — тот же язык, что у любого прогноза погоды.
-const STOPS: [number, string][] = [
-  [-10, '#2f5fc4'], [0, '#5a8fdc'], [10, '#bcd7ee'], [18, '#f5ebb0'],
-  [26, '#eaa73c'], [32, '#d94f2c'], [40, '#b8261f'],
-];
-const hex2rgb = (h: string) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
-const colorAt = (t: number) => {
-  if (t <= STOPS[0][0]) return STOPS[0][1];
-  if (t >= STOPS[STOPS.length - 1][0]) return STOPS[STOPS.length - 1][1];
-  for (let k = 1; k < STOPS.length; k++) {
-    if (t <= STOPS[k][0]) {
-      const [t0, c0] = STOPS[k - 1], [t1, c1] = STOPS[k];
-      const f = (t - t0) / (t1 - t0);
-      const a = hex2rgb(c0), b = hex2rgb(c1);
-      const c = a.map((v, j) => Math.round(v + (b[j] - v) * f));
-      return `rgb(${c[0]} ${c[1]} ${c[2]})`;
-    }
-  }
-  return STOPS[STOPS.length - 1][1];
-};
+// Диапазон задают высота столбца и две числовые подписи.
 const minus = (n: number) => (n < 0 ? `−${Math.abs(n)}` : String(n));
 
 const temps = months.map((m) => {
   const [mn, mx] = m.t!;
   const top = yOf(mx);
   const h = Math.max(4, yOf(mn) - top);
-  return { ...m, mn, mx, top: top.toFixed(1), h: h.toFixed(1), labTop: (top - 15).toFixed(1), c1: colorAt(mx), c2: colorAt(mn) };
+  return { ...m, mn, mx, top: top.toFixed(1), h: h.toFixed(1), labTop: (top - 15).toFixed(1) };
 });
 
 const RAIN_H = 92;
@@ -98,7 +78,7 @@ const city = data.city as string | undefined;
     {temps.map((m) => (
       <li class="cc-col">
         <b class="cc-lab cc-lab--max" style={`top:${m.labTop}px`}>{minus(m.mx)}</b>
-        <i class="cc-bar" style={`top:${m.top}px;height:${m.h}px;background:linear-gradient(180deg, ${m.c1}, ${m.c2})`} aria-hidden="true"></i>
+        <i class="cc-bar" style={`top:${m.top}px;height:${m.h}px`} aria-hidden="true"></i>
         <b class="cc-lab cc-lab--min" style={`top:calc(${m.top}px + ${m.h}px + 3px)`}>{minus(m.mn)}</b>
         <span class="cc-m">{m.label}</span>
       </li>
@@ -156,10 +136,11 @@ const city = data.city as string | undefined;
 .cc-bar {
   position: absolute; left: 12%; right: 12%;
   display: block;
+  background: var(--ink);
 }
 .cc-bar--rain {
   bottom: var(--foot);
-  background: color-mix(in srgb, #1d40ae 72%, var(--bg, #f4f5f7));
+  background: var(--mid);
 }
 .cc-lab {
   position: absolute; left: 0; right: 0;

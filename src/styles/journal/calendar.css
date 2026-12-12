@@ -67,3 +67,34 @@ html[data-journal] #main :is(.evt-list,.evh-top,.bv-rf-list,.pack-list) {min-wid
 @media(min-width:901px){
   html[data-journal] #main .evh-top {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem var(--gutter)}
 }
+
+
+/* На развороте сводка стоит рядом с названием, а снимок напротив своего абзаца. */
+@media (min-width:901px) {
+  html[data-journal] #main :is(.trip-opening,.seasons-header,.trip-summary,.trip-note.has-photo) {
+    display:grid;
+    grid-template-columns:minmax(0,7fr) minmax(0,5fr);
+    gap:0 clamp(1.5rem,3.8vw,3rem);
+    align-items:start;
+  }
+  html[data-journal] #main .trip-opening {padding:0 0 1.5rem;border-bottom:1px solid var(--ink)}
+  html[data-journal] #main .trip-opening .hero {border:0;padding:0;margin:0}
+  html[data-journal] #main :is(.trip-opening,.seasons-header) h1 {font-size:clamp(2.35rem,4.1vw,3.6rem)}
+  html[data-journal] #main .trip-opening .sub {grid-column:1/-1;margin:0}
+  html[data-journal] #main .seasons-header .seasons-tldr {grid-column:2;grid-row:1/3}
+  html[data-journal] #main .seasons-header .seasons-byline {grid-column:1;align-self:start;margin:0}
+  html[data-journal] #main :is(.trip-opening .lead,.seasons-header .seasons-tldr) {
+    align-self:center;
+    max-width:none;
+    margin:0;
+    padding:.95rem 1.1rem;
+    border-left:2px solid var(--gold);
+    background:var(--card);
+  }
+  html[data-journal] #main .trip-summary {grid-template-columns:repeat(2,minmax(0,1fr))}
+  html[data-journal] #main .trip-summary .fv {min-width:0;max-width:67%;text-align:right}
+  html[data-journal] #main .trip-note.has-photo {align-items:center}
+  html[data-journal] #main .trip-note.has-photo .seasonal-photo {margin:0;max-width:none;min-width:0}
+  html[data-journal] #main .trip-note.has-photo:nth-of-type(odd) {grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+  html[data-journal] #main .trip-note.has-photo:nth-of-type(odd) .seasonal-photo {grid-column:1;grid-row:1}
+}
