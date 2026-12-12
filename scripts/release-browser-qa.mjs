@@ -38,7 +38,9 @@ let browser;
 try {
   if (!preview) proof.identityBefore = await identity();
   browser = await chromium.launch();
-  for (const path of paths) {
+  for (const [index,path] of paths.entries()) {
+    if (!preview && index > 0 && index % 20 === 0)
+      assert.deepEqual(await identity(), proof.identityBefore, 'Production changed between URL batches');
     const context = await browser.newContext({ serviceWorkers: 'block' });
     try {
       const page = await context.newPage();
@@ -47,6 +49,16 @@ try {
       for (const width of WIDTHS) {
         const row = { path, width, findings: [] };
         try {
+          if (/^\/(?:zen_|yandex_)/.test(path)) {
+            const response = await page.request.get(origin + path);
+            assert.equal(response.status(), 200);
+            assert.ok((await response.text()).trim(), 'Empty verification response');
+            await response.dispose();
+            row.passed = true;
+            proof.rows.push(row);
+            save();
+            continue;
+          }
           row.findings = await checkPageStructure(page, `${origin}${path}?release_qa=${Date.now()}`, width, { live: !preview });
           const galleries = page.locator('.post-gallery');
           const articleSlug = path.match(/^\/blog\/([a-z0-9-]+)\/$/)?.[1];
@@ -119,7 +131,9 @@ try {
                 new Promise(resolve => setTimeout(resolve, 8000))]));
               await page.screenshot({ path: `${prefix}-photo.png` });
             }
-            await page.locator('footer').last().scrollIntoViewIfNeeded();
+            const footer = page.locator('footer').last();
+            if (await footer.count()) await footer.scrollIntoViewIfNeeded();
+            await page.evaluate(() => window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
             await page.screenshot({ path: `${prefix}-footer.png` });
           }
         } catch (error) { row.findings.push(String(error)); }
