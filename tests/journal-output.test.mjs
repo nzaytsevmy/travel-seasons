@@ -37,4 +37,3 @@ test('Идентификатор допустим в адресе, но не в 
   assert.ok(run('<style>p{text-wrap:pretty}</style>').includes('type.webkit'));
   assert.deepEqual(run('<img src="/a.webp" alt="Храм Гергети в Грузии">'), []);
 });
-
