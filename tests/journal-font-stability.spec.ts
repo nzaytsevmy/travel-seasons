@@ -28,10 +28,16 @@ for (const [path, anchor] of earlyLayout) {
     });
     let resume!: () => void;
     const hold = new Promise<void>(resolve => { resume = resolve; });
+    // На /bezviz/ проверяем оба перехода: системный шрифт → кириллица → цифры и заголовок.
+    let startCyrillic!: () => void;
+    const cyrillic = new Promise<void>(resolve => { startCyrillic = resolve; });
+    if (anchor !== '.bv-section') startCyrillic();
     let headline = false, latin = false;
     await page.route(/\.woff2(\?|$)/i, async route => {
       const url = route.request().url();
-      if (!url.includes('golos-text-cyrillic')) {
+      if (url.includes('golos-text-cyrillic')) {
+        await cyrillic;
+      } else {
         if (url.includes('old-standard-tt-700-normal')) headline = true;
         if (/golos[^/]*latin/i.test(url)) latin = true;
         await hold;
@@ -40,7 +46,8 @@ for (const [path, anchor] of earlyLayout) {
     });
     const position = () => page.locator(anchor).first().evaluate(el => {
       const {x, width} = el.getBoundingClientRect();
-      return {x, width};
+      const noteWidth = el.querySelector('.bv-note')?.getBoundingClientRect().width ?? 0;
+      return {x, width, noteWidth};
     });
     const legalHeadings = async () => {
       const lines = [];
@@ -68,6 +75,12 @@ for (const [path, anchor] of earlyLayout) {
     let start, headingBefore;
     try {
       await page.goto(path,{waitUntil:'domcontentloaded'});
+      if (anchor === '.bv-section') {
+        await page.locator('.bv-note').first().waitFor({state:'visible'});
+        await page.evaluate(() => new Promise<void>(resolve =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+        startCyrillic();
+      }
       const cyr = await page.evaluate(async () => {
         const faces = await document.fonts.load('400 18px "Golos Text Variable"','Текст');
         await new Promise(requestAnimationFrame);
@@ -77,7 +90,7 @@ for (const [path, anchor] of earlyLayout) {
       await expect.poll(() => headline && latin).toBe(true);
       start = await position();
       headingBefore = await legalHeadings();
-    } finally { resume(); }
+    } finally { startCyrillic(); resume(); }
     const faces = await page.evaluate(async () => {
       const requests = await Promise.all([
         document.fonts.load('700 60px "Old Standard TT"','Заголовок'),
@@ -99,6 +112,10 @@ for (const [path, anchor] of earlyLayout) {
     }
     expect(Math.abs(start.x - end.x)).toBeLessThanOrEqual(1);
     expect(Math.abs(start.width - end.width)).toBeLessThanOrEqual(1);
+    if (anchor === '.bv-section') {
+      expect(start.noteWidth).toBeGreaterThan(0);
+      expect(Math.abs(start.noteWidth - end.noteWidth)).toBeLessThanOrEqual(1);
+    }
     if (browserName === 'chromium') {
       const cls = await page.evaluate(() => (window as Window & {journalCls: number}).journalCls);
       expect(cls).toBeLessThan(.1);

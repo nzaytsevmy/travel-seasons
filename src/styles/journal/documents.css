@@ -10,6 +10,9 @@ html[data-journal] #main .bv-head h1 {max-width:15em}
 html[data-journal] #main :is(.cp-lede,.bv-lede,.cmpg-tldr,.va-lead,.cards-hero__lede,.visa-list li,.bv-answer,.visa-block p,.bank-block p,.quick-tldr p,.prep-lead,.visa-prep-lead) {
   font:400 clamp(1.0625rem,1.4vw,1.125rem)/1.56 var(--ff-body);text-align:left;color:var(--ink);max-width:calc(67 * var(--golos-ch));
 }
+/* Ширина строк не зависит от того, успела ли загрузиться цифра 0 из Golos. */
+html[data-journal] #main .bv-head .bv-lede {max-width:calc(68 * var(--golos-ch))}
+html[data-journal] #main .bv-section .bv-note {max-width:calc(62 * var(--golos-ch))}
 html[data-journal] #main :is(.visa-block,.bv-section,.va-section,.cards-banks,.cards-rules,.cards-faq,.cp-section,.cmpg-section,.visa-prep,.faq-block,.va-faq) {
   max-width:none;background:none;border:0;border-top:1px solid var(--hair);margin:1.65rem 0 0;padding:1.35rem 0 0;
 }
