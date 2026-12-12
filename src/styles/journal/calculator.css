@@ -1,0 +1,39 @@
+/* Смета */
+html[data-journal] .tc .tc-hero {padding-block:clamp(1.6rem,4vw,3.8rem) 1.8rem}
+html[data-journal] .tc #tcForm {border-block:2px solid var(--ink);padding-block:1.3rem}
+html[data-journal] .tc .tc-container {padding-inline:var(--edge)}
+html[data-journal] .tc .tc-workbench .tc-container {padding:0}
+html[data-journal] .tc .tc-input,
+html[data-journal] .tc .tc-stepper,
+html[data-journal] .tc .tc-add-country,
+html[data-journal] .tc .tc-expense input:not([type=checkbox]),
+html[data-journal] .tc .tc-personal-section input[type=number] {
+  border:1px solid var(--mid);background-color:var(--card);box-shadow:none;
+}
+html[data-journal] .tc .tc-field-label {font:600 .85rem/1.35 var(--ff-body);color:var(--mid)}
+html[data-journal] .tc .tc-seg {border:none;border-block:1px solid var(--hair);gap:.6rem}
+html[data-journal] .tc .tc-seg-btn {color:var(--mid);border:0;padding-inline:.15rem;background:none}
+html[data-journal] .tc .tc-seg-btn.active {background:none;color:var(--gold);font-weight:600;text-decoration:underline 2px var(--gold);text-underline-offset:.3em}
+html[data-journal] .tc .tc-result-section {position:static}
+html[data-journal] .tc .tc-result-tag {font-family:var(--ff-mono);font-size:1.1rem;font-weight:400}
+html[data-journal] .tc .tc-hero-amount {font-weight:400;font-variant-numeric:tabular-nums}
+html[data-journal] .tc .tc-hero-total {border-top:1px dashed var(--mid);margin-top:1rem}
+html[data-journal] .tc .tc-result :is(.tc-expense,.tc-cat,.tc-cats,.tc-utility) {border-color:var(--hair)}
+html[data-journal] .tc .tc-result :is(.tc-meta-pill,.tc-season-pill,.tc-visa-pill) {background:transparent;border:0;padding:0;color:var(--mid);border-radius:0}
+html[data-journal] .tc .tc-result .tc-visa-pill {color:var(--gold)}
+html[data-journal] .tc .tc-nudge-icon {display:none}
+html[data-journal] .tc .tc-cta-block {border-top:1px dashed var(--mid);padding-top:.75rem}
+html[data-journal] .tc .tc-cta-block :is(.tc-cta-primary,.tc-cta-side) {min-height:44px;background:transparent;color:var(--gold);text-decoration:underline 1px #1d40ae66;text-underline-offset:.22em;padding-inline:0;border:none;text-align:left;justify-content:start}
+html[data-journal] .tc .tc-error-message {line-height:1.55;margin-bottom:1rem}
+html[data-journal] .tc .error-tag {color:var(--ink);transform:none;border:1px solid var(--ink);border-radius:0;margin-right:.5rem}
+html[data-journal] .tc .tc-personal-section input[aria-invalid=true] {border:2px solid var(--ink);background:var(--card);outline-color:var(--gold)}
+html[data-journal] .tc .tc-expense {border-color:var(--hair)}
+html[data-journal] .tc .tc-section {background:transparent}
+html[data-journal] .tc .tc-example {border-radius:0;box-shadow:none}
+@media(max-width:560px){
+  html[data-journal] .tc .tc-seg {gap:.4rem}
+  html[data-journal] .tc .tc-seg-btn {font-size:.93rem}
+  html[data-journal] .tc .tc-workbench {gap:1.4rem}
+  html[data-journal] .tc .tc-form-extra {flex-wrap:wrap}
+  html[data-journal] .tc .tc-add-country {flex-basis:100%}
+}

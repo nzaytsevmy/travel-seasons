@@ -1,11 +1,18 @@
 ---
 import '../styles/global.css';
+import homeStyles from '../styles/journal/home.css?inline';
+import destinationStyles from '../styles/journal/destination.css?inline';
+import articleStyles from '../styles/journal/article.css?inline';
+import calculatorStyles from '../styles/journal/calculator.css?inline';
+import seasonsStyles from '../styles/journal/seasons.css?inline';
+import journalSheet from '../styles/journal.css?inline';
+import { journalPage } from '../utils/journal.js';
 import SwissHeader from '../components/SwissHeader.astro';
 import CookieConsent from '../components/CookieConsent.astro';
 import { classifyPage, MONETIZATION_EXPERIMENT } from '../data/monetization.js';
 
 // Golos Text (variable, единственный гротеск бренда) — self-hosted @font-face
-// с font-display:optional (ниже, в <head>). Vite отдаёт хешированные URL
+// с режимом загрузки по редакции (ниже, в <head>). Vite отдаёт хешированные URL
 // (immutable-кэш). Заменяет прежний импорт @fontsource-variable/.../index.css
 // (font-display:swap → FOUT → CLS). preload только cyrillic (основной язык RU).
 import golosCyr from '@fontsource-variable/golos-text/files/golos-text-cyrillic-wght-normal.woff2';
@@ -47,6 +54,7 @@ interface Props {
   ogImageAlt?: string;
   ldJson?: object;
   structuredDataAtEnd?: boolean;
+  heroOverlay?: boolean;
   deferHomePhotos?: boolean;
   preloadJournalFonts?: boolean;
   destinationFontProfile?: 'full' | 'year';
@@ -72,6 +80,7 @@ const {
   ogImageAlt = ogImage ? title : 'TravelTribe — куда поехать и когда: сезоны, визы и бюджет. Гергети, Грузия',
   ldJson,
   structuredDataAtEnd = false,
+  heroOverlay = false,
   deferHomePhotos = false,
   preloadJournalFonts = false,
   destinationFontProfile,
@@ -85,6 +94,9 @@ const {
   noTransitions = false,
   monetizationDestination,
 } = Astro.props;
+const edition = journalPage(Astro.url.pathname);
+const sheet = { home: homeStyles, article: articleStyles, seasons: seasonsStyles, destination: destinationStyles, calculator: calculatorStyles };
+const golosDisplay = edition ? 'swap' : 'optional';
 const useJournalFonts = preloadJournalFonts || Boolean(destinationFontProfile);
 
 const monetizationPage = classifyPage(Astro.url.pathname);
@@ -107,7 +119,7 @@ const golosFontFace = [
   ['latin-ext', golosLatExt, 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF'],
   ['latin', golosLat, 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD'],
 ].map(([, url, range]) =>
-  `@font-face{font-family:'Golos Text Variable';font-style:normal;font-display:optional;font-weight:400 900;src:url(${url}) format('woff2-variations');unicode-range:${range}}`
+  `@font-face{font-family:'Golos Text Variable';font-style:normal;font-display:${golosDisplay};font-weight:400 900;src:url(${url}) format('woff2-variations');unicode-range:${range}}`
 ).join('');
 
 // Кириллица и латиница врозь: браузер тянет только нужный сабсет. Заголовки и
@@ -129,13 +141,13 @@ const journalFontFace = [
 const HOME_LAT_R = 'U+0020-007E,U+00A0-00BF,U+00D7,U+00F7,U+2000-206F,U+20AC,U+20BD,U+2116,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD';
 const DEST_LAT_R = 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD';
 const homeFontFace = useJournalFonts ?
-  `@font-face{font-family:'Golos Text Variable';font-style:normal;font-display:optional;font-weight:400 900;src:url(${destinationFontProfile ? destinationLatin : homeGolosLat}) format('woff2-variations');unicode-range:${destinationFontProfile ? DEST_LAT_R : HOME_LAT_R}}` +
+  `@font-face{font-family:'Golos Text Variable';font-style:normal;font-display:${golosDisplay};font-weight:400 900;src:url(${destinationFontProfile ? destinationLatin : homeGolosLat}) format('woff2-variations');unicode-range:${destinationFontProfile ? DEST_LAT_R : HOME_LAT_R}}` +
   [['Old Standard TT', 400, homeOst], ['Old Standard TT', 700, homeOstB], ['PT Mono', 400, homeMono]].map(([family, weight, url]) =>
     `@font-face{font-family:'${family}';font-style:normal;font-display:swap;font-weight:${weight};src:url(${url}) format('woff2');unicode-range:${CYR_R},${HOME_LAT_R}}`
   ).join('') : '';
 // Keep the original outlines while avoiding extra complete fonts for ₽ or í.
 const destinationFontFace = destinationFontProfile ?
-  `@font-face{font-family:'Golos Text Variable';font-style:normal;font-display:optional;font-weight:400 900;src:url(${destinationRuble}) format('woff2-variations');unicode-range:U+20BD}` +
+  `@font-face{font-family:'Golos Text Variable';font-style:normal;font-display:${golosDisplay};font-weight:400 900;src:url(${destinationRuble}) format('woff2-variations');unicode-range:U+20BD}` +
   `@font-face{font-family:'Old Standard TT';font-style:italic;font-display:swap;font-weight:400;src:url(${destinationFontProfile === 'year' ? destinationYear : destinationItalic}) format('woff2');unicode-range:${destinationFontProfile === 'year' ? 'U+0030-0039' : `${CYR_R},${LAT_R}`}}` : '';
 
 // Baseline entity graph — Organization + WebSite эмитятся на КАЖДОЙ
@@ -197,7 +209,7 @@ const finalLd = {
 };
 ---
 <!DOCTYPE html>
-<html lang="ru" prefix="og: https://ogp.me/ns#">
+<html lang="ru" data-journal={edition} prefix="og: https://ogp.me/ns#">
 <head>
   <meta charset="UTF-8" />
   {Astro.url.pathname.replace(/\/$/, '') === '/calculator' && <script is:inline id="calculatorPrivacy">
@@ -272,13 +284,7 @@ const finalLd = {
   {destinationFontProfile && [homeOst, destinationFontProfile === 'year' ? destinationYear : destinationItalic, destinationRuble].map(href =>
     <link rel="preload" as="font" type="font/woff2" href={href} crossorigin="anonymous" />)}
 
-  <!-- Шрифты: один гротеск Golos Text (variable). @font-face с font-display:optional
-       объявлен здесь (не через fontsource index.css со swap → это и давало CLS).
-       preload cyrillic + latin — двух сабсетов, что реально используются на любой странице
-       (кириллица + цифры/латиница). Под optional браузер применяет шрифт, только если тот
-       готов в окно ~100мс; без preload на длинных страницах часть текста рендерилась в
-       fallback → разъезд высоты (blog-japan). cyrillic-ext/latin-ext (редкие глифы) не
-       преложены намеренно. Newsreader/Onest убраны 2026-05-23. JetBrains Mono — в global.css. -->
+  <!-- У дневника swap и локальные кириллические и латинские подмножества. -->
   <link rel="preload" as="font" type="font/woff2" href={golosCyr} crossorigin="anonymous" />
   <link rel="preload" as="font" type="font/woff2" href={useJournalFonts ? (destinationFontProfile ? destinationLatin : homeGolosLat) : golosLat} crossorigin="anonymous" />
   {deferHomePhotos && <script is:inline>
@@ -391,6 +397,7 @@ const finalLd = {
        bfcache на back/forward). Сайт статичный — нативные полные загрузки надёжнее,
        кастомных transition-анимаций не было. Все скрипты инициализируются на каждой
        полной загрузке (прямые вызовы init), astro:page-load-листенеры стали no-op. -->
+  {edition && <style is:inline data-diary set:html={journalSheet + sheet[edition]}></style>}
 </head>
 <body
   data-page-type={monetizationContext.type}
@@ -449,7 +456,8 @@ const finalLd = {
   <a href="#main" class="skip-link">Перейти к контенту</a>
 
   <!-- Единое верхнее меню (Swiss) на всём сайте -->
-  <SwissHeader />
+  {edition && <div class="paper-grain" aria-hidden="true"></div>}
+  <SwissHeader heroOverlay={heroOverlay} />
 
   <slot />
 

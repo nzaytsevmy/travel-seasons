@@ -66,3 +66,18 @@ export function typo(text) {
   });
   return t;
 }
+
+// Обрабатывает только видимую русскую строку, никогда URL, код или значения атрибутов.
+export function journalTypography(text) {
+  if (typeof text !== 'string' || !text) return text;
+  return text.split(/((?:https?:\/\/|www\.)[^\s<>]+|\S+@\S+\.\S+)/giu)
+    .map((part, i) => {
+      if (i % 2) return part;
+      const normalized = part
+        .replace(/(^|[\s(])"([^"\n]*[а-яё][^"\n]*)"(?=$|[\s.,!?…:;)])/giu, '$1«$2»')
+        .replace(/(\p{L}|»)\s+-\s+(?=[\p{L}\d«])/gu, '$1 — ')
+        .replace(/(\d) (?=°|₽|€|\$|%)/gu, '$1\u00a0');
+      return typo(normalized).replace(/(\d{1,3}(?:\u00a0\d{3})+)(?=\u00a0[₽€$])/g,
+        n => n.replaceAll(NBSP, '\u202f'));
+    }).join('');
+}

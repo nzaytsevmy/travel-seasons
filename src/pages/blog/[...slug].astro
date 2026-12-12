@@ -1,4 +1,6 @@
 ---
+import { journalPage } from '../../utils/journal.js';
+const diary = journalPage(Astro.url.pathname);
 import { splitCompounds } from '../../utils/nobr.js';
 // Обзоры турфирм, у которых своя оговорка «покупка не совершалась» — её видно под строкой автора.
 const ОГОВОРКА_ОБЗОРА = new Set(['sletat-ru-2026', 'alean-2026']);
@@ -48,7 +50,7 @@ const heroWebp = typeof post.data.coverImage === 'string' ? null : await getImag
 });
 // AVIF is opt-in after visual review of an individual image. WebP/JPEG remain
 // available to browsers without AVIF; only the supported format is preloaded.
-const heroAvif = coverMeta && post.data.coverAvifQuality ? await getImage({
+const heroAvif = !diary && coverMeta && post.data.coverAvifQuality ? await getImage({
   src: coverMeta, widths: coverWidths, format: 'avif', quality: post.data.coverAvifQuality,
 }) : null;
 const heroJpeg = heroAvif && coverMeta ? await getImage({
@@ -319,6 +321,7 @@ if (faqs.length >= 2) {
   <main id="main" class="post-page">
 
     <article class="post-content">
+      <div class="post-opening">
       <div class="post-meta-top">
         <div class="post-tags">
           {post.data.tags.map(t => <a href={`/blog/tag/${t}/`} class="ptag">{t}</a>)}
@@ -350,6 +353,8 @@ if (faqs.length >= 2) {
 
       {post.data.lead && <p class="post-lead">{post.data.lead}</p>}
 
+      </div>
+
     <figure class="post-cover">
       {heroAvif && heroWebp && heroJpeg && coverMeta ? <picture style="display:block;">
         <source type="image/avif" srcset={heroAvif.srcSet.attribute} sizes={coverSizes} />
@@ -370,7 +375,7 @@ if (faqs.length >= 2) {
         pictureAttributes={{ style: `display:block;` }}
         style={`object-position: ${post.data.coverPosition};`}
       />}
-      {post.data.coverCaption && <figcaption class="post-cover-caption">{post.data.coverCaption}</figcaption>}
+      {!diary && post.data.coverCaption && <figcaption class="post-cover-caption">{post.data.coverCaption}</figcaption>}
     </figure>
 
       {/* Плашки «Как написан этот пост» здесь нет и не будет: это текст «откуда взято и когда сверено»,
@@ -388,10 +393,12 @@ if (faqs.length >= 2) {
         </p>
       )}
 
+      <div class="article-spread">
       <TableOfContents headings={headings} />
 
       <div class="prose" data-prep-inline-target={inlineRouteHref}>
         <Content />
+      </div>
       </div>
 
       {/* Подписка на канал. Ставится СРАЗУ после текста — в точке, где читатель

@@ -1,4 +1,6 @@
 ---
+import { journalPage } from '../utils/journal.js';
+const diary = journalPage(Astro.url.pathname);
 // Краткий hub для каждой страны: /<slug>/
 // «Если коротко» — visa + сезоны + бюджет + связанные посты + FAQ.
 //
@@ -441,7 +443,7 @@ if (guide?.itinerary?.length) {
 
     {coverImage && (
       <figure class="om-hero">
-        <Image src={coverImage} alt={d.cases.nom} widths={HERO_WIDTHS} sizes={HERO_SIZES} formats={['webp']} quality={72} loading="eager" fetchpriority="high" />
+        <Image src={coverImage} alt={d.slug === 'turkey' ? 'Воздушные шары над долинами Каппадокии на рассвете, Турция' : d.cases.nom} widths={HERO_WIDTHS} sizes={HERO_SIZES} formats={['webp']} quality={72} loading="eager" fetchpriority="high" />
       </figure>
     )}
 
@@ -450,16 +452,17 @@ if (guide?.itinerary?.length) {
         <h1>{d.cases.nom} <span class="om-yr">{yr}</span></h1>
         <p class="om-lead">{lead}</p>
       </div>
-      <div class="om-answer">
+      <div class:list={['om-answer', { 'boarding-pass': diary }]}>
+        {diary && <p class="ticket-title">TravelTribe · Сводка маршрута</p>}
         <dl class="om-facts">
-          <div><dt>{domestic ? 'Документы' : 'Виза россиянам'}</dt><dd>{визаКоротко}</dd></div>
+          <div><dt>{domestic ? 'Документы' : 'Виза россиянам'}</dt><dd><span class:list={{ stamp: diary && !domestic }}>{визаКоротко}</span></dd></div>
           <div><dt>Лучшие месяцы</dt><dd>{bestMonths.length ? лучшиеВКарточке : 'круглый год'}</dd></div>
           <div><dt>Бюджет в день</dt><dd>{бюджетКоротко}</dd></div>
           {flightFrom && <div><dt>Перелёт из Москвы</dt><dd>от ${flightFrom}</dd></div>}
           {weekTotal && <div><dt>Неделя на одного</dt><dd>от ${weekTotal}</dd></div>}
         </dl>
         {билеты && flightFrom && (
-          <a class="om-btn" href={билеты} rel="sponsored nofollow noopener" target="_blank">Билеты {d.cases.vP} от ${flightFrom}</a>
+          <a class:list={['om-btn', { 'aff-btn': diary }]} href={билеты} rel="sponsored nofollow noopener" target="_blank">{diary ? 'Проверить рейсы' : 'Билеты'} {d.cases.vP} от ${flightFrom}</a>
         )}
       </div>
       <div class="om-byline">
@@ -499,14 +502,14 @@ if (guide?.itinerary?.length) {
             {inline.slice(0, 2).map((p) => (
               <figure>
                 <Image src={p.img} alt={p.alt} widths={HALF_WIDTHS} sizes={HALF_SIZES} formats={['webp']} quality={78} loading="lazy" />
-                <figcaption>{typo(p.caption)}</figcaption>
+                {!diary && <figcaption>{typo(p.caption)}</figcaption>}
               </figure>
             ))}
           </div>
         ) : photosAfter('highlights').map((p) => (
           <figure class="om-figure">
             <Image src={p.img} alt={p.alt} widths={[640, 828, 1080, 1520]} sizes={FIG_SIZES} formats={['webp']} quality={72} loading="lazy" />
-            <figcaption>{typo(p.caption)}</figcaption>
+            {!diary && <figcaption>{typo(p.caption)}</figcaption>}
           </figure>
         ))}
         {guide.highlights?.length > 0 && (
@@ -531,7 +534,7 @@ if (guide?.itinerary?.length) {
           {виды.map((p) => (
             <figure>
               <Image src={p.img} alt={p.alt} widths={HALF_WIDTHS} sizes={SIGHT_SIZES} formats={['webp']} quality={78} loading="lazy" />
-              <figcaption>{typo(p.caption)}</figcaption>
+              {!diary && <figcaption>{typo(p.caption)}</figcaption>}
             </figure>
           ))}
         </div>
@@ -579,7 +582,7 @@ if (guide?.itinerary?.length) {
     {широкий && (
       <figure class="om-wide">
         <Image src={широкий.img} alt={широкий.alt} width={Math.min(1800, широкий.img.width)} widths={[640, 828, 1080, 1280, 1800]} sizes={HERO_SIZES} formats={['webp']} quality={78} loading="lazy" />
-        <figcaption>{typo(широкий.caption)}</figcaption>
+        {!diary && <figcaption>{typo(широкий.caption)}</figcaption>}
       </figure>
     )}
 
@@ -592,7 +595,7 @@ if (guide?.itinerary?.length) {
         {inline.length < 2 && photosAfter('itinerary').map((p) => (
           <figure class="om-figure">
             <Image src={p.img} alt={p.alt} widths={[640, 828, 1080, 1520]} sizes={FIG_SIZES} formats={['webp']} quality={72} loading="lazy" />
-            <figcaption>{typo(p.caption)}</figcaption>
+            {!diary && <figcaption>{typo(p.caption)}</figcaption>}
           </figure>
         ))}
       </section>
@@ -738,13 +741,13 @@ if (guide?.itinerary?.length) {
         <div class="om-practice">
           <figure class="om-tall">
             <div class="om-fill"><Image src={практика[0].img} alt={практика[0].alt} width={Math.min(900, практика[0].img.width)} widths={HALF_WIDTHS} sizes={HALF_SIZES} formats={['webp']} quality={78} loading="lazy" /></div>
-            <figcaption>{typo(практика[0].caption)}</figcaption>
+            {!diary && <figcaption>{typo(практика[0].caption)}</figcaption>}
           </figure>
           <div>
             {практика.slice(1).map((p) => (
               <figure class="om-inline">
                 <Image src={p.img} alt={p.alt} width={Math.min(900, p.img.width)} widths={HALF_WIDTHS} sizes={HALF_SIZES} formats={['webp']} quality={78} loading="lazy" />
-                <figcaption>{typo(p.caption)}</figcaption>
+                {!diary && <figcaption>{typo(p.caption)}</figcaption>}
               </figure>
             ))}
           </div>

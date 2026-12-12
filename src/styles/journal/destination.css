@@ -1,0 +1,38 @@
+/* Направление */
+html[data-journal] .om {padding-inline:var(--edge)}
+html[data-journal] #main .om-hero {margin:0}
+html[data-journal] #main .om-hero img {height:clamp(220px,32vw,420px);object-position:center 45%}
+html[data-journal] .om .om-top {padding-block:clamp(1.4rem,3vw,2.8rem);column-gap:var(--gutter)}
+html[data-journal] .om .om-title h1 .om-yr {color:var(--mid);font-style:italic;font-weight:400;letter-spacing:-.012em}
+html[data-journal] .om .om-lead {font:400 clamp(1.06rem,1.48vw,1.15rem)/1.6 var(--ff-body); max-width:58ch; margin:1.1rem 0}
+html[data-journal] .om .om-facts>div {border-top:0;border-bottom:1px solid var(--hair);font:400 .86rem/1.45 var(--ff-mono);gap:8px;align-items:center}
+html[data-journal] .om .om-facts>div:first-child {padding-top:0}
+html[data-journal] .om .om-facts>div:last-child {border-bottom:1px dashed var(--mid);padding-bottom:1rem}
+html[data-journal] .om .om-facts :is(dd,dt) {font-weight:400;white-space:normal;min-width:0}
+html[data-journal] .om .om-facts dt {flex:1}
+html[data-journal] .om .om-byline {font-size:.9rem;border:0;padding:0;align-items:center}
+html[data-journal] .om .om-byline img {width:42px;height:50px}
+html[data-journal] .om .om-btn {font-family:var(--ff-body);border-radius:0}
+html[data-journal] .om .om-sec {border-top:2px solid var(--ink);padding-block:clamp(2.5rem,5vw,4.5rem)}
+html[data-journal] .om :is(.om-toc, .om-next) a {text-decoration:underline 1px #1d40ae66;text-underline-offset:.23em}
+html[data-journal] .om :is(.cc-bar,.cc-bar--rain) {background:var(--ink)!important;border-radius:0}
+html[data-journal] .om .cc-bar--rain {background:var(--mid)!important}
+html[data-journal] .om .om-wide {margin-inline:0}
+html[data-journal] .om .om-wide img {height:auto;max-height:520px;aspect-ratio: 2/1}
+@media(min-width:901px){
+  html[data-journal] .om .om-answer {grid-column:9/-1;grid-row:1/3}
+  html[data-journal] .om .om-title {grid-column:1/9}
+  html[data-journal] .om .om-byline {grid-column:1/9;align-self:start}
+  html[data-journal] .om .om-top {grid-template-rows:auto 1fr;row-gap:1rem}
+  html[data-journal] .om .om-pair > :first-child {grid-column:span 7}
+  html[data-journal] .om .om-pair > :last-child {grid-column:span 5}
+  html[data-journal] .om .om-pair img {height:clamp(240px,32vw,414px)}
+}
+@media(min-width:901px) and (max-width:1090px){
+  html[data-journal] .om :is(.om-title,.om-byline) {grid-column:1/8}
+  html[data-journal] .om .om-answer {grid-column:8/-1}
+}
+@media(max-width:900px){
+  html[data-journal] .om .om-top {display:flex;flex-direction:column;gap:1.35rem;align-items:stretch}
+  html[data-journal] .om .om-lead {margin-bottom:0}
+}

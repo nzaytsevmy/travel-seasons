@@ -9,7 +9,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { typo } from '../src/utils/typo.js';
+import { typo, journalTypography } from '../src/utils/typo.js';
 
 const TOKEN = /<!--[\s\S]*?-->|<(script|style|pre|code|textarea|svg|title|noscript|math|kbd|samp)\b[^>]*>[\s\S]*?<\/\1\s*>|<[^>]+>/gi;
 // «в <a>Турцию</a>»: предлог в конце куска текста перед ссылкой или выделением —
@@ -18,17 +18,18 @@ const SHORT_TAIL = /(^|[\s(«„])(в|во|с|со|к|ко|у|о|об|от|до|
 const INLINE_OPEN = /^<(a|b|strong|em|i|span|mark|abbr|time|small|sup|sub)\b/i;
 
 export function typoHtml(html) {
+  const format = /<html\b[^>]*\bdata-journal=/.test(html) ? journalTypography : typo;
   let out = '';
   let last = 0;
   let m;
   TOKEN.lastIndex = 0;
   while ((m = TOKEN.exec(html))) {
-    let text = typo(html.slice(last, m.index));
+    let text = format(html.slice(last, m.index));
     if (INLINE_OPEN.test(m[0]) && SHORT_TAIL.test(text)) text = `${text.slice(0, -1)} `;
     out += text + m[0];
     last = TOKEN.lastIndex;
   }
-  return out + typo(html.slice(last));
+  return out + format(html.slice(last));
 }
 
 function htmlFiles(dir) {

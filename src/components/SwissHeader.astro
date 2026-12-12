@@ -1,4 +1,6 @@
 ---
+interface Props { heroOverlay?: boolean }
+const { heroOverlay = false } = Astro.props;
 // Единый Swiss-хедер для всего сайта (брендбук). Самодостаточный: свои токены,
 // Golos, бургер, active по текущему URL. Подключается один раз в Layout.astro.
 // (Golos @font-face объявлен в Layout.astro — font-display:optional, один раз на сайт.)
@@ -42,13 +44,13 @@ const LINKS = [
 // Пункт подсвечен, если открыт он сам или что-то из его списка.
 const activen = (п) => is(п.href) || (п.под || []).some(([h]) => is(h));
 ---
-<header class={path === '/' ? 'sw-head over' : 'sw-head'}>
+<header class:list={['sw-head', { over: heroOverlay }]}>
   <!-- Верхний ярус: марка и то, ради чего человек остаётся. Раньше эта строка
        лежала ниже сгиба, и до неё доходили не все. Композиция снята с Wallpaper*:
        марка и служебное сверху, меню отдельной строкой под линией. -->
   <div class="wrap band">
     <a class="wm" href="/">TravelTribe</a>
-    {path !== '/' && <span class="claim">60+ стран лично · цены с перелётом</span>}
+    {!heroOverlay && <span class="claim">60+ стран лично · цены с перелётом</span>}
     <button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="navmenu" aria-label="Открыть меню"><span></span><span></span><span></span></button>
   </div>
   <div class="wrap nav">

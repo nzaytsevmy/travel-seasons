@@ -1,0 +1,71 @@
+/* Обложка. Цвет фотографии виден между верхней и нижней зонами с текстом. */
+html[data-journal] .journal .wrap {padding-inline:var(--edge)}
+html[data-journal] .journal .manifest {min-height:clamp(660px,88svh,840px);padding-top:6rem}
+html[data-journal] .journal .veil {
+  background:linear-gradient(to bottom,rgba(8,12,16,.63) 0%,rgba(8,12,16,.57) 11%,rgba(8,12,16,.12) 34%,rgba(8,12,16,.52) 54%,rgba(8,12,16,.72) 93%);
+}
+html[data-journal] #main .manifest .h1 {color:white;font-size:clamp(3.1rem,7.1vw,5.6rem);padding-bottom:0}
+html[data-journal] #main .manifest .rd {font-weight:400;font-style:italic;text-decoration:none;padding-right:.04em}
+html[data-journal] .journal .manifest .sub {color:#fff;font-size:1rem}
+html[data-journal] .journal .manifest .vi-l {font-weight:500;line-height:1.28}
+html[data-journal] .journal .manifest .vi:first-child a {padding-left:0}
+html[data-journal] .journal .journal-section {padding-top:clamp(2.8rem,5vw,4.6rem);padding-bottom:1rem}
+html[data-journal] .journal .section-head {padding-top:1.25rem;border-top:2px solid var(--ink);margin-bottom:.85rem;align-items:baseline}
+html[data-journal] .journal .section-head>a,
+html[data-journal] .journal :is(.practical-strip,.author-end) a,
+html[data-journal] .journal .home-stay {
+  font:500 .92rem/1.45 var(--ff-body);
+  border:0;text-underline-offset:.26em;text-decoration:underline 1px #1d40ae80;color:var(--gold)
+}
+html[data-journal] .journal .selection-summary {font-size:.875rem}
+html[data-journal] .journal .budget-basis {margin-bottom:.35rem}
+html[data-journal] .journal .home-card .home-card-text {grid-template-rows:auto auto auto auto auto;align-content:start}
+html[data-journal] .journal .home-card .home-budget {font-size:.94rem;text-decoration:underline 1px var(--hair);text-underline-offset:.26em;border:0}
+html[data-journal] .journal .home-card .home-entry {color:var(--ink);font-size:.93rem}
+html[data-journal] .journal .home-card .home-stay {border-top:1px solid var(--hair)}
+html[data-journal] .journal .news-strip>div>a {border-color:var(--hair);font-size:.95rem}
+html[data-journal] .journal .news-strip time {font-size:.77rem}
+html[data-journal] .journal .home-season {margin-top:0;font-size:.95rem;line-height:1.5}
+html[data-journal] .journal .seasonal-grid .home-card:first-child .home-card-photo {aspect-ratio:16/10}
+html[data-journal] .journal .seasonal-grid .home-card:first-child h3 {font-size:clamp(1.35rem,2.4vw,2rem)}
+html[data-journal] .journal .home-card:first-child .home-card-text {align-content:center}
+html[data-journal] .journal .home-card h3 a {min-height:0;padding:0 0 .45rem}
+html[data-journal] .journal .feature-copy h2 {grid-row:1/3}
+@media(min-width:901px){
+  html[data-journal] .journal .seasonal-grid {grid-template-columns:repeat(12,minmax(0,1fr));gap:2.6rem var(--gutter)}
+  html[data-journal] .journal .seasonal-grid .home-card:first-child {grid-column:span 12;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--gutter)}
+  html[data-journal] .journal .seasonal-grid .home-card:first-child .home-card-photo {grid-column:span 8}
+  html[data-journal] .journal .seasonal-grid .home-card:first-child .home-card-text {grid-column:span 4;padding-inline-start:1rem}
+  html[data-journal] .journal .seasonal-grid .home-card:nth-child(2) {grid-column:span 5}
+  html[data-journal] .journal .seasonal-grid .home-card:nth-child(3) {grid-column:span 3}
+  html[data-journal] .journal .seasonal-grid .home-card:nth-child(4) {grid-column:span 4}
+  html[data-journal] .journal .seasonal-grid .home-card:nth-child(n+5) {grid-column:span 6;display:grid;grid-template-columns:1fr 1fr;gap:var(--gutter);align-items:start;border-top:1px solid var(--hair);padding-top:1.5rem}
+  html[data-journal] .journal .seasonal-grid .home-card:nth-child(n+5) .home-card-photo,
+  html[data-journal] .journal .seasonal-grid .home-card:nth-child(3) .home-card-photo {aspect-ratio:4/5}
+  html[data-journal] .journal .seasonal-grid .home-card:nth-child(4) .home-card-photo {aspect-ratio:1}
+  html[data-journal] .journal .cheap-grid {grid-template-columns:1fr 1fr;gap:2rem}
+  html[data-journal] .journal .cheap-grid .home-card {display:grid;grid-template-columns: 5fr 6fr;gap:var(--gutter);align-items:start;padding-block:1.4rem 0;border-top:1px solid var(--hair)}
+  html[data-journal] .journal .cheap-grid .home-card-photo {aspect-ratio:4/5}
+  html[data-journal] .journal .cheap-grid .home-card-text {padding:0}
+  html[data-journal] .journal .mood-grid {grid-template-columns:1.35fr .96fr 1.12fr .94fr}
+  html[data-journal] .journal .mood-grid .mood-card:first-child img {aspect-ratio:1}
+  html[data-journal] .journal .mood-grid .mood-card:nth-child(3) img {aspect-ratio:3/4}
+}
+@media(max-width:900px){
+  html[data-journal] .journal .seasonal-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  html[data-journal] .journal .seasonal-grid .home-card:nth-child(2) {grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+  html[data-journal] .journal .seasonal-grid .home-card:nth-child(2) .home-card-photo {aspect-ratio:4/5}
+}
+@media(max-width:760px){
+  html[data-journal] .journal .manifest {min-height:clamp(545px,75svh,660px);padding-top:5rem}
+  html[data-journal] .journal .veil {background:linear-gradient(180deg,#0b1118a8,#0b111836 26%,#0b11188f 49%,#0b1118cf 93%)}
+  html[data-journal] #main .manifest .h1 {font-size:clamp(2.7rem,11.75vw,3.8rem)}
+  html[data-journal] .journal .section-head {gap:.6rem;align-items:start;margin-bottom:.5rem}
+  html[data-journal] .journal .section-head>a {min-height:32px}
+  html[data-journal] .journal .home-card .home-season {font-size:.9rem}
+  html[data-journal] .journal .home-card .home-budget {font-size:.83rem}
+  html[data-journal] .journal .home-card .home-card-text {min-width:0}
+  html[data-journal] .journal .home-card .home-card-text a {overflow-wrap:anywhere}
+  html[data-journal] .journal .home-card .home-stay {font-size:.88rem}
+  html[data-journal] .journal .feature-copy h2 {grid-row:auto}
+}

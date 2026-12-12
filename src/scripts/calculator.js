@@ -35,7 +35,21 @@ function event(action) {
   if (window.__analyticsEnabled && typeof window.ym === 'function') window.ym(95832375,'reachGoal',`calculator_${action}`,payload);
 }
 function changed() { event('start'); if (!activeError) event('result'); }
-function message(text) { notice.textContent = text; }
+function message(text) {
+  const box = document.getElementById('costError');
+  const field = activeError && document.querySelector('#personalCosts [aria-invalid="true"]');
+  if (box) {
+    box.hidden = !field;
+    document.querySelectorAll('#personalCosts [aria-errormessage]').forEach(input => input.removeAttribute('aria-errormessage'));
+    if (field) {
+      field.setAttribute('aria-errormessage', box.id);
+      const isExpense = field.validity?.customError;
+      box.querySelector('.error-tag').textContent = isExpense ? '[ Проверьте сумму ]' : '[ Проверьте число ]';
+      document.getElementById('costErrorHelp').textContent = isExpense ? field.validationMessage : text;
+    }
+  }
+  notice.textContent = text;
+}
 
 const SEASON_LABEL = { P:'Пик', G:'Хорошо', O:'Норма', B:'Не сезон' };
 const SEASON_CLASS = { P:'peak', G:'good', O:'ok', B:'bad' };
