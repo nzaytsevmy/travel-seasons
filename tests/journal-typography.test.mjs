@@ -6,6 +6,7 @@ import rehypeJournal from '../tools/rehype-journal.mjs';
 
 test('Дневник. Типограф не удваивает символы при повторном прогоне', () => {
   const price = 'В "Каш" - на 2-3 дня за 12 300 ₽';
+  assert.equal(journalTypography('2027 во Вьетнаме'), '2027 во\u00a0Вьетнаме');
   const once = journalTypography(price);
   assert.equal(once, 'В\u00a0«Каш»\u00a0— на\u00a02–\u20603\u00a0дня за\u00a012\u202f300\u00a0₽');
   assert.equal(journalTypography(once), once);

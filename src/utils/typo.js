@@ -77,7 +77,10 @@ export function journalTypography(text) {
         .replace(/(^|[\s(])"([^"\n]*[а-яё][^"\n]*)"(?=$|[\s.,!?…:;)])/giu, '$1«$2»')
         .replace(/(\p{L}|»)\s+-\s+(?=[\p{L}\d«])/gu, '$1 — ')
         .replace(/(\d) (?=°|₽|€|\$|%)/gu, '$1\u00a0');
-      return typo(normalized).replace(/(\d{1,3}(?:\u00a0\d{3})+)(?=\u00a0[₽€$])/g,
+      return typo(normalized)
+        // Предлог относится к следующему слову. «2027 во Вьетнаме» переносится после года.
+        .replace(/(\d)\u00a0(?=(?:в|во|к|из|на|для|за|и|с|от|по|при|но)\u00a0)/giu, '$1 ')
+        .replace(/(\d{1,3}(?:\u00a0\d{3})+)(?=\u00a0[₽€$])/g,
         n => n.replaceAll(NBSP, '\u202f'));
     }).join('');
 }

@@ -366,7 +366,8 @@ test('21. меню остаётся у верхнего края при прок
         await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
         await expect.poll(() => head.evaluate(e => Math.round(e.getBoundingClientRect().top)),
           { message: `${path} @${width}: меню уехало за экран при прокрутке до ${y}` }).toBe(0);
-        await expect(head).toHaveCSS('background-color', 'rgb(251, 251, 250)');
+        const journal = path === '/' || path === '/turkey/';
+        await expect(head).toHaveCSS('background-color', journal ? 'rgb(244, 245, 247)' : 'rgb(251, 251, 250)');
         await expect(head.locator('.wm')).toHaveCSS('color', 'rgb(21, 23, 26)');
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       }
@@ -410,8 +411,8 @@ test('22. цвет меню на главной согласован с прок
       return [getComputedStyle(h).backgroundColor, getComputedStyle(h.querySelector('.wm')!).color];
     });
     expect(firstPaint, 'первый кадр после прокрутки читается без бледной фазы перехода')
-      .toEqual(['rgb(251, 251, 250)', 'rgb(21, 23, 26)']);
-    await expect(head).toHaveCSS('background-color', 'rgb(251, 251, 250)');
+      .toEqual(['rgb(244, 245, 247)', 'rgb(21, 23, 26)']);
+    await expect(head).toHaveCSS('background-color', 'rgb(244, 245, 247)');
     await expect(logo).toHaveCSS('color', 'rgb(21, 23, 26)');
     expect(await head.evaluate(e => e.getBoundingClientRect().height), 'цвет не меняет высоту меню').toBe(height);
 
@@ -420,15 +421,15 @@ test('22. цвет меню на главной согласован с прок
       await burger.click();
       await expect(head.locator('.grp summary').first()).toHaveCSS('color', 'rgb(21, 23, 26)');
       await head.locator('.grp summary').first().click();
-      await expect(head.locator('.grp[open] .s-d').first()).toHaveCSS('color', 'rgb(92, 98, 107)');
+      await expect(head.locator('.grp[open] .s-d').first()).toHaveCSS('color', 'rgb(85, 91, 100)');
       await page.keyboard.press('Escape');
       await expect(burger).toHaveAttribute('aria-expanded', 'false');
-      await expect(head).toHaveCSS('background-color', 'rgb(251, 251, 250)');
+      await expect(head).toHaveCSS('background-color', 'rgb(244, 245, 247)');
 
       // Открытое меню остаётся читаемым даже после возврата к фотографии.
       await burger.click();
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-      await expect(head).toHaveCSS('background-color', 'rgb(251, 251, 250)');
+      await expect(head).toHaveCSS('background-color', 'rgb(244, 245, 247)');
       await page.keyboard.press('Escape');
     } else {
       await expect(head.locator('nav > ul > li > a')).toHaveCSS('color', 'rgb(21, 23, 26)');

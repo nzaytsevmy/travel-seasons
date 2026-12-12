@@ -23,7 +23,7 @@ test('сезонные подписи обновляются вместе с м�
 test('главная объясняет основу бюджета и не обещает неработающий поиск в разметке', async ({ page }) => {
   await page.goto('/?m=10');
   await expect(page.locator('[data-home-month]').first()).toHaveText('октябре');
-  await expect(page.locator('.budget-basis')).toContainText('на одного человека из Москвы');
+  await expect(page.locator('.budget-basis')).toHaveText('Цены за неделю на одного с перелётом из Москвы.');
   await expect(page.locator('.home-season').first()).not.toContainText('AFL');
   const websites = await page.locator('script[type="application/ld+json"]').evaluateAll(scripts =>
     scripts.flatMap(script => {
@@ -44,7 +44,7 @@ test('форматы кадров соответствуют роли и не р
     for (const [selector, ratio] of [
       ['.seasonal-grid .home-card-photo', mobile ? 1 : 4 / 3],
       ['.free-grid .home-card-photo', mobile ? 1 : 4 / 5],
-      ['.cheap-grid .home-card-photo', mobile ? 1 : 4 / 3],
+      ['.cheap-grid .home-card-photo', width > 900 ? 4 / 5 : mobile ? 1 : 4 / 3],
       ['.feature-photo', mobile ? 4 / 3 : 2],
     ] as const) {
       const photos = await page.locator(selector).evaluateAll(elements => elements.map(element => {
@@ -52,7 +52,10 @@ test('форматы кадров соответствуют роли и не р
         return r.width / r.height;
       }));
       for (let i = 0; i < photos.length; i++) {
-        const expected = selector.startsWith('.seasonal-grid') && i === 0 ? 4 / 3 : ratio;
+        const seasonal = width > 900
+          ? [16 / 10, 4 / 3, 4 / 5, 1, 4 / 5, 4 / 5]
+          : [16 / 10, 4 / 5];
+        const expected = selector.startsWith('.seasonal-grid') ? seasonal[i] ?? ratio : ratio;
         expect(Math.abs(photos[i] - expected), `${width}: ${selector}, ${i}`).toBeLessThan(0.02);
       }
     }
@@ -76,7 +79,7 @@ test('название страны набирается с пробелом, о
   await expect(page.locator('#catN')).toHaveText(count);
 });
 
-test('четыре фотографии настроения сохраняют одинаковые пропорции на всех ширинах', async ({ page }) => {
+test('четыре фотографии настроения сохраняют заданные форматы кадра и загружаются полностью', async ({ page }) => {
   await page.goto('/');
   for (const width of [360, 402, 768, 1024, 1280]) {
     await page.setViewportSize({ width, height: 900 });
@@ -86,8 +89,8 @@ test('четыре фотографии настроения сохраняют 
         return { width: box.width, height: box.height };
       }));
     expect(photos).toHaveLength(4);
-    const ratio = width < 768 ? 1 : 0.8;
-    for (const photo of photos) {
+    for (const [i, photo] of photos.entries()) {
+      const ratio = width > 900 ? [1, .8, .75, .8][i] : width < 768 ? 1 : .8;
       expect(photo.width).toBeGreaterThan(0);
       expect(Math.abs(photo.height - photo.width / ratio)).toBeLessThan(2);
     }
