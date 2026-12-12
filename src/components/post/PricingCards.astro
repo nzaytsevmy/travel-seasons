@@ -36,7 +36,7 @@ const colClass = `pricing-cards--cols-${tiers.length}${hasCta ? ' pricing-cards-
         {(t.badge || t.featured) && <span class="pc-badge">{t.badge || 'Лучший выбор'}</span>}
       </div>
       <div class="pc-price-wrap">
-        <div class="pc-price">{t.price.split(/(?<=[–—])/u).map((part, i) => <Fragment>{i > 0 && <wbr />}{part}</Fragment>)}</div>
+        <div class="pc-price">{t.price.replace(/(\d\+) +(?=₽)/gu, '$1\u00a0').split(/(?<=[–—])/u).map((part, i) => <Fragment>{i > 0 && <wbr />}{part}</Fragment>)}</div>
         {t.priceNote && <div class="pc-price-note">{t.priceNote}</div>}
       </div>
       <ul class="pc-features">
@@ -136,17 +136,18 @@ const colClass = `pricing-cards--cols-${tiers.length}${hasCta ? ' pricing-cards-
 }
 
 .pc-price {
-  /* cqi = доля ширины карточки: цена всегда умещается в одну строку,
-     не переносясь в узких десктоп-колонках; clamp держит верх/низ. */
+  /* На границе перехода к трём колонкам длинный диапазон можно
+     разделить по wbr после тире. Суммы не выходят за пределы карточки. */
+  font-family: var(--ff-mono);
   font-size: clamp(1.2rem, 9.5cqi, 1.6rem);
-  font-weight: 800;
+  font-weight: 400;
   color: var(--text);
   line-height: 1.1;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums lining-nums;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
-@media (max-width: 767px) { .pc-price { white-space: normal; overflow-wrap: anywhere; } }
 .pc-card--featured .pc-price { color: var(--gold); }
 .pc-price-note { font-size: 0.76rem; color: var(--text-faint); }
 

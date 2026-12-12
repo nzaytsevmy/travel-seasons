@@ -158,3 +158,16 @@ test('keyboard skip link stays hidden at doubled text size and reveals on focus'
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#main$/);
 });
+
+test('Диапазоны цен не заходят на соседние тарифы при смене числа колонок', async ({page})=>{
+  await page.goto('/antarctica/');
+  await page.evaluate(()=>document.fonts.ready);
+  for(const width of [390, 767, 768, 1023, 1024, 1025, 1100, 1280]){
+    await page.setViewportSize({width,height:844});
+    const prices=page.locator('.pricing-cards .pc-price');
+    await expect(prices).toHaveCount(3);
+    const overflow=await prices.evaluateAll(nodes=>nodes.map(el=>el.scrollWidth-el.clientWidth));
+    expect(Math.max(...overflow),width+'px').toBeLessThanOrEqual(1);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),width+'px').toBeLessThanOrEqual(1);
+  }
+});
