@@ -25,14 +25,19 @@ export function typoHtml(html) {
   const format = /<html\b[^>]*\bdata-journal=/.test(html) ? journalTypography : typo;
   // The season switcher and calculator already render live row labels.
   const label = format === journalTypography && !/data-journal="(?:calculator|seasons)"/.test(html);
+  // После </strong> или </a> неразрывная группа может начинаться в предыдущем узле.
+  let previous = '';
   let tableAt = -1;
   let out = '';
   let last = 0;
   let m;
   TOKEN.lastIndex = 0;
   while ((m = TOKEN.exec(html))) {
-    let text = format(html.slice(last, m.index));
+    const raw = html.slice(last, m.index);
+    let text = format(raw, /^\s\(/.test(raw) ? previous : '');
     if (INLINE_OPEN.test(m[0]) && SHORT_TAIL.test(text)) text = `${text.slice(0, -1)} `;
+    previous = format === journalTypography && /^<\/(?:a|b|strong|em|i|span|mark|abbr|time|small|sup|sub)>$/i.test(m[0])
+      ? (text || previous).slice(-64) : '';
     if (label && /^<table\b/i.test(m[0])) tableAt = out.length + text.length;
     out += text + m[0];
     if (tableAt >= 0 && /^<\/table\s*>/i.test(m[0])) {

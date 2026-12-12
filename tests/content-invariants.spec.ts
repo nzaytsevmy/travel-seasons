@@ -119,8 +119,12 @@ test('Редакционные статьи честно показывают а
       for (const scope of [page.locator('.trip-context').first(), page.locator('[data-trip-planning]')]) {
         await expect(scope.getByText('Найти авиабилеты')).toBeVisible();
         const flight = scope.getByRole('link', {name:'Найти авиабилеты', exact:true});
-        await expect(flight).toHaveAttribute('data-go', /.+/);
+        // После инициализации /go/ восстановлен в партнёрский адрес, data-go снят.
         await expect(flight).toHaveAttribute('data-cta-id', /.+/);
+        const destination = new URL((await flight.getAttribute('href'))!);
+        expect(destination.origin).toBe('https://aviasales.tpk.mx');
+        expect(destination.searchParams.get('sub_id')).toBe(await flight.getAttribute('data-cta-id'));
+        expect(destination.searchParams.get('erid')).toBeTruthy();
         await expect(scope).not.toContainText('Выберите город вылета, направление и свои даты');
       }
     }

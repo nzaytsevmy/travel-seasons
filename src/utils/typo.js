@@ -41,7 +41,7 @@ const RE_PAREN = /\s\(([^()\n]{1,24})\)/g;
 const GLUE_MAX = 24;
 const visible = (x) => x.replace(/\u2060/g, '').length;
 
-export function typo(text) {
+export function typo(text, previous = '') {
   if (typeof text !== 'string' || !text) return text;
   let t = text;
   // дважды: после первой замены следующий короткий предлог мог стоять сразу за неразрывным
@@ -60,15 +60,15 @@ export function typo(text) {
   t = t.replace(RE_PAREN, (m, inner, offset, str) => {
     const body = `(${inner.replace(/ /g, NBSP).replace(/[-–](?![\s\u2060])/g, (d) => d + WJ).replace(/\/(?![\s\u2060])/g, `/${WJ}`)})`;
     // неразрывный кусок перед скобкой — от последнего обычного пробела
-    const before = str.slice(0, offset);
+    const before = previous + str.slice(0, offset);
     const run = before.slice(Math.max(before.lastIndexOf(' '), before.lastIndexOf('\n'), before.lastIndexOf('\t')) + 1);
-    return (visible(run) + 1 + visible(body) <= GLUE_MAX ? NBSP : m[0]) + body;
+    return (visible(run) + 1 + visible(body) <= GLUE_MAX ? NBSP : (previous && !offset ? ' ' : m[0])) + body;
   });
   return t;
 }
 
 // Обрабатывает только видимую русскую строку, никогда URL, код или значения атрибутов.
-export function journalTypography(text) {
+export function journalTypography(text, previous = '') {
   if (typeof text !== 'string' || !text) return text;
   return text.split(/((?:https?:\/\/|www\.)[^\s<>]+|\S+@\S+\.\S+)/giu)
     .map((part, i) => {
@@ -77,7 +77,7 @@ export function journalTypography(text) {
         .replace(/(^|[\s(])"([^"\n]*[а-яё][^"\n]*)"(?=$|[\s.,!?…:;)])/giu, '$1«$2»')
         .replace(/([А-Яа-яЁё»]|\p{L}(?=\s+-\s+[А-Яа-яЁё]))\s+-\s+(?=[\p{L}\d«])/gu, '$1 — ')
         .replace(/(\d) (?=°|₽|€|\$|%)/gu, '$1\u00a0');
-      return typo(normalized)
+      return typo(normalized, i === 0 ? previous : '')
         // Предлог относится к следующему слову. «2027 во Вьетнаме» переносится после года.
         // Сохраняем короткие пояснения, которые уже связал typo().
         .replace(/\([^()\n]{1,28}\)|(\d)\u00a0(?=(?:в|во|к|из|на|для|за|и|с|от|по|при|но|без)\u00a0)/giu,

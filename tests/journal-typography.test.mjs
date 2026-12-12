@@ -106,3 +106,11 @@ test('без разрыва короткого уточнения, с перен
     assert.equal(journalTypography(expected), expected);
   }
 });
+
+test('короткое пояснение после выделения измеряется вместе с предыдущим словом', () => {
+  const format = content => typoHtml('<html data-journal="article"><p>' + content + '</p></html>');
+  const long = format('<strong>Наличные в евро или долларах</strong>' + journalTypography(' ($300–500 на 10 дней)'));
+  assert.ok(long.includes('</strong> ($300–\u2060500\u00a0на\u00a010\u00a0дней)'));
+  assert.equal(typoHtml(long),long);
+  assert.ok(format('<a>Турцию</a> (макс 90/180)').includes('</a>\u00a0(макс\u00a090/\u2060180)'));
+});
