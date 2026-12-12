@@ -78,10 +78,12 @@ for (const path of ['/', '/countries/', '/seasons/', '/trips/', '/trips/july/', 
       const crumbs = document.querySelector('.breadcrumbs');
       return { title: title.left, crumbs: crumbs ? crumbs.getBoundingClientRect().left + parseFloat(getComputedStyle(crumbs).paddingLeft) : null, footer: parseFloat(getComputedStyle(document.querySelector('.site-footer')!).paddingLeft) };
     });
-    expect(edges.title, path).toBeCloseTo(16, 0);
+    // §3. При ширине 390 px поле clamp(1.1rem, 3vw, 2.6rem) равно 1.1rem.
+    const edge = 1.1 * 16;
+    expect(edges.title, path).toBeCloseTo(edge, 0);
     if (['/', '/seasons/', '/calculator/', '/about/', '/legal/privacy/'].includes(path)) expect(edges.crumbs, path).toBeNull();
-    else expect(edges.crumbs, path).toBeCloseTo(16, 0);
-    expect(edges.footer, path).toBeCloseTo(16, 0);
+    else expect(edges.crumbs, path).toBeCloseTo(edge, 0);
+    expect(edges.footer, path).toBeCloseTo(edge, 0);
     if (path === '/hotels/australia/') {
       for (const width of [768, 1280]) {
         await page.setViewportSize({ width, height: 900 });

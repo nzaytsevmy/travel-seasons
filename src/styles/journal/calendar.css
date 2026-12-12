@@ -42,7 +42,7 @@ html[data-journal] #main :is(.mg-now,.month-card.active,.mc-now) {border-top:2px
 html[data-journal] #main .mc-ph {position:relative;min-width:0;width:100%;flex:none}
 html[data-journal] #main .mc-tag {color:var(--ink);background:var(--card);padding:.35rem .55rem}
 html[data-journal] #main .mc-ttl {flex-wrap:wrap}
-html[data-journal] #main .mc-name {font:700 clamp(1.48rem,2.1vw,1.8rem)/1.15 var(--ff-display)}
+html[data-journal] #main .mc-name {font:600 clamp(1.12rem,1.5vw,1.3rem)/1.28 var(--ff-body)}
 @media(min-width:901px){
   html[data-journal] #main .mgrid:has(.mc) {display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}
   html[data-journal] #main .mgrid .mc {grid-column:span 3}
@@ -57,6 +57,7 @@ html[data-journal] #main .mc-name {font:700 clamp(1.48rem,2.1vw,1.8rem)/1.15 var
 }
 @media(max-width:767px){
   html[data-journal] #main :is(.pmu-weather-grid,.seasons-facts,.months-grid,.pack-months-grid,.mgrid) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+  html[data-journal] #main .mgrid:has(> .mg) {grid-template-columns:repeat(auto-fit,minmax(min(100%,7.3rem),1fr))}
   html[data-journal] #main :is(.wgrid,.pck-cats,.budget-grid,.pl-crosslinks) {display:grid;grid-template-columns:minmax(0,1fr)}
   html[data-journal] #main :is(.pck-bar,.pck-actions,.pck-filters,.pmu-price,.pl-finder-controls) {flex-wrap:wrap;gap:.55rem;min-width:0}
   html[data-journal] #main :is(.pck-btn,.pck-chip) {font-size:.92rem;white-space:normal}

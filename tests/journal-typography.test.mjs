@@ -93,3 +93,16 @@ test('Знак сравнения в media не закрывает тег и н�
   const html = '<html data-journal="hotels">' + links + '<p>Жить в Каше</p></html>';
   assert.equal(typoHtml(html), html.replace('в Каше','в\u00a0Каше'));
 });
+
+test('без разрыва короткого уточнения, с переносом перед предлогом после года', () => {
+  for (const [source, expected] of [
+    ['$300–500 на 10 дней', '$300–\u2060500 на\u00a010\u00a0дней'],
+    [' ($300–500 на 10 дней)', '\u00a0($300–\u2060500\u00a0на\u00a010\u00a0дней)'],
+    ['2026 без франшизы', '2026 без\u00a0франшизы'],
+    ['Royal Corin - Adults Only', 'Royal Corin - Adults Only'],
+    ['Бали - остров', 'Бали\u00a0— остров'],
+  ]) {
+    assert.equal(journalTypography(source), expected);
+    assert.equal(journalTypography(expected), expected);
+  }
+});

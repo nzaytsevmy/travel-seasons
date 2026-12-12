@@ -1,5 +1,5 @@
 /* Сезоны. Насыщенность и подпись читаются без цветового кода. */
-[data-journal=seasons] #main {max-width:1280px;padding:0 var(--edge) 3rem;margin:auto}
+[data-journal=seasons] #main {container:calendar / inline-size;max-width:1280px;padding:0 var(--edge) 3rem;margin:auto}
 .season-opening {
   display:grid;grid-template-columns: minmax(0,8fr) minmax(0,4fr);
   gap:1.6rem var(--gutter);align-items:end;
@@ -141,4 +141,17 @@
   [data-journal=seasons] .faq h2:not(:first-child) + p {max-width:none}
   .climate-disclaimer,.table-footer,.footer-contribute {margin-block:1rem;max-width:none}
   [data-journal=seasons] .tp-cta {margin-block:.75rem;padding-block:.65rem}
+}
+
+/* Сужаем ряды вместе с доступным местом для текста, в том числе при увеличении шрифта. */
+@container calendar (max-width: 20rem) {
+  [data-journal=seasons] .faq {overflow-wrap:anywhere}
+  [data-journal=seasons] .controls {grid-template-columns:repeat(3,minmax(0,1fr));padding-inline:.4rem}
+  .controls .search-input,.controls .reset-btn {grid-column:1/-1}
+  .controls .reset-btn {grid-row:auto}
+  [data-journal=seasons] .legend {grid-template-columns:1fr;padding-inline:.4rem}
+  [data-journal=seasons] .legend-item {min-width:0;flex-wrap:wrap;overflow-wrap:anywhere}
+  #mainTable tr:not(.group-header) {grid-template-columns:repeat(3,minmax(0,1fr))}
+  #mainTable :is(.region-link,.region-sub,.tag,.group-header td) {overflow-wrap:anywhere;white-space:normal}
+  #mainTable .cell {min-width:0;overflow-wrap:anywhere}
 }

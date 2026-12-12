@@ -191,7 +191,7 @@ test('карта ждёт CSS, даже если JavaScript пришёл пер�
   await page.setViewportSize({ width: 402, height: 850 });
   let releaseCss!: () => void;
   const cssGate = new Promise<void>(resolve => releaseCss = resolve);
-  await page.route('https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', async route => {
+  await page.route('**/leaflet.css', async route => {
     await cssGate;
     await route.continue();
   });

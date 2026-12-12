@@ -431,8 +431,16 @@ test('Поездки. Любой текущий месяц остаётся в �
     const errors = await months.evaluateAll(items => {
       const bad: string[] = [];
       const current = items.findIndex(el => el.classList.contains('mc-now'));
+      const links = items.map(el => el.querySelector('.mc-name a')!);
+      const original = links.map(a => a.textContent!);
+      const now = original[current]?.match(/\s+·\s+сейчас$/)?.[0];
+      if (!now) return ['Нет отметки текущего месяца'];
+      const names = original.map(label => label.replace(now, ''));
       for (let i=0; i<items.length; i++) {
-        items.forEach((el,j) => el.classList.toggle('mc-now', j === i));
+        items.forEach((el,j) => {
+          el.classList.toggle('mc-now', j === i);
+          links[j].textContent = names[j] + (j === i ? now : '');
+        });
         const grouped = new Map<number, number>();
         for (const el of items) {
           const box = el.getBoundingClientRect(), top = Math.round(box.top);
@@ -442,7 +450,10 @@ test('Поездки. Любой текущий месяц остаётся в �
         }
         if ([...grouped.values()].includes(1)) bad.push('ряд ' + i);
       }
-      items.forEach((el,j) => el.classList.toggle('mc-now', j === current));
+      items.forEach((el,j) => {
+        el.classList.toggle('mc-now', j === current);
+        links[j].textContent = original[j];
+      });
       return bad;
     });
     expect(errors, String(width)).toEqual([]);

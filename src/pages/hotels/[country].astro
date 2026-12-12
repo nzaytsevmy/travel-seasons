@@ -35,7 +35,7 @@ const ldJson = {
 <Layout title={`${collection.heading}: 10 вариантов — TravelTribe`} description={collection.intro} canonical={canonical} ldJson={ldJson} monetizationDestination={country} noindex={collection.status !== 'ready'}>
   <Fragment slot="preloadPhotos">
     {[{ frame: firstFrame.mobile, media: '(max-width: 767px)' }, { frame: firstFrame.desktop, media: '(min-width: 768px)' }].map(({ frame, media }) =>
-      <link rel="preload" as="image" type="image/webp" media={media} imagesrcset={frame.srcset} imagesizes={photoSizes} fetchpriority="high" />)}
+      <link rel="preload" as="image" type="image/webp" href={frame.srcset.split(' ')[0]} media={media} imagesrcset={frame.srcset} imagesizes={photoSizes} fetchpriority="high" />)}
   </Fragment>
   <main id="main" class="hotel-guide">
     <Breadcrumbs crumbs={crumbs} />

@@ -112,6 +112,13 @@ html[data-journal] .tc .tc-faq-list details {border-color:var(--hair)}
 }
 @media(max-width:699px) {
   html[data-journal] .tc :is(#tcForm,.tc-personal-section,.tc-faq-list) {padding:1rem .85rem}
-  html[data-journal] .tc .tc-hero {padding-block:1.5rem}
-  html[data-journal] .tc .tc-workbench {row-gap:1.1rem}
+  html[data-journal] .tc .tc-hero {padding-block:1rem}
+  html[data-journal] .tc .tc-workbench {row-gap:.8rem}
+  html[data-journal] .tc .tc-result-section .ticket-title {margin:0;padding-bottom:.6rem}
+  html[data-journal] .tc .tc-single {padding-block:.8rem}
+}
+@media(max-width:520px) {
+  /* В одной колонке сразу под выбором параметров показываем сумму, затем детали. */
+  html[data-journal] .tc .tc-single {display:flex;flex-direction:column}
+  html[data-journal] .tc .tc-result .tc-hero-total {order:-1;border:0;margin:0;padding-top:0}
 }
