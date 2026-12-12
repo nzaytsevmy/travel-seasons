@@ -568,7 +568,7 @@ if (guide?.itinerary?.length) {
       </div>
       {seaRow && <p class="om-body om-sea">{морскаяФраза}</p>}
       <ClimateChart slug={d.slug} countryNom={d.cases.vP} />
-      <ul class="om-months">
+      <ul class="om-months" role={diary ? 'list' : undefined}>
         {monthsRanked.map((m) => (<li><b>{cap(m.nom)}</b>{typo(` — ${m.text || '—'}`)}</li>))}
       </ul>
     </section>

@@ -296,6 +296,9 @@ test('Дневник. На компьютере короткие блоки за
       });
       expect.soft(gap, 'интервал между соседними гидами').toBeLessThan(80);
     } else if (route === '/turkey/') {
+      // Explicit role keeps a markerless list discoverable with VoiceOver.
+      await expect(page.locator('.om-months')).toHaveAttribute('role','list');
+      await expect(page.locator('.om-months').getByRole('listitem')).toHaveCount(12);
       const spots = await page.locator('.cm-item').evaluateAll(nodes => nodes.map(e => e.getBoundingClientRect().top));
       expect.soft(spots.length).toBe(7);
       expect.soft(spots.filter(y => y === spots.at(-1)).length, 'ряд с Анкарой').toBeGreaterThan(1);
