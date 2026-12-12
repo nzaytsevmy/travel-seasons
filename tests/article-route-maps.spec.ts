@@ -21,6 +21,7 @@ for (const [slug, points] of maps) {
       const view = page.getByLabel('Показать');
       await expect(view.locator('option')).toHaveCount(points + 2);
       await expect(page.locator('.leaflet-marker-icon')).toHaveCount(points);
+      await expect(page.locator('.leaflet-backdrop-pane canvas')).toBeAttached();
       const point = await page.locator('#map-data').evaluate(el => JSON.parse(el.textContent || '{}').pois[0]);
       await view.selectOption(point.key);
       await expect(page.locator('.leaflet-popup-content')).toContainText(point.name);
@@ -60,4 +61,18 @@ test('route map treats modified DOM marker labels as text', async ({ page }) => 
   await expect(markers.first()).toContainText(payload);
   await expect(markers.locator('img')).toHaveCount(0);
   expect(await page.evaluate(() => Boolean((window as any).__mapLabelXss))).toBe(false);
+});
+
+test('route map keeps points and vector route when both basemaps are unavailable',async ({page})=>{
+  await page.route('https://tile.openstreetmap.org/**',r=>r.abort());
+  await page.route('**/maps/diani-kenya/features.json',r=>r.abort());
+  await page.goto('/maps/diani-kenya/');
+  await expect(page.locator('.leaflet-control-attribution')).toContainText('Детали местности не загрузились');
+  await expect(page.locator('.leaflet-marker-icon')).toHaveCount(9);
+  const routes=page.locator('.leaflet-overlay-pane path[stroke="#1d40ae"]');
+  await expect(routes).toHaveCount(2);
+  const prior=await routes.first().getAttribute('d');
+  await page.locator('.leaflet-control-zoom-in').click();
+  await expect.poll(()=>routes.first().getAttribute('d')).not.toBe(prior);
+  await expect(page.locator('main ol > li')).toHaveCount(9);
 });
