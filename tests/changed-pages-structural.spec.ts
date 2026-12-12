@@ -76,7 +76,7 @@ test('Сторож структуры: подложенная битая вёр�
   const html = '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
     + '<style>html,body{overflow-x:clip}</style></head>'
     + '<body><h1>Пробная страница</h1><div style="width:900px;height:20px;background:#ccc"></div>'
-    + '<img src="/net-takoy-kartinki.jpg" width="100" height="100" alt=""><p>цена undefined</p><a href="/">домой</a></body></html>';
+    + '<img src="/net-takoy-kartinki.jpg" width="100" height="100" alt=""><p>цена undefined</p><a href="/">домой</a><footer class="cat-colophon">Сведения о каталоге</footer></body></html>';
   const server = createServer((req, res) => {
     if (req.url === '/') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); res.end(html); }
     else { res.writeHead(404); res.end(); }
@@ -85,6 +85,7 @@ test('Сторож структуры: подложенная битая вёр�
   const port = (server.address() as { port: number }).port;
   try {
     const findings = await checkPageStructure(page, `http://127.0.0.1:${port}/`, 402);
+    expect(findings).toContain('Нет видимого подвала');
     expect(findings.some((f) => f.startsWith('вылет по ширине')), findings.join('\n')).toBe(true);
     expect(findings.some((f) => f.startsWith('битая картинка')), findings.join('\n')).toBe(true);
     expect(findings.some((f) => f.includes('мусорный токен')), findings.join('\n')).toBe(true);

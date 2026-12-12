@@ -71,7 +71,7 @@ export async function checkPageStructure(page, url, width, { live = false } = {}
     }
     if (findings.length) return findings;
   }
-  if (requiresFooter(path) && !(await page.locator('footer').last().isVisible())) {
+  if (requiresFooter(path) && !(await page.locator('footer.site-footer').last().isVisible())) {
     findings.push('Нет видимого подвала');
   }
   // Прокрутка до низа: ленивые картинки должны загрузиться, иначе битую не отличить от неначатой.

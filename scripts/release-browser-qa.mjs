@@ -128,7 +128,7 @@ try {
                 new Promise(resolve => setTimeout(resolve, 8000))]));
               await page.screenshot({ path: `${prefix}-photo.png` });
             }
-            const footer = page.locator('footer').last();
+            const footer = page.locator('footer.site-footer').last();
             if (await footer.count()) await footer.scrollIntoViewIfNeeded();
             await page.evaluate(() => window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
             await page.screenshot({ path: `${prefix}-footer.png` });
