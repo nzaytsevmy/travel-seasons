@@ -1,6 +1,6 @@
 /* Смета */
 html[data-journal] .tc .tc-hero {padding-block:clamp(1.6rem,4vw,3.8rem) 1.8rem}
-html[data-journal] .tc #tcForm {border-block:2px solid var(--ink);padding-block:1.3rem}
+html[data-journal] .tc #tcForm {border:none;padding:1.2rem;background:var(--card)}
 html[data-journal] .tc .tc-container {padding-inline:var(--edge)}
 html[data-journal] .tc .tc-workbench .tc-container {padding:0}
 html[data-journal] .tc .tc-input,
@@ -11,9 +11,9 @@ html[data-journal] .tc .tc-personal-section input[type=number] {
   border:1px solid var(--mid);background-color:var(--card);box-shadow:none;
 }
 html[data-journal] .tc .tc-field-label {font:600 .85rem/1.35 var(--ff-body);color:var(--mid)}
-html[data-journal] .tc .tc-seg {border:none;border-block:1px solid var(--hair);gap:.6rem}
+html[data-journal] .tc .tc-seg {background:var(--paper);border:0;gap:0}
 html[data-journal] .tc .tc-seg-btn {color:var(--mid);border:0;padding-inline:.15rem;background:none}
-html[data-journal] .tc .tc-seg-btn.active {background:none;color:var(--gold);font-weight:600;text-decoration:underline 2px var(--gold);text-underline-offset:.3em}
+html[data-journal] .tc .tc-seg-btn.active {background:var(--gold);color:var(--card);font-weight:600;text-decoration:none}
 html[data-journal] .tc .tc-result-section {position:static}
 html[data-journal] .tc .tc-result-tag {font-family:var(--ff-mono);font-size:1.1rem;font-weight:400}
 html[data-journal] .tc .tc-hero-amount {font-weight:400;font-variant-numeric:tabular-nums}
@@ -64,8 +64,8 @@ html[data-journal] .tc :is(p,li,.tc-byline,.tc-result,.tc-faq) a {
 
 @media screen and (min-width:901px) {
   html[data-journal] .tc .tc-hero {padding-block:2rem 1.35rem}
-  html[data-journal] #main .tc-hero h1 {font-size:clamp(3.2rem,6.2vw,4.95rem)}
-  html[data-journal] .tc #tcForm {padding-block:1rem}
+  html[data-journal] #main .tc-hero h1 {font-size:clamp(2.85rem,5vw,4.1rem)}
+  html[data-journal] .tc #tcForm {padding:1.35rem}
   html[data-journal] .tc .tc-form-grid {row-gap:.75rem}
   html[data-journal] .tc .tc-expense {padding:.48rem 0}
   html[data-journal] .tc .tc-expense-actions {margin-top:0}
@@ -92,4 +92,31 @@ html[data-journal] .tc :is(p,li,.tc-byline,.tc-result,.tc-faq) a {
   html[data-journal] .tc .tc-expense-actions > span {grid-column:1/-1;margin:0 0 .3rem}
   html[data-journal] .tc .tc-expense-actions button {grid-column:1/-1;justify-self:start}
   html[data-journal] .tc .tc-field-error {grid-column:1/-1}
+}
+
+html[data-journal] .tc .tc-result-section.boarding-pass {border:0;border-top:3px solid var(--gold)}
+html[data-journal] .tc .tc-result .tc-hero-amount {color:var(--gold);font-size:clamp(2rem,3.8vw,3rem)}
+html[data-journal] .tc .tc-result .tc-hero-total {padding-top:1.15rem}
+html[data-journal] .tc .tc-seg-btn {font-size:.96rem}
+html[data-journal] .tc .tc-personal-section {margin-top:1.2rem;padding:1.25rem;background:var(--card)}
+html[data-journal] .tc .tc-personal-heading {margin-top:0}
+html[data-journal] .tc .tc-field-label {font-size:.93rem;color:var(--ink)}
+html[data-journal] .tc .tc-add-country {border-color:var(--hair);text-align:left}
+html[data-journal] .tc .tc-example-table {background:white;border-block:0}
+html[data-journal] .tc .tc-example-table thead th {color:var(--mid);border-color:var(--hair)}
+html[data-journal] .tc .tc-example-table tr > :first-child {padding-left:1rem}
+html[data-journal] .tc .tc-example-table tr > :last-child {padding-right:1rem}
+html[data-journal] .tc .tc-example-table .tc-example-total {background:var(--row-hover)}
+html[data-journal] .tc .tc-faq-list {background:var(--card);padding-inline:1.2rem}
+html[data-journal] .tc .tc-faq-list details {border-color:var(--hair)}
+@media(max-width:1023px) {
+  html[data-journal] .tc .tc-example-table {background:none}
+  html[data-journal] .tc .tc-example-table tbody tr {background:var(--card);padding-inline:1rem}
+  html[data-journal] .tc .tc-example-table tr > :first-child {padding-left:0}
+  html[data-journal] .tc .tc-example-table tr > :last-child {padding-right:0}
+}
+@media(max-width:699px) {
+  html[data-journal] .tc :is(#tcForm,.tc-personal-section,.tc-faq-list) {padding:1rem .85rem}
+  html[data-journal] .tc .tc-hero {padding-block:1.5rem}
+  html[data-journal] .tc .tc-workbench {row-gap:1.1rem}
 }

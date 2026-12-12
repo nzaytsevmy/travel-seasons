@@ -123,7 +123,7 @@ const телефон = (cond, w) => `${cond} and (min-resolution: 2.9dppx) calc(
 // minimum hero height is accounted for on narrow high-density screens.
 const HERO_WIDTHS = d.slug === 'bali' ? [640, 700, 828, 1080, 1280, 1600] : [640, 828, 1080, 1280, 1600];
 const baliNarrowHero = d.slug === 'bali' ? `${телефон('(max-width: 392px)', '360px')}, ` : '';
-const HERO_SIZES = `${baliNarrowHero}${телефон('(max-width: 768px)', '100vw - 32px')}, (max-width: 1280px) calc(100vw - 48px), 1232px`;
+const HERO_SIZES = diary ? '(min-width: 1280px) 794px, (min-width: 1091px) 62vw, (min-width: 901px) 54vw, 100vw' : `${baliNarrowHero}${телефон('(max-width: 768px)', '100vw - 32px')}, (max-width: 1280px) calc(100vw - 48px), 1232px`;
 // Фото в половину колонки (пары, практика, виды): 380 на телефоне, 736 на 768 (одна колонка до 900), 476 на 1024, 604 шире.
 // Ширины файлов — под телефон при плотности 1,75 и 2 и под компьютер при плотности 1 и 2.
 const HALF_WIDTHS = [400, 680, 780, 1000, 1200];
@@ -442,6 +442,7 @@ if (guide?.itinerary?.length) {
   <main id="main" class="om">
     <Breadcrumbs crumbs={[{ label: 'Страны', href: '/countries/' }, { label: d.cases.nom }]} prefetch={d.slug === 'bali' ? 'hover' : undefined} />
 
+    <JournalSection active={!!(diary && coverImage)} class="om-opening">
     {coverImage && (
       <figure class="om-hero">
         <Image src={coverImage} alt={d.slug === 'turkey' ? 'Воздушные шары над долинами Каппадокии на рассвете, Турция' : d.cases.nom} widths={HERO_WIDTHS} sizes={HERO_SIZES} formats={['webp']} quality={72} loading="eager" fetchpriority="high" />
@@ -471,6 +472,7 @@ if (guide?.itinerary?.length) {
         <p><a href="/about/">Никита Зайцев</a>, автор traveltribe.ru{visited ? '. Был здесь сам' : ''}.</p>
       </div>
     </header>
+    </JournalSection>
 
     {/* Оглавление: сразу под шапкой, в теле страницы, пункты слово в слово как
         заголовки разделов (NN/g, Tables of Contents). Разделы открыты целиком —
@@ -583,7 +585,7 @@ if (guide?.itinerary?.length) {
     <JournalSection active={!!(diary && широкий && guide?.itinerary?.length)} class="om-itinerary">
     {широкий && (
       <figure class="om-wide">
-        <Image src={широкий.img} alt={широкий.alt} width={Math.min(1800, широкий.img.width)} widths={[640, 828, 1080, 1280, 1800]} sizes={HERO_SIZES} formats={['webp']} quality={78} loading="lazy" />
+        <Image src={широкий.img} alt={широкий.alt} width={Math.min(1800, широкий.img.width)} widths={[640, 828, 1080, 1280, 1800]} sizes={diary ? '(min-width: 901px) 40vw, 100vw' : HERO_SIZES} formats={['webp']} quality={78} loading="lazy" />
         {!diary && <figcaption>{typo(широкий.caption)}</figcaption>}
       </figure>
     )}
@@ -641,7 +643,7 @@ if (guide?.itinerary?.length) {
       </section>
     )}
 
-    <BestHotels destination={d.slug} />
+    <BestHotels destination={d.slug} compare={!!diary} />
 
     {(guide?.stay?.length > 0 || RU_STAY.has(d.slug)) && (
       <section class="om-sec" id="zhile">

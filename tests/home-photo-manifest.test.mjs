@@ -7,7 +7,7 @@ import { PRICES } from '../src/data/prices.js';
 import { VISA_DETAILS } from '../src/data/visa-details.js';
 import { ACTIVITY_TAGS } from '../src/data/country-activity-tags.js';
 import { COUNTRY_PHOTOS } from '../src/data/country-photos.js';
-import { HOME_HERO, HOME_STORIES, HOME_STORY_PHOTOS, HOME_MOODS, countryPhotoSources, allocateHomePhotos } from '../src/data/home-journal.js';
+import { HOME_HERO, HOME_STORIES, HOME_STORY_PHOTOS, HOME_MOODS, countryPhotoSources, allocateHomePhotos, homeCardLayout } from '../src/data/home-journal.js';
 import { homePhotoProvenance, photoSourceKey } from '../src/utils/home-photo-provenance.js';
 import { createDestinationRows, homeCollections } from '../src/utils/destination-selection.js';
 const key = p => p.key || 'src/content/blog/_images/' + p.file;
@@ -55,5 +55,15 @@ test('все восемь обложек принадлежат выбранны
     assert.ok(relative, slug);
     const actual = new URL(relative, new URL('../' + article, import.meta.url));
     assert.equal(hash(actual), hash(HOME_STORY_PHOTOS[slug]), slug);
+  }
+});
+
+test('сезонная подборка заполняет ряды для любого количества результатов', () => {
+  const layouts = [[1], [2,2], [3,3,3], [4,4,4,4], [2,2,3,3,3], [2,2,4,4,4,4]];
+  for (const expected of layouts) {
+    const cards = expected.map((_, i) => homeCardLayout('recommendation', i, expected.length));
+    assert.deepEqual(cards.map(c => c.columns), expected);
+    for (const {sizes} of cards) assert.match(sizes, /94vw, .*vw, .*vw, [1-9][0-9]+px$/);
+    if (cards.length % 2) assert.match(cards.at(-1).sizes, /1023px\) 94vw/);
   }
 });

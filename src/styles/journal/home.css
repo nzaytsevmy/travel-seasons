@@ -9,80 +9,171 @@ html[data-journal] #main .manifest .rd {font-weight:400;font-style:italic;text-d
 html[data-journal] .journal .manifest .sub {color:#fff;font-size:1rem}
 html[data-journal] .journal .manifest .vi-l {font-weight:500;line-height:1.28}
 html[data-journal] .journal .manifest .vi:first-child a {padding-left:0}
-html[data-journal] .journal .journal-section {padding-top:clamp(2.8rem,5vw,4.6rem);padding-bottom:1rem}
-html[data-journal] .journal .section-head {padding-top:1.25rem;border-top:2px solid var(--ink);margin-bottom:.85rem;align-items:baseline}
-html[data-journal] .journal .section-head>a,
-html[data-journal] .journal :is(.practical-strip,.author-end) a,
-html[data-journal] .journal .home-stay {
-  font:500 .92rem/1.45 var(--ff-body);
-  border:0;text-underline-offset:.26em;text-decoration:underline 1px #1d40ae80;color:var(--gold)
-}
-html[data-journal] .journal .selection-summary {font-size:.875rem}
-html[data-journal] .journal .budget-basis {margin-bottom:.35rem}
-html[data-journal] .journal .home-card .home-card-text {grid-template-rows:auto auto auto auto auto;align-content:start}
-html[data-journal] .journal .home-card .home-budget {font-size:.94rem;text-decoration:underline 1px var(--hair);text-underline-offset:.26em;border:0}
-html[data-journal] .journal .home-card .home-entry {color:var(--ink);font-size:.93rem}
-html[data-journal] .journal .home-card .home-stay {border-top:1px solid var(--hair)}
-html[data-journal] .journal .news-strip>div>a {border-color:var(--hair);font-size:.95rem}
-html[data-journal] .journal .news-strip time {font-size:.77rem}
-html[data-journal] .journal .home-season {margin-top:0;font-size:.95rem;line-height:1.5}
-html[data-journal] .journal .seasonal-grid .home-card:first-child .home-card-photo {aspect-ratio:16/10}
-html[data-journal] .journal .seasonal-grid .home-card:first-child h3 {font-size:clamp(1.35rem,2.4vw,2rem)}
-html[data-journal] .journal .home-card:first-child .home-card-text {align-content:center}
-html[data-journal] .journal .home-card h3 a {min-height:44px;padding:0 0 .45rem}
-html[data-journal] .journal .feature-copy h2 {grid-row:1/3}
-@media(min-width:901px){
-  html[data-journal] .journal .seasonal-grid {grid-template-columns:repeat(12,minmax(0,1fr));gap:2.6rem var(--gutter)}
-  html[data-journal] .journal .seasonal-grid .home-card:first-child {grid-column:span 12;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--gutter)}
-  html[data-journal] .journal .seasonal-grid .home-card:first-child .home-card-photo {grid-column:span 8}
-  html[data-journal] .journal .seasonal-grid .home-card:first-child .home-card-text {grid-column:span 4;padding-inline-start:1rem}
-  html[data-journal] .journal .seasonal-grid .home-card:nth-child(2) {grid-column:span 5}
-  html[data-journal] .journal .seasonal-grid .home-card:nth-child(3) {grid-column:span 3}
-  html[data-journal] .journal .seasonal-grid .home-card:nth-child(4) {grid-column:span 4}
-  html[data-journal] .journal .seasonal-grid .home-card:nth-child(n+5) {grid-column:span 6;display:grid;grid-template-columns:5fr 7fr;gap:var(--gutter);align-items:center;border-top:1px solid var(--hair);padding-top:1.1rem}
-  html[data-journal] .journal .seasonal-grid .home-card:nth-child(n+5) .home-card-photo,
-  html[data-journal] .journal .seasonal-grid .home-card:nth-child(3) .home-card-photo {aspect-ratio:4/5}
-  html[data-journal] .journal .seasonal-grid .home-card:nth-child(4) .home-card-photo {aspect-ratio:1}
-  html[data-journal] .journal .cheap-grid {grid-template-columns:1fr 1fr;gap:1.35rem var(--gutter)}
-  html[data-journal] .journal .cheap-grid .home-card {display:grid;grid-template-columns:2fr 3fr;gap:1.15rem;align-items:center;padding-top:1rem;border-top:1px solid var(--hair)}
-  html[data-journal] .journal .cheap-grid .home-card-photo {aspect-ratio:4/5}
-  html[data-journal] .journal .cheap-grid .home-card-text {padding:0}
-  html[data-journal] .journal .mood-grid {grid-template-columns:1.35fr .96fr 1.12fr .94fr}
-  html[data-journal] .journal .mood-grid .mood-card:first-child img {aspect-ratio:1}
-  html[data-journal] .journal .mood-grid .mood-card:nth-child(3) img {aspect-ratio:3/4}
-}
-@media(max-width:900px){
-  html[data-journal] .journal .seasonal-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
-  html[data-journal] .journal .seasonal-grid .home-card:nth-child(2) {grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:1rem}
-  html[data-journal] .journal .seasonal-grid .home-card:nth-child(2) .home-card-photo {aspect-ratio:4/5}
-}
+
 @media(max-width:760px){
   html[data-journal] .journal .manifest {min-height:clamp(545px,75svh,660px);padding-top:5rem}
   html[data-journal] .journal .veil {background:linear-gradient(180deg,#0b1118a8,#0b111836 26%,#0b11188f 49%,#0b1118cf 93%)}
   html[data-journal] #main .manifest .h1 {font-size:clamp(2.7rem,11.75vw,3.8rem)}
-  html[data-journal] .journal .section-head {gap:.6rem;align-items:start;margin-bottom:.5rem}
-  html[data-journal] .journal .section-head>a {min-height:44px}
-  html[data-journal] .journal .home-card .home-season {font-size:.9rem}
-  html[data-journal] .journal .home-card .home-budget {font-size:.83rem}
-  html[data-journal] .journal .home-card .home-card-text {min-width:0}
-  html[data-journal] .journal .home-card .home-card-text a {overflow-wrap:anywhere}
-  html[data-journal] .journal .home-card .home-stay {font-size:.88rem}
-  html[data-journal] .journal .feature-copy h2 {grid-row:auto}
 }
 
-@media screen and (min-width:901px) {
-  html[data-journal] .journal .journal-section {padding-block:clamp(1.9rem,3vw,2.7rem) 0}
-  html[data-journal] .journal .section-head {padding-top:.95rem;margin-bottom:.6rem}
-  html[data-journal] .journal .seasonal-grid {row-gap:1.75rem}
-  html[data-journal] .journal .seasonal-grid .home-card:nth-child(n+5) .home-card-text {padding:0}
-  html[data-journal] .journal .free-grid .home-card:nth-child(even) {padding-top:1.15rem}
-  html[data-journal] .journal .practical-strip {margin-top:1.75rem}
-  html[data-journal] .journal .practical-strip > * {padding-top:.6rem;min-height:48px}
-  html[data-journal] .journal .feature-story {margin-top:3rem}
-  html[data-journal] .journal .stories-grid {gap:1.45rem var(--gutter)}
-  html[data-journal] .journal .journal-post-lead .post-photo {aspect-ratio:1.13}
-  html[data-journal] .journal .journal-post:last-child {align-items:center}
-  html[data-journal] .journal .news-strip {padding-top:2.2rem;row-gap:.3rem}
+/* Название страны и условия въезда относятся к фотографии. Стоимость
+   и переход к жилью читаются по общей линии в нижней части ряда. */
+html[data-journal] #main .journal-section {padding-block:clamp(2rem,4vw,3.35rem) 0}
+html[data-journal] #main .section-head {display:flex;align-items:center;justify-content:space-between;gap:.45rem 1rem;margin:0 0 .4rem}
+html[data-journal] #main .section-head h2 {font-size:clamp(1.7rem,3vw,2.4rem)}
+html[data-journal] #main :is(.section-head,.practical-strip,.author-end)>a,
+html[data-journal] .journal :is(.author-end,.feature-copy) a:not(h2 a) {
+  font:500 .93rem/1.35 var(--ff-body);color:var(--gold);border:0;
+  display:inline-flex;align-items:center;min-height:44px;text-decoration:none;
+}
+html[data-journal] #main :is(.section-head>a,.home-stay,.text-link)::after {
+  content:"";width:.44rem;height:.44rem;border:solid currentColor;border-width:1.75px 1.75px 0 0;
+  transform:rotate(45deg);margin:0 .22rem 0 .55rem;flex:none
+}
+html[data-journal] #main :is(.home-card,.practical-strip,.journal-post,.feature-copy,.author-end,.section-head,.news-strip) a:hover:not(:has(img)) {
+  text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:1px
+}
+html[data-journal] #main :is(.budget-basis,.selection-summary) {margin:0 0 1.15rem;font:400 .95rem/1.45 var(--ff-body);color:var(--mid)}
+html[data-journal] #recommendations .budget-basis {display:inline-block;margin-right:1rem}
+html[data-journal] #homeResultCount {display:inline-block}
+html[data-journal] #main :is(.home-cards,.mood-grid,.stories-grid) {
+  --gap:clamp(1rem,1.55vw,1.3rem);
+  display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--gap);align-items:stretch
+}
+html[data-journal] #main .home-card {
+  --inset:clamp(.85rem,1.35vw,1.1rem);--ratio:3/2;
+  grid-column:span 3;display:grid;align-items:stretch;grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto 1fr auto auto;gap:0;min-width:0;background:var(--card);padding:0;border:0;
+}
+html[data-journal] #main .home-card .home-card-text {display:contents}
+html[data-journal] #main .home-card .home-card-photo {
+  grid-area:1/1/2/-1;align-self:start;position:relative;aspect-ratio:var(--ratio);
+  min-height:0;display:block;min-width:0;overflow:hidden
+}
+html[data-journal] #main :is(.home-card-photo,.mood-card picture,.feature-photo,.post-photo) img {
+  display:block;width:100%;height:100%;object-fit:cover
+}
+html[data-journal] #main :is(.seasonal-grid .home-card h3,.mood-card h3) {
+  grid-area:1/1/2/-1;align-self:end;position:relative;color:white;
+  font:600 clamp(1.35rem,1.85vw,1.55rem)/1.12 var(--ff-body);letter-spacing:-.02em;
+  padding:2.7rem var(--inset) .95rem;margin:0;pointer-events:none;
+  background:linear-gradient(transparent,rgba(8,12,16,.63) 2.7rem,rgba(8,12,16,.78));
+}
+html[data-journal] #main .home-card h3 a {pointer-events:auto;color:inherit;display:flex;align-items:center;min-height:44px;padding:0}
+html[data-journal] #main .seasonal-grid h3 a:focus-visible {outline-color:white}
+html[data-journal] #main .home-card .home-season {
+  grid-column:1/-1;margin:.9rem var(--inset) .35rem;padding:0;align-self:start;
+  font:400 .94rem/1.42 var(--ff-body);color:var(--mid)
+}
+html[data-journal] #main .home-card :is(.home-budget,.home-entry,.home-stay) {
+  display:flex;align-items:center;justify-self:start;min-height:44px;min-width:0;
+  border:0;text-decoration:none;padding:0;margin-inline:var(--inset);line-height:1.3
+}
+html[data-journal] #main .home-card .home-budget {font:400 1rem/1.36 var(--ff-mono);color:var(--ink);overflow-wrap:anywhere}
+html[data-journal] #main .home-card .home-entry {font:500 .87rem/1.24 var(--ff-body);color:var(--gold)}
+html[data-journal] #main .seasonal-grid .home-entry {
+  grid-area:1/1/2/-1;align-self:start;position:relative;margin-block:calc(var(--inset) - 6px);
+  background:white padding-box;border-block:6px solid transparent;padding:.4rem .7rem;color:var(--ink);font-size:.84rem
+}
+html[data-journal] #main .home-card .home-stay {
+  font:500 .9rem/1.3 var(--ff-body);color:var(--gold);width:auto;margin-block:0 .4rem
+}
+html[data-journal] #main .free-grid .home-card {grid-template-rows:auto auto 1fr auto auto}
+html[data-journal] #main :is(.free-grid,.cheap-grid) .home-card h3 {
+  font:600 1.25rem/1.15 var(--ff-body);margin:.45rem var(--inset) 0
+}
+html[data-journal] #main :is(.free-grid,.cheap-grid) .home-card .home-season {margin-top:0}
+html[data-journal] #main .free-grid .home-entry {margin-bottom:.4rem}
+
+/* Пока фильтры меняют количество стран от одной до шести, каждый ряд
+   занимает всю ширину. Список из пяти раскладывается как 2 + 3. */
+@media(min-width:1024px) {
+  html[data-journal] #main .home-card[data-columns="3"] {grid-column:span 4;--ratio:1.6}
+  html[data-journal] #main .home-card[data-columns="2"] {grid-column:span 6;--ratio:2.2}
+  html[data-journal] #main .seasonal-grid .home-card:is([data-columns="1"],[data-columns="2"]) {
+    grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr auto;
+    --inset:1.25rem;padding-bottom:.4rem
+  }
+  html[data-journal] #main .seasonal-grid .home-card:is([data-columns="1"],[data-columns="2"]) h3 {
+    font-size:clamp(1.7rem,2.45vw,2.1rem)
+  }
+  html[data-journal] #main .seasonal-grid .home-card:is([data-columns="1"],[data-columns="2"]) .home-stay {margin-block:0}
+}
+@media(min-width:700px) {
+  html[data-journal] #main .cheap-grid .home-card {
+    --inset:1rem;grid-column:span 6;grid-template-columns:30% minmax(0,1fr) auto;
+    grid-template-rows:auto 1fr auto auto;align-content:start
+  }
+  html[data-journal] #main .cheap-grid .home-card .home-card-photo {grid-area:1/1/-1/2;align-self:stretch;aspect-ratio:auto}
+  html[data-journal] #main .cheap-grid .home-card-photo img {position:absolute;inset:0}
+  html[data-journal] #main .cheap-grid .home-card :is(h3,.home-season,.home-budget) {grid-column:2/-1}
+  html[data-journal] #main .cheap-grid .home-entry {margin-right:0;margin-bottom:.4rem}
+  html[data-journal] #main .cheap-grid .home-stay {justify-self:end}
+  html[data-journal] #main .home-cards .home-card:only-child {grid-column:1/-1;--ratio:3.6}
+}
+@media(min-width:700px) and (max-width:1023px) {
+  html[data-journal] #main :is(.seasonal-grid,.free-grid) .home-card {grid-column:span 6;--ratio:1.75}
+  html[data-journal] #main .home-cards .home-card:last-child:nth-child(odd) {grid-column:1/-1;--ratio:3}
+  html[data-journal] #main .cheap-grid .home-card {grid-column:1/-1}
+}
+@media(max-width:699px) {
+  html[data-journal] #main .section-head {display:block;margin-bottom:.1rem}
+  html[data-journal] #main .section-head>a {margin:0}
+  html[data-journal] #main :is(.selection-summary,.budget-basis) {font-size:.875rem}
+  html[data-journal] #main #recommendations .budget-basis {margin-bottom:.15rem}
+  html[data-journal] #main .home-cards .home-card {grid-column:1/-1;--ratio:1.85}
+  html[data-journal] #main .free-grid .home-card {grid-template-columns:33% 1fr;grid-template-rows:auto 1fr auto auto}
+  html[data-journal] #main .free-grid .home-card .home-card-photo {grid-area:1/1/-1/2;align-self:stretch;aspect-ratio:auto}
+  html[data-journal] #main .free-grid .home-card-photo img {position:absolute;inset:0}
+  html[data-journal] #main .free-grid .home-card .home-season {grid-column:2}
+  html[data-journal] #main .free-grid .home-card .home-budget {font-size:.9rem}
+  html[data-journal] #main .cheap-grid .home-card {grid-template-columns:28% auto 1fr;grid-template-rows:auto auto 1fr auto}
+  html[data-journal] #main .cheap-grid .home-card .home-card-photo {grid-area:1/1/3/2;aspect-ratio:1;align-self:center}
+  html[data-journal] #main .cheap-grid .home-card :is(h3,.home-budget) {grid-column:2/-1}
+  html[data-journal] #main .cheap-grid .home-card .home-budget {font-size:.93rem}
+  html[data-journal] #main .cheap-grid .home-card .home-season {margin-top:.7rem}
+  html[data-journal] #main .cheap-grid .home-entry {grid-column:1/3;margin-right:0;margin-bottom:.4rem}
+  html[data-journal] #main .cheap-grid .home-stay {justify-self:end}
+}
+
+
+/* Компактные темы, одна история и две полосы гидов. */
+html[data-journal] #main .practical-strip {display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;align-items:center;margin-top:1.55rem;gap:0 var(--gutter)}
+html[data-journal] #main .practical-strip>* {border:0;min-height:44px;padding:0;display:flex;align-items:center}
+html[data-journal] #main .practical-strip p {font:700 1.35rem/1.15 var(--ff-display)}
+html[data-journal] #main .mood-grid {margin-top:1.15rem}
+html[data-journal] #main .mood-card {grid-column:span 3;display:grid;--inset:1rem;min-width:0;grid-template-columns:minmax(0,1fr)}
+html[data-journal] #main .mood-card picture {grid-area:1/1;aspect-ratio:1.16;min-width:0;overflow:hidden}
+html[data-journal] #main .mood-card h3 {grid-area:1/1;font-size:clamp(1.1rem,1.8vw,1.45rem)}
+html[data-journal] #main .feature-story {
+  max-width:calc(1280px - 2 * var(--edge));margin:3rem var(--edge) 0;
+  display:grid;grid-template-columns:7fr 5fr;align-items:center;background:var(--ink);color:white
+}
+@media(min-width:1280px) {
+  html[data-journal] #main .feature-story {margin-inline:auto}
+}
+html[data-journal] #main .feature-photo {aspect-ratio:1.8;min-width:0}
+html[data-journal] #main .feature-copy {display:block;margin:0;padding:clamp(1.25rem,3vw,2.4rem)}
+html[data-journal] #main .feature-copy h2 a {display:inline-flex;min-height:44px}
+html[data-journal] #main .feature-copy h2 {margin:0;color:white;font-size:clamp(1.8rem,3vw,2.7rem)}
+html[data-journal] #main .feature-copy p:not(.eyebrow) {margin:1rem 0 .6rem;font:400 1rem/1.5 var(--ff-body)}
+html[data-journal] #main .feature-copy .text-link {color:white;text-decoration:underline;text-underline-offset:.28em}
+html[data-journal] #main .feature-copy a:focus-visible {outline-color:white}
+html[data-journal] #main .journal-post h3 a {display:flex;min-height:44px;align-items:start}
+html[data-journal] #main .stories-grid {margin-top:1rem;row-gap:1.65rem}
+html[data-journal] #main .stories-grid .journal-post {
+  display:block;grid-column:span 4;grid-row:auto;min-width:0
+}
+html[data-journal] #main .journal-post .post-photo {display:block;aspect-ratio:1.8;overflow:hidden;margin:0 0 .8rem}
+html[data-journal] #main .stories-grid .journal-post:nth-child(-n+2) {grid-column:span 6}
+html[data-journal] #main .stories-grid .journal-post:nth-child(-n+2) .post-photo {aspect-ratio:2}
+html[data-journal] #main .stories-grid .journal-post:nth-child(-n+2) h3 {font-size:clamp(1.3rem,1.85vw,1.55rem)}
+html[data-journal] #main .news-strip {padding-top:2.6rem;row-gap:.3rem;grid-template-columns:1fr 2fr}
+html[data-journal] #main .news-strip>div>a {border-color:var(--hair);font-size:1rem;grid-template-columns:9rem 1fr}
+html[data-journal] #main .news-strip time {font:400 .85rem/1.5 var(--ff-mono)}
+html[data-journal] #main .news-strip>a {font-size:.95rem;display:flex;align-items:center}
+@media(min-width:901px){
+
   html[data-journal] .journal .author-end {padding-block:1.75rem 1rem;grid-template-columns:124px minmax(0,1fr);gap:var(--gutter)}
   html[data-journal] .journal .author-end > img {width:124px;height:124px}
   html[data-journal] .journal .author-end > div {display:grid;grid-template-columns:minmax(0,2fr) minmax(14rem,1fr);column-gap:var(--gutter);align-items:center}
@@ -90,4 +181,31 @@ html[data-journal] .journal .feature-copy h2 {grid-row:1/3}
   html[data-journal] .journal .author-end a {grid-column:2;min-height:44px;justify-self:start}
   html[data-journal] .journal .author-end a:first-of-type {grid-row:1}
   html[data-journal] .journal .author-end a:last-of-type {grid-row:2}
+}
+@media(max-width:1023px) {
+  html[data-journal] #main .stories-grid .journal-post {grid-column:span 6}
+  html[data-journal] #main .feature-story {grid-template-columns:1fr 1fr}
+  html[data-journal] #main .feature-photo {aspect-ratio:1.25}
+}
+@media(max-width:767px) {
+  html[data-journal] #main .practical-strip {display:block}
+  html[data-journal] #main .practical-strip a {display:flex;min-height:46px;border-bottom:1px solid var(--hair)}
+  html[data-journal] #main .mood-grid {gap:.8rem}
+  html[data-journal] #main .mood-card {grid-column:span 6;--inset:.75rem}
+  html[data-journal] #main .mood-card picture {aspect-ratio:1}
+  html[data-journal] #main .feature-story {display:block;margin-top:2rem}
+  html[data-journal] #main .feature-photo {aspect-ratio:1.6}
+  html[data-journal] #main .news-strip>div>a {display:block}
+  html[data-journal] #main .news-strip time {display:block;margin-bottom:.3rem}
+  html[data-journal] #main .author-end {padding-block:1.75rem .5rem}
+  html[data-journal] #main .author-end p:not(.eyebrow) {font-size:.95rem}
+}
+@media(max-width:699px) {
+  html[data-journal] #main .stories-grid {gap:1.25rem}
+  html[data-journal] #main .stories-grid .journal-post:nth-child(n) {grid-column:1/-1}
+  html[data-journal] #main .stories-grid .journal-post:nth-child(n+3) {
+    display:grid;grid-template-columns:30% minmax(0,1fr);gap:.85rem;align-items:start
+  }
+  html[data-journal] #main .stories-grid .journal-post:nth-child(n+3) h3 {font-size:1rem}
+  html[data-journal] #main .journal-post:nth-child(n+3) .post-photo {aspect-ratio:1;margin:0;grid-row:auto}
 }

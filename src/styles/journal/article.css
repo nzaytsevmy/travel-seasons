@@ -4,14 +4,14 @@ html[data-journal] .post-page .post-content {
   max-width:1280px;padding:clamp(1.35rem,3vw,2.6rem) var(--edge) 0;
   box-sizing:border-box;
 }
-html[data-journal] .post-opening {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1.35rem var(--gutter);align-items:start}
-html[data-journal] #main .post-opening h1 {grid-column:1/-1;grid-row:1;margin:0;max-width:23ch}
-html[data-journal] #main .post-opening .post-lead {grid-column:1/9;grid-row:2/4;margin:0;max-width:65ch;color:var(--ink);line-height:1.6}
+html[data-journal] .post-opening {display:grid;grid-template-columns:minmax(0,1fr);gap:1.2rem;align-content:center}
+html[data-journal] #main .post-opening h1 {margin:0;max-width:23ch;grid-row:1}
+html[data-journal] #main .post-opening .post-lead {grid-column:1;grid-row:2;margin:0;max-width:65ch;color:var(--ink);line-height:1.55}
 html[data-journal] .post-meta-top,html[data-journal] .post-author {
-  grid-column:9/-1;flex-wrap:wrap;justify-content:start;align-items:baseline;text-align:left;
+  grid-column:1;flex-wrap:wrap;justify-content:start;align-items:baseline;text-align:left;
   display:flex;margin:0;gap:.45rem;color:var(--mid);font-size:.875rem;line-height:1.45;
 }
-html[data-journal] .post-meta-top {padding-top:.75rem;border-top:1px solid var(--ink);flex-direction:column}
+html[data-journal] .post-meta-top {padding-top:.75rem;border-top:1px solid var(--hair);flex-direction:column}
 html[data-journal] .post-meta-top :is(.ptag,.post-tags,.post-dates,time) {
   padding:0;background:none;border:0;text-transform:none;font:400 .86rem/1.5 var(--ff-body);
   letter-spacing:0;white-space:normal;
@@ -19,22 +19,35 @@ html[data-journal] .post-meta-top :is(.ptag,.post-tags,.post-dates,time) {
 html[data-journal] .post-meta-top .ptag {color:var(--gold);text-decoration:underline 1px #1d40ae66;text-underline-offset:.2em}
 html[data-journal] .post-tags {display:flex;flex-wrap:wrap;gap:.5rem 1rem}
 html[data-journal] .post-meta-top time {color:var(--mid)}
-html[data-journal] .post-author {grid-row:3;align-items:center;margin-top:-.6rem}
-html[data-journal] .post-content .post-cover {margin:2rem 0 0}
-html[data-journal] .post-content .post-cover picture {aspect-ratio:2.1/1}
+html[data-journal] .post-author {grid-row:4;align-items:center;margin-top:-.6rem}
+html[data-journal] .post-content .post-cover {margin:0}
+html[data-journal] .post-content .post-cover picture {aspect-ratio:3/2}
+@media screen and (min-width:901px){
+  html[data-journal] .post-masthead {
+    display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:calc(1.4 * var(--gutter));
+    align-items:stretch
+  }
+  html[data-journal] #main .post-masthead h1 {font-size:clamp(2.6rem,4.35vw,3.55rem);line-height:1.04}
+  html[data-journal] .post-masthead .title-part {display:block}
+  html[data-journal] .post-masthead .title-part + .title-part {
+    margin-top:.15em;font:italic 400 .8em/1.1 var(--ff-display)
+  }
+  html[data-journal] .post-masthead .post-cover {position:relative;min-width:0;min-height:clamp(380px,38vw,490px)}
+  html[data-journal] .post-masthead .post-cover picture {position:absolute;inset:0;aspect-ratio:auto;width:100%;height:100%}
+}
 html[data-journal] .article-spread {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:0 var(--gutter);margin-block:3rem}
 html[data-journal] .article-spread .toc {
-  grid-area:1/9/2/13;align-self:start;margin:0;padding:1.25rem 0;border-top:2px solid var(--ink);
-  position:static;background:none;
+  grid-area:1/9/2/13;align-self:start;margin:0;padding:1.25rem 0;border-top:1px solid var(--hair);
+  position:static;background:var(--card);
 }
-html[data-journal] .article-spread .toc .toc-label {font:600 1rem/1.4 var(--ff-body);color:var(--ink);letter-spacing:0;text-transform:none}
+html[data-journal] .article-spread .toc .toc-label {font:700 1.55rem/1.15 var(--ff-display);color:var(--ink);letter-spacing:0;text-transform:none}
 html[data-journal] .article-spread .toc .toc-list {padding:0;margin:.6rem 0 0;list-style:none}
 html[data-journal] .article-spread .toc li {padding:.6rem 0;border-bottom:1px solid var(--hair);line-height:1.5;margin:0;font-size:.92rem}
-html[data-journal] .article-spread .toc a {font-weight:400;text-decoration:none;color:var(--ink)}
-html[data-journal] .article-spread .toc a:hover {color:var(--gold)}
+html[data-journal] .article-spread .toc a {font-weight:400;text-decoration:none;color:var(--gold);line-height:1.38}
+html[data-journal] .article-spread .toc a:hover {text-decoration:underline;text-underline-offset:.18em}
 html[data-journal] .article-spread .prose {grid-area:1/1/2/9;min-width:0;max-width:100%;margin:0;padding:0}
 html[data-journal] #main .prose :is(p,li) {font-size:clamp(1.0625rem,1.4vw,1.125rem);line-height:1.6;max-width:66ch;color:var(--ink)}
-html[data-journal] #main .prose h2 {border:0;border-top:2px solid var(--ink);margin:clamp(2.5rem,5vw,4.5rem) 0 1.1rem;padding:1.25rem 0 0}
+html[data-journal] #main .prose h2 {border:0;border-top:1px solid var(--hair);margin:clamp(2.5rem,5vw,4.5rem) 0 1.1rem;padding:1.25rem 0 0}
 html[data-journal] #main .prose > h2:first-child,
 html[data-journal] #main .diary-intro > h2:first-child {margin-top:0}
 html[data-journal] .prose figure.figure-wide {margin:2.2rem 0;max-width:100%;width:100%;background:transparent}
@@ -63,7 +76,7 @@ html[data-journal] .prose .taped-note {max-width:50ch;margin:2.4rem auto;font-si
   html[data-journal] .post-content .post-cover {margin-top:1.35rem}
   html[data-journal] .post-content .post-cover picture {aspect-ratio:3/2}
   html[data-journal] .article-spread {display:block;margin:1.5rem 0}
-  html[data-journal] .article-spread .toc {position:static;max-height:none;overflow:visible;padding:.9rem 0;border-top:1px solid var(--hair)}
+  html[data-journal] .article-spread .toc {position:static;max-height:none;overflow:visible;padding:1rem;border:0}
   html[data-journal] .prose figure.polaroid {width:94%}
 }
 
@@ -72,13 +85,13 @@ html[data-journal] .prose .taped-note {max-width:50ch;margin:2.4rem auto;font-si
   html[data-journal] .article-spread:has(.diary-intro) {display:flow-root;margin-block:2rem}
   html[data-journal] .article-spread:has(.diary-intro) .toc {
     float:right;width:calc((100% - var(--gutter)*2)/3);
-    margin-left:var(--gutter);padding-block:1rem 0;
+    margin-left:var(--gutter);padding:1.25rem 1.4rem;
   }
   html[data-journal] .article-spread .toc li {padding:.35rem 0}
   html[data-journal] .article-spread .prose:has(.diary-intro) {display:block;max-width:none;width:auto;overflow:visible}
   html[data-journal] .diary-intro {display:flow-root}
   html[data-journal] .diary-chapter + .diary-chapter {
-    clear:both; margin-top:2rem;border-top:2px solid var(--ink);padding-top:1.35rem;
+    clear:both; margin-top:2rem;border-top:1px solid var(--hair);padding-top:1.35rem;
   }
   html[data-journal] #main .prose .diary-chapter h2 {margin:0 0 .85rem}
   html[data-journal] #main .prose .diary-chapter + .diary-chapter h2 {border:0;padding:0}

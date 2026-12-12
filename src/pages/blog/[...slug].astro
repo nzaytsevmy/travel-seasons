@@ -323,6 +323,7 @@ if (faqs.length >= 2) {
   <main id="main" class="post-page">
 
     <article class="post-content">
+      <JournalSection active={!!diary} class="post-masthead">
       <JournalSection active={!!diary} class="post-opening">
       <div class="post-meta-top">
         <div class="post-tags">
@@ -382,6 +383,7 @@ if (faqs.length >= 2) {
       />}
       {!diary && post.data.coverCaption && <figcaption class="post-cover-caption">{post.data.coverCaption}</figcaption>}
     </figure>
+      </JournalSection>
 
       {/* Плашки «Как написан этот пост» здесь нет и не будет: это текст «откуда взято и когда сверено»,
           который Никита запретил (08–10.09.2026). До 11.09.2026 она сама включалась у каждой статьи-обзора —

@@ -9,23 +9,24 @@
 .season-opening .subtitle {font-size:1.06rem;margin:.5rem 0}
 .seasons-byline {font-size:.875rem;line-height:1.5;color:var(--mid);margin:0}
 .seasons-byline a,.faq a,.region-link,.contribute-btn {color:var(--gold);text-underline-offset:.22em;text-decoration:underline 1px #1d40ae80}
-.season-key {margin:0;padding:1rem 0 0;border-top:1px solid var(--ink);font:400 1rem/1.6 var(--ff-body);max-width:48ch}
-[data-journal=seasons] .controls {display:grid;grid-template-columns:minmax(210px,1fr) repeat(12,minmax(44px,1fr)) minmax(66px,1.3fr);gap:4px;align-items:center;padding:1rem 0;border-top:2px solid var(--ink)}
+.season-key {margin:0;padding:1rem 1.25rem;border-left:3px solid var(--gold);background:var(--card);font:400 1rem/1.5 var(--ff-body);max-width:48ch}
+[data-journal=seasons] .controls {display:grid;grid-template-columns:minmax(210px,1fr) repeat(12,minmax(44px,1fr)) minmax(66px,1.3fr);gap:4px;align-items:center;padding:.9rem;background:var(--card)}
 .controls .controls-label,.visually-hidden {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .controls .search-input {min-width:0;width:100%;border:1px solid var(--mid);font-size:1rem;padding:.55rem .65rem;background:var(--card);color:var(--ink)}
 .controls .search-input::placeholder {color:var(--mid)}
 .controls :is(.month-btn,.reset-btn) {background:none;border:none;cursor:pointer;padding:0;color:var(--ink);font-size:.96rem}
-.controls .month-btn:is(.active,:hover),.controls .reset-btn {color:var(--gold);font-weight:600;text-decoration:underline 2px var(--gold);text-underline-offset:.3em}
+.controls .month-btn:is(.active,:hover) {color:white;background:var(--gold);font-weight:600}
+.controls .reset-btn {color:var(--gold);font-weight:600;text-decoration:underline 2px var(--gold);text-underline-offset:.3em}
 .controls .reset-btn {font-weight:400;text-decoration-thickness:1px}
-[data-journal=seasons] .legend {display:flex;flex-wrap:wrap;gap:.45rem 1.35rem;margin:0 0 1.3rem}
+[data-journal=seasons] .legend {display:flex;flex-wrap:wrap;gap:.45rem 1.35rem;margin:0 0 .75rem;padding:.25rem .9rem .9rem;background:var(--card)}
 [data-journal=seasons] .legend-item {display:inline-flex;gap:.5rem;align-items:center;color:var(--mid);font:400 .84rem/1.4 var(--ff-body)}
 .legend-item b,.cell .badge {font:400 .8rem/1.2 var(--ff-mono);color:var(--ink)}
 .legend-best {width:1.3rem;height:1rem;border:1.5px solid var(--gold)}
-#mainTable {width:100%;table-layout:fixed;border-collapse:collapse;line-height:1.4;font-variant-numeric:tabular-nums}
+#mainTable {background:var(--card);width:100%;table-layout:fixed;border-collapse:collapse;line-height:1.4;font-variant-numeric:tabular-nums}
 #mainTable thead th {position:sticky;top:66px;z-index:2;background:var(--paper);padding:1rem 0;font:400 .79rem/1.35 var(--ff-mono);letter-spacing:.04em;border-block:1px solid var(--ink)}
 #mainTable thead th:first-child {text-align:left;width:21%}
 #mainTable th:is(.is-current,.col-highlight) {color:var(--gold);text-decoration:underline 2px; text-underline-offset:.36em}
-#mainTable .group-header td {font:700 1.42rem/1.15 var(--ff-display);padding:1.25rem 0 .65rem;text-transform:none;text-align:left;border-bottom:1px solid var(--ink)}
+#mainTable .group-header td {background:var(--paper);font:700 1.42rem/1.15 var(--ff-display);padding:1.25rem 0 .65rem;text-transform:none;text-align:left;border-bottom:1px solid var(--ink)}
 #mainTable .region-cell {min-width:0;padding:.85rem 1rem .85rem 0;vertical-align:middle;line-height:1.4}
 #mainTable .region-link {font-weight:600;display:inline-block;color:var(--ink);text-decoration-color:var(--mid)}
 #mainTable .region-link:hover {color:var(--gold)}
@@ -35,19 +36,23 @@
 #mainTable .tag + .tag {border-left:1px solid var(--hair);padding-left:.5rem}
 #mainTable tr {border-bottom:1px solid var(--hair)}
 #mainTable tr[hidden],.empty-state[hidden] {display:none!important}
-#mainTable .cell {border-left:1px solid var(--hair);position:relative;text-align:center;cursor:pointer;vertical-align:middle;transition:background-color .16s ease-out}
+#mainTable .cell {border-left:1px solid var(--paper);position:relative;text-align:center;cursor:pointer;vertical-align:middle;transition:background-color .16s ease-out}
 #mainTable .cell .badge {display:block}
 #mainTable .cell .price-mini {display:block;color:var(--mid);font:400 .74rem/1.4 var(--ff-mono);margin-top:.25rem}
 #mainTable .cell-mo {display:none}
-#mainTable .cell.peak,.legend-item .peak {background:var(--ink);color:var(--card)}
-#mainTable .cell.good,.legend-item .good {background:var(--hair)}
-#mainTable .cell.peak :is(.badge,.price-mini) {color:var(--card)}
+#mainTable .cell.peak,.legend-item .peak {background:rgba(29,64,174,.11);color:var(--gold-deep)}
+#mainTable .cell.good,.legend-item .good {background:var(--paper)}
+#mainTable .cell.peak :is(.badge,.price-mini) {color:var(--gold-deep)}
+#mainTable .cell.peak .badge,.legend-item .peak {text-decoration:underline;text-underline-offset:.2em}
+#mainTable .cell.good .badge,.legend-item .good {color:var(--ink)}
+#mainTable .region-cell .region-link {text-decoration:none}
+#mainTable .region-cell .region-link:hover {text-decoration:underline}
 #mainTable .cell:is(.bad,.off) .badge {color:var(--mid)}
 #mainTable .cell.off .badge {text-decoration:line-through}
 #mainTable .cell.is-best {outline:2px solid var(--gold);outline-offset:-2px}
 #mainTable .worst-mark {position:absolute;font-size:.82rem;line-height:1;right:4px;top:3px}
 #mainTable .cell:is(:hover,.col-highlight,:focus-visible) {background:var(--gold);color:var(--card)}
-#mainTable .cell:is(:hover,.col-highlight,:focus-visible) :is(.badge,.price-mini,.cell-mo) {color:white}
+#mainTable .cell:is(:hover,.col-highlight,:focus-visible) :is(.badge,.price-mini,.cell-mo,.worst-mark) {color:white}
 #mainTable .cell:focus-visible {outline:2px solid white;outline-offset:-4px}
 .legend-item b {padding:.2rem .32rem}
 @media (max-width:1070px) {
@@ -78,10 +83,10 @@
 }
 @media(max-width:920px) {
   .season-opening {display:block;padding-bottom:1.5rem}
-  .season-key {border:0;padding-top:.7rem;font-size:.95rem}
+  .season-key {border:0;margin-top:1rem;padding:.85rem 1rem;font-size:.95rem}
   #mainTable thead {display:none}
   #mainTable,#mainTable tbody,#mainTable .group-header,#mainTable .group-header td {display:block}
-  #mainTable tr:not(.group-header) {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding-block:1.25rem}
+  #mainTable tr:not(.group-header) {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:1rem .5rem}
   #mainTable .region-cell {grid-column:1/-1;display:flex;align-items:baseline;gap:.2rem .75rem;flex-wrap:wrap;padding:0 0 .6rem}
   #mainTable .region-link {font-size:1.15rem}
   #mainTable .cell {display:grid;justify-items:center;align-content:center;gap:.28rem;min-height:4.8rem;border:1px solid var(--hair);padding:.45rem .1rem}
@@ -112,10 +117,12 @@
 @media screen and (min-width:921px) {
   [data-journal=seasons] #main {padding-bottom:.5rem}
   .season-opening {padding-block:2rem 1.5rem}
-  #mainTable .region-cell {padding:.37rem .65rem .37rem 0;line-height:1.25}
+  #mainTable .region-cell {padding:.45rem .7rem .45rem .95rem;line-height:1.25}
   #mainTable .region-sub {margin:.12rem 0}
   #mainTable .group-header td {padding:.9rem 0 .45rem}
   #mainTable thead th {padding-block:.85rem}
+  #mainTable thead th:first-child {padding-left:.95rem}
+  [data-journal=seasons] #main .season-opening h1 {font-size:clamp(3rem,5vw,4.1rem)}
   #mainTable .cell {height:48px}
   [data-journal=seasons] .faq {
     display:grid;grid-template-columns:4fr 8fr;column-gap:var(--gutter);

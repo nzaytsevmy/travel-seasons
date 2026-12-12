@@ -294,8 +294,19 @@ test('Дневник. На компьютере короткие блоки за
         const [first, next] = [grid.children[1], grid.children[3]].map(e => e.getBoundingClientRect());
         return next.top - first.bottom;
       });
+      expect.soft(gap, 'фотографии гидов в отдельных рядах').toBeGreaterThanOrEqual(16);
       expect.soft(gap, 'интервал между соседними гидами').toBeLessThan(80);
+      const lines = await page.locator('.stories-grid .journal-post').evaluateAll(nodes =>
+        nodes.map(n => n.getBoundingClientRect().top));
+      expect([...new Set(lines)].map(y => lines.filter(t => t === y).length)).toEqual([2, 3, 3]);
     } else if (route === '/turkey/') {
+      const hotels = await page.locator('.best-hotel-photo').evaluateAll(nodes =>
+        nodes.map(n => [n.getBoundingClientRect().top, n.getBoundingClientRect().bottom]));
+      expect(hotels).toHaveLength(3);
+      expect(new Set(hotels.map(pair => pair.join('/'))).size).toBe(1);
+      const spread = await page.locator('.om-opening').evaluate(e =>
+        ['.om-hero', '.om-answer'].map(s => e.querySelector(s)!.getBoundingClientRect().top));
+      expect(Math.abs(spread[0] - spread[1])).toBeLessThan(1);
       // Explicit role keeps a markerless list discoverable with VoiceOver.
       await expect(page.locator('.om-months')).toHaveAttribute('role','list');
       await expect(page.locator('.om-months').getByRole('listitem')).toHaveCount(12);
