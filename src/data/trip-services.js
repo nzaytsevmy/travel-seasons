@@ -15,6 +15,7 @@ const CITY_POSTS = {
   'dom-balo-barselona': { destination:'spain', country:'spain', city:'barcelona', iata:'BCN', loc:'в Барселоне', route:'Барселона' },
   'chto-posmotret-v-gonkonge': { destination:'hong-kong', country:'china', city:'hong_kong', iata:'HKG', loc:'в Гонконге', route:'Гонконг' },
   'hanoi-one-day': { destination:'vietnam', country:'vietnam', city:'hanoi', iata:'HAN', loc:'в Ханое', route:'Ханой' },
+  'ala-archa-iz-bishkeka': { destination:'kyrgyzstan', country:'kyrgyzstan', city:'bishkek', iata:'BSZ', loc:'в Бишкеке', route:'Бишкек' },
   'teotiuakan-iz-mekhiko': { destination:'mexico', country:'mexico', city:'mexico_city', iata:'MEX', loc:'в Мехико', route:'Мехико' },
   // Эти статьи сравнивают несколько курортов: не подставлять один городской аэропорт.
   'novyy-god-tailand-2027': { destination:'thailand', iata:null },
