@@ -69,7 +69,8 @@ test('route map keeps points and vector route when both basemaps are unavailable
   await page.goto('/maps/diani-kenya/');
   await expect(page.locator('.leaflet-control-attribution')).toContainText('Детали местности не загрузились');
   await expect(page.locator('.leaflet-marker-icon')).toHaveCount(9);
-  const routes=page.locator('.leaflet-overlay-pane path[stroke="#1d40ae"]');
+  // Подписи могут быть соединены с маркерами тонкими выносками того же цвета.
+  const routes=page.locator('.leaflet-overlay-pane path[stroke="#1d40ae"][stroke-width="4"]');
   await expect(routes).toHaveCount(2);
   const prior=await routes.first().getAttribute('d');
   await page.locator('.leaflet-control-zoom-in').click();

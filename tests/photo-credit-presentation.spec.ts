@@ -37,7 +37,10 @@ test('фотографии: публичная страница сохраняе
   const hotels=Object.values(JSON.parse(fs.readFileSync('src/data/hotel-photo-credits.json','utf8'))) as {
     source:string,sourcePhoto:string,license?:string
   }[];
-  const missing=hotels.filter(item=>!item.license && (!links.has(item.source) || !links.has(item.sourcePhoto)));
+  // В одной записи Husavík параметры сохранены с HTML-сущностями.
+  // Сопоставляем их с уже декодированным атрибутом в DOM.
+  const missing=hotels.filter(item=>!item.license && (!links.has(item.source) ||
+    !links.has(item.sourcePhoto.replaceAll('&amp;','&'))));
   expect(missing).toEqual([]);
   const records = files('src/content/blog/_images').filter(file => file.endsWith('_credits.json'))
     .flatMap(file => Object.values(JSON.parse(fs.readFileSync(file, 'utf8'))));

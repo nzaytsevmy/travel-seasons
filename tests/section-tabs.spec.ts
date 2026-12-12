@@ -86,8 +86,7 @@ for (const path of ['/', '/countries/', '/seasons/', '/trips/', '/trips/july/', 
     // §3. При ширине 390 px поле clamp(1.1rem, 3vw, 2.6rem) равно 1.1rem.
     const edge = 1.1 * 16;
     expect(edges.title, path).toBeCloseTo(edge, 0);
-    // На главной у белой навигации поверх снимка своё согласованное поле.
-    expect(edges.logo, path).toBeCloseTo(path === '/' ? 16 : edge, 0);
+    expect(edges.logo, path).toBeCloseTo(edge, 0);
     if (['/', '/seasons/', '/calculator/', '/about/', '/legal/privacy/'].includes(path)) expect(edges.crumbs, path).toBeNull();
     else expect(edges.crumbs, path).toBeCloseTo(edge, 0);
     expect(edges.footer, path).toBeCloseTo(edge, 0);
