@@ -197,6 +197,40 @@ test('Дневник. Указатели и ответ о календаре в 
   expect(result.help).toBe(result.text);
 });
 
+test('Поездки. У ссылки на билет озвучиваются цена и направление',async ({page})=>{
+  await page.goto('/trips/july/');
+  const links=page.locator('a.find');
+  expect(await links.count()).toBeGreaterThan(0);
+  expect(await links.evaluateAll(items=>items.every(a=>{
+    const norm=(s:string)=>s.toLowerCase().replace(/\s+/g,' ').trim();
+    const label=norm(a.getAttribute('aria-label')||'');
+    return label.includes(norm(a.textContent||'')) && label.includes('москва');
+  }))).toBe(true);
+});
+
+test('Сезоны. Озвученное название содержит видимый статус, месяц и регион', async ({page}) => {
+  await page.goto('/seasons/');
+  const cells=page.locator('#mainTable td.cell');
+  expect(await cells.count()).toBeGreaterThan(0);
+  const omissions=await cells.evaluateAll(items=>items.flatMap(item=>{
+    const label=(item.getAttribute('aria-label')||'').toLowerCase();
+    const status=item.querySelector('.badge')?.textContent?.trim().replace(/\.$/,'');
+    const words=[status,item.getAttribute('data-label'),item.getAttribute('data-region')];
+    return words.every(word=>word && label.includes(word.toLowerCase())) ? [] : [label];
+  }));
+  expect(omissions).toEqual([]);
+});
+
+test('Каталог. Сначала загружаются фильтры, изображения сохраняют место и источники',async ({page})=>{
+  await page.goto('/countries/');
+  const photos=page.locator('#cgrid .cd-ph img');
+  expect(await photos.count()).toBeGreaterThan(70);
+  expect(await photos.evaluateAll(items=>items.every(el=>el.getAttribute('loading')==='lazy' &&
+    el.getAttribute('srcset') && el.getAttribute('width') && el.getAttribute('height')))).toBe(true);
+  await photos.first().scrollIntoViewIfNeeded();
+  await expect.poll(()=>photos.first().evaluate((el:HTMLImageElement)=>el.naturalWidth)).toBeGreaterThan(0);
+});
+
 test('Дневник. Смена страны в панели сезонов обновляет маршрут и атрибуцию клика', async ({page}) => {
   await page.route('https://*.tpk.mx/**',r=>r.abort());
   await page.goto('/seasons/');

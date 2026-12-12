@@ -65,7 +65,7 @@ interface Props {
   ldJson?: object;
   structuredDataAtEnd?: boolean;
   heroOverlay?: boolean;
-  deferHomePhotos?: boolean;
+  deferBelowFoldPhotos?: boolean;
   preloadJournalFonts?: boolean;
   destinationFontProfile?: 'full' | 'year';
   deprioritizeSecondaryFonts?: boolean;
@@ -93,7 +93,7 @@ const {
   ldJson,
   structuredDataAtEnd = true,
   heroOverlay = false,
-  deferHomePhotos = false,
+  deferBelowFoldPhotos = false,
   preloadJournalFonts = false,
   destinationFontProfile,
   deprioritizeSecondaryFonts = true,
@@ -307,7 +307,7 @@ const finalLd = {
   <!-- Сначала кириллица и основной кадр. Остальные подмножества
        браузер подбирает по символам, которые есть на странице. -->
   <link rel="preload" as="font" type="font/woff2" href={golosCyr} crossorigin="anonymous" />
-  {deferHomePhotos && <script is:inline>
+  {deferBelowFoldPhotos && <script is:inline>
     (() => {
       const root = document.documentElement;
       root.classList.add('home-photo-pending');

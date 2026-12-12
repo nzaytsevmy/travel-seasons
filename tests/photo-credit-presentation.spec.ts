@@ -34,6 +34,11 @@ test('фотографии: публичная страница сохраняе
   const nodes = walk(parse(html));
   const allText = normalized(text(parse(html)));
   const links = new Set(nodes.filter(node => node.tagName === 'a').map(node => attr(node, 'href')));
+  const hotels=Object.values(JSON.parse(fs.readFileSync('src/data/hotel-photo-credits.json','utf8'))) as {
+    source:string,sourcePhoto:string,license?:string
+  }[];
+  const missing=hotels.filter(item=>!item.license && (!links.has(item.source) || !links.has(item.sourcePhoto)));
+  expect(missing).toEqual([]);
   const records = files('src/content/blog/_images').filter(file => file.endsWith('_credits.json'))
     .flatMap(file => Object.values(JSON.parse(fs.readFileSync(file, 'utf8'))));
   const news = files('src/content/news').filter(file => file.endsWith('.md'))
