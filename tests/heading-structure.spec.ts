@@ -12,6 +12,21 @@ for (const slug of slugs) for (const width of WIDTHS) {
     const routes = page.locator('.flight-routes .fr-route');
     expect(await routes.count()).toBeGreaterThan(0);
     expect(await routes.evaluateAll(nodes => nodes.every(n => n.tagName === 'H3'))).toBe(true);
+    // На узком экране у длинного тарифа разделитель мог занимать целую строку.
+    const flightRows = page.locator('.flight-routes .fr-row');
+    expect(await flightRows.count()).toBeGreaterThan(0);
+    expect(await flightRows.evaluateAll(rows => rows.flatMap(row => {
+      const boxes = Array.from(row.children).map(el => ({
+        text: el.textContent?.trim() ?? '', box: el.getBoundingClientRect(),
+      })).filter(({box}) => box.width && box.height);
+      const bounds = row.getBoundingClientRect();
+      return boxes.filter(({box, text}) => {
+        if (box.left < bounds.left - 1 || box.right > bounds.right + 1) return true;
+        if (!/^[·•|]$/.test(text)) return false;
+        return !boxes.some(other => other.box !== box && other.text.length > 1 &&
+          other.box.top < box.bottom && other.box.bottom > box.top);
+      }).map(({text}) => text);
+    }))).toEqual([]);
     expect(headingStructure(await page.content()).findings).toEqual([]);
     if (width === 402 || width === 1280) {
       await info.attach('flight-routes', { body: await page.locator('.flight-routes').first().screenshot(), contentType: 'image/png' });

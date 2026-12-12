@@ -1,5 +1,5 @@
 ---
-// Прямые рейсы — editorial группировка по маршруту, compact rows.
+// Рейсы по маршрутам. Длительность, тариф и переход к поиску выводим отдельными полями.
 // Использовать в MDX:
 //   <FlightRoutes routes={[
 //     { from: 'Москва', to: 'Пекин', flights: [
@@ -51,26 +51,18 @@ const isPrice = (p?: string) => !!p && /\d/.test(p.trim().charAt(0));
               {f.airline}
               {f.code && <span class="fr-code">{f.code}</span>}
             </span>
-            <span class="fr-sep" aria-hidden="true">·</span>
             <span class="fr-duration">{f.duration}</span>
             {f.priceFrom && (
-              <>
-                <span class="fr-sep" aria-hidden="true">·</span>
-                <span class="fr-price">
-                  {isPrice(f.priceFrom) && <span class="fr-price-prefix">от</span>}
-                  <strong>{f.priceFrom}</strong>
-                </span>
-              </>
+              <span class="fr-price">
+                {isPrice(f.priceFrom) && <span class="fr-price-prefix">от</span>}
+                <strong>{f.priceFrom}</strong>
+              </span>
             )}
+            {/* В подписи оставляем направление, чтобы различать ссылки вне контекста. */}
             {f.priceUrl && (
-              <>
-                <span class="fr-sep" aria-hidden="true">·</span>
-                {/* Подпись несёт предмет и направление в первых словах: «посмотреть цены»
-                    одинаково у всех рейсов и не говорит, куда ведёт (NN/g «First 2 Words»). */}
-                <a class="fr-price-link" href={f.priceUrl} target="_blank" rel="nofollow noopener sponsored">
-                  {f.priceUrlLabel || `цены ${r.from} — ${r.to}`}
-                </a>
-              </>
+              <a class="fr-price-link" href={f.priceUrl} target="_blank" rel="nofollow noopener sponsored">
+                {f.priceUrlLabel || `цены ${r.from} — ${r.to}`}
+              </a>
             )}
           </li>
         ))}
@@ -89,103 +81,53 @@ const isPrice = (p?: string) => !!p && /\d/.test(p.trim().charAt(0));
     padding: 1.4rem 0 1.2rem;
   }
   .fr-route {
-    font-family: var(--ff-display, 'Golos Text Variable', Helvetica, Arial, sans-serif);
-    font-size: 1.35rem;
-    font-weight: 500;
-    color: var(--text);
-    margin: 0 0 0.85rem;
-    letter-spacing: -0.01em;
-    line-height: 1.2;
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.5rem;
+    display: flex;
     flex-wrap: wrap;
+    align-items: baseline;
+    gap: .1rem .42rem;
+    margin: 0 0 .7rem;
   }
-  .fr-city { white-space: nowrap; }
-  .fr-arrow {
-    color: var(--gold, #1d40ae);
-    font-size: 1.05em;
-    font-weight: 300;
-  }
-  .fr-list {
+  .fr-city { min-width: 0; overflow-wrap: anywhere; }
+  .fr-arrow { color: var(--gold); font-weight: 400; }
+  .flight-routes .fr-list {
     list-style: none;
-    margin: 0;
     padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
+    margin: 0;
   }
-  .fr-row {
-    display: flex;
+  .flight-routes .fr-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .2rem 1rem;
     align-items: baseline;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    font-size: 0.95rem;
-    color: var(--text);
-    line-height: 1.5;
-    padding-left: 0.9rem;
-    position: relative;
+    padding: .7rem 0;
+    margin: 0;
+    overflow-wrap: anywhere;
   }
-  .fr-row::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 0.65em;
-    width: 4px;
-    height: 4px;
-    background: var(--gold);
-    opacity: 0.55;
-  }
-  .fr-airline {
-    color: var(--text);
-    font-weight: 400;
-    display: inline-flex;
-    align-items: baseline;
-    gap: 0.35rem;
-  }
+  .fr-row + .fr-row { border-top: 1px solid var(--hair); }
+  .fr-airline { font-weight: 600; }
   .fr-code {
-    font-family: var(--ff-mono, 'PT Mono', 'SF Mono', monospace);
-    font-size: 0.72em;
-    color: var(--text-faint);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    margin-left: .25em;
+    color: var(--mid);
+    font: 400 .82rem/1.4 var(--ff-mono);
   }
-  .fr-sep {
-    color: var(--text-faint);
-    opacity: 0.6;
+  .fr-duration, .fr-price {
+    font: 400 .94rem/1.5 var(--ff-mono);
+    color: var(--ink);
   }
-  .fr-duration {
-    color: var(--text-dim);
-    font-variant-numeric: tabular-nums;
-  }
-  .fr-price {
-    color: var(--text-dim);
-    font-variant-numeric: tabular-nums;
-  }
-  .fr-price-prefix {
-    color: var(--text-faint);
-    margin-right: 0.15rem;
-  }
-  .fr-price strong {
-    color: var(--text);
-    font-weight: 500;
-  }
+  .fr-price-prefix { margin-right: .35em; }
+  .flight-routes .fr-price strong { font-weight: 400; }
   .fr-price-link {
-    color: var(--gold, #1d40ae);
-    border-bottom: 1px dashed rgba(29, 64, 174, 0.35);
-    margin-left: 0.15rem;
+    grid-column: 1 / -1;
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    max-width: 100%;
   }
-  .fr-price-link:hover {
-    color: var(--gold, #1d40ae);
-    border-bottom-color: var(--gold, #1d40ae);
-  }
-
-  /* Mobile: одна группа на строку, разделители читаемые */
-  @media (max-width: 640px) {
-    .fr-route { font-size: 1.18rem; }
-    .fr-row {
-      font-size: 0.92rem;
-      gap: 0.35rem;
+  @media (min-width: 760px) {
+    .flight-routes .fr-row {
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, .85fr) minmax(0, 1fr);
     }
+    .fr-price { text-align: right; }
   }
 </style>
