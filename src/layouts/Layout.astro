@@ -109,10 +109,7 @@ const monetizationContext = {
 
 const OG_IMAGE = ogImage ?? 'https://traveltribe.ru/og-traveltribe-v3.png';
 
-// @font-face Golos с font-display:optional — swap не происходит, поэтому подмена
-// шрифта не двигает вёрстку (CLS 0). unicode-range сохранён из fontsource:
-// браузер тянет только нужный сабсет. При недогрузе на медленном первом заходе —
-// fallback Helvetica без сдвига; на повторных страницах Golos уже в кэше.
+// Для дневника используем swap. На прежних страницах сохраняем optional.
 const golosFontFace = [
   ['cyrillic-ext', golosCyrExt, 'U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F'],
   ['cyrillic', golosCyr, 'U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116'],
@@ -146,8 +143,9 @@ const homeFontFace = useJournalFonts ?
     `@font-face{font-family:'${family}';font-style:normal;font-display:swap;font-weight:${weight};src:url(${url}) format('woff2');unicode-range:${CYR_R},${HOME_LAT_R}}`
   ).join('') : '';
 // Keep the original outlines while avoiding extra complete fonts for ₽ or í.
+const rubleFace = (destinationFontProfile || edition) ?
+  `@font-face{font-family:'Golos Text Variable';font-style:normal;font-display:${golosDisplay};font-weight:400 900;src:url(${destinationRuble}) format('woff2-variations');unicode-range:U+20BD}` : '';
 const destinationFontFace = destinationFontProfile ?
-  `@font-face{font-family:'Golos Text Variable';font-style:normal;font-display:${golosDisplay};font-weight:400 900;src:url(${destinationRuble}) format('woff2-variations');unicode-range:U+20BD}` +
   `@font-face{font-family:'Old Standard TT';font-style:italic;font-display:swap;font-weight:400;src:url(${destinationFontProfile === 'year' ? destinationYear : destinationItalic}) format('woff2');unicode-range:${destinationFontProfile === 'year' ? 'U+0030-0039' : `${CYR_R},${LAT_R}`}}` : '';
 
 // Baseline entity graph — Organization + WebSite эмитятся на КАЖДОЙ
@@ -317,7 +315,7 @@ const finalLd = {
   {/* Discover the three combined journal fonts before the first layout. */}
   {useJournalFonts && (destinationFontProfile === 'year' ? [] : destinationFontProfile ? [homeOstB, homeMono] : [homeOstB, homeOst, homeMono]).map(href =>
     <link rel="preload" as="font" type="font/woff2" href={href} crossorigin="anonymous" fetchpriority={deprioritizeSecondaryFonts ? 'low' : undefined} />)}
-  <style set:html={golosFontFace + journalFontFace + homeFontFace + destinationFontFace}></style>
+  <style set:html={golosFontFace + journalFontFace + homeFontFace + rubleFace + destinationFontFace}></style>
 
   {!structuredDataAtEnd && <script type="application/ld+json" set:html={JSON.stringify(finalLd)} />}
 

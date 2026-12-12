@@ -1,4 +1,5 @@
 ---
+import JournalSection from '../../components/JournalSection.astro';
 import { journalPage } from '../../utils/journal.js';
 const diary = journalPage(Astro.url.pathname);
 import { splitCompounds } from '../../utils/nobr.js';
@@ -27,13 +28,14 @@ export async function getStaticPaths() {
 }
 
 const { post } = Astro.props;
+const titleParts = diary ? post.data.title.split(/(?<=:)\s+/) : [post.data.title];
 const { Content, headings } = await post.render();
 const url = `https://traveltribe.ru/blog/${post.slug}/`;
 const coverUrl = typeof post.data.coverImage === 'string' ? post.data.coverImage : `https://traveltribe.ru${post.data.coverImage.src}`;
 const coverQuality = post.data.coverQuality;
 const coverMeta = typeof post.data.coverImage === 'string' ? null : post.data.coverImage;
 const { widths: coverWidths, sizes: coverSizes } = coverMeta
-  ? blogHeroSizing(coverMeta.width, coverMeta.height)
+  ? blogHeroSizing(coverMeta.width, coverMeta.height, !!diary)
   : { widths: [640, 960, 1280], sizes: '(max-width: 720px) calc(100vw - 2.8rem), 675px' };
 
 // Preload hero cover для LCP <2.5s: АДАПТИВНЫЙ srcset, точно совпадающий с <Picture>
@@ -321,7 +323,7 @@ if (faqs.length >= 2) {
   <main id="main" class="post-page">
 
     <article class="post-content">
-      <div class="post-opening">
+      <JournalSection active={!!diary} class="post-opening">
       <div class="post-meta-top">
         <div class="post-tags">
           {post.data.tags.map(t => <a href={`/blog/tag/${t}/`} class="ptag">{t}</a>)}
@@ -335,7 +337,10 @@ if (faqs.length >= 2) {
         </span>
       </div>
 
-      <h1>{splitCompounds(post.data.title).map((p) => (p.nobr ? <span class="nobr">{p.t}</span> : p.t))}</h1>
+      <h1>{titleParts.map((part, i) => {
+        const words = splitCompounds(part).map((p) => (p.nobr ? <span class="nobr">{p.t}</span> : p.t));
+        return diary ? <>{i > 0 && ' '}<span class="title-part">{words}</span></> : words;
+      })}</h1>
       <p class="post-author">
         <a href={editorialAuthor ? '/' : '/about/'} class="author-link">
           {!editorialAuthor && <Image src={authorPhoto} fit="cover" alt="Никита Зайцев" width={28} height={28} format="webp" quality={75} class="author-mini" />}
@@ -353,7 +358,7 @@ if (faqs.length >= 2) {
 
       {post.data.lead && <p class="post-lead">{post.data.lead}</p>}
 
-      </div>
+      </JournalSection>
 
     <figure class="post-cover">
       {heroAvif && heroWebp && heroJpeg && coverMeta ? <picture style="display:block;">
@@ -393,13 +398,13 @@ if (faqs.length >= 2) {
         </p>
       )}
 
-      <div class="article-spread">
+      <JournalSection active={!!diary} class="article-spread">
       <TableOfContents headings={headings} />
 
       <div class="prose" data-prep-inline-target={inlineRouteHref}>
         <Content />
       </div>
-      </div>
+      </JournalSection>
 
       {/* Подписка на канал. Ставится СРАЗУ после текста — в точке, где читатель
           получил обещанное и решает, уходить ли. Выше её ставить нельзя: она

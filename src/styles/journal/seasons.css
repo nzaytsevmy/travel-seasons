@@ -57,6 +57,7 @@
 [data-journal=seasons] .faq dt {font-weight:600}
 [data-journal=seasons] .faq dd {margin:0}
 [data-journal=seasons] .faq .dot {display:none}
+#cellPanel[inert],.panel-overlay:not(.is-open) {visibility:hidden}
 #cellPanel .panel-status {border:1px solid var(--ink);font-weight:400;line-height:1.45}
 #cellPanel .panel-footer {text-align:left;background:var(--paper)}
 #cellPanel .panel-cta:not(.panel-cta-primary) {background:none;border:0;color:var(--gold);text-decoration:underline;text-underline-offset:.25em}
@@ -77,7 +78,7 @@
   #mainTable .region-link {font-size:1.15rem}
   #mainTable .cell {display:grid;justify-items:center;align-content:center;gap:.28rem;min-height:4.8rem;border:1px solid var(--hair);padding:.45rem .1rem}
   #mainTable .cell .price-mini {margin:0}
-  #mainTable .cell .cell-mo {display:block;text-transform:capitalize;font-size:.82rem;line-height:1.15}
+  #mainTable .cell .cell-mo {display:block;order:-1;font-weight:600;text-transform:capitalize;font-size:.82rem;line-height:1.15}
   #mainTable .cell .badge {font-size:.76rem}
   #mainTable .worst-mark {right:3px;top:2px}
 }
@@ -86,7 +87,9 @@
   [data-journal=seasons] .controls {grid-template-columns:repeat(6,minmax(0,1fr));padding-bottom:.5rem}
   .controls .search-input {grid-column:1/5}
   .controls .reset-btn {grid-column:5/7;grid-row:1}
-  #mainTable tr:not(.group-header) {grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+  #mainTable .cell {min-height:4.65rem;gap:.24rem;padding:.65rem 0 .45rem}
+  #mainTable .worst-mark {right:2px;top:0;font-size:.7rem}
+  #mainTable .cell .badge {font-size:.72rem}
   [data-journal=seasons] .legend {gap:.56rem 1rem;margin-bottom:.3rem}
   [data-journal=seasons] .legend-item {font-size:.8rem}
   [data-journal=seasons] .faq dl div {display:block}

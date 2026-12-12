@@ -3,7 +3,7 @@ interface Props { heroOverlay?: boolean }
 const { heroOverlay = false } = Astro.props;
 // Единый Swiss-хедер для всего сайта (брендбук). Самодостаточный: свои токены,
 // Golos, бургер, active по текущему URL. Подключается один раз в Layout.astro.
-// (Golos @font-face объявлен в Layout.astro — font-display:optional, один раз на сайт.)
+// (Golos @font-face объявлен в Layout.astro, один раз на сайт.)
 const path = (Astro.url.pathname.replace(/\/+$/, '') || '/');
 const is = (href) => {
   const h = (href.replace(/\/+$/, '') || '/');

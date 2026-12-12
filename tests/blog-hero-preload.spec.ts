@@ -25,10 +25,12 @@ test.describe('wide cover at mobile DPR 2', () => {
   });
 });
 
-test('Vietnam cover has a decodable WebP fallback when AVIF is unavailable', async ({ page }) => {
+test('Vietnam uses WebP directly, decodes its cover and never preloads AVIF', async ({ page }) => {
   expect((await page.goto('/blog/novyy-god-vietnam-2027/'))?.status()).toBe(200);
   const cover = page.locator('.post-cover img');
-  await page.locator('.post-cover source[type="image/avif"]').evaluate(node => node.remove());
+  await expect(page.locator('.post-cover source[type="image/avif"],link[as="image"][type="image/avif"]')).toHaveCount(0);
+  await expect(cover).toHaveAttribute('fetchpriority', 'high');
+  await expect(page.locator('.post-cover figcaption,.prose figure:has(img) figcaption')).toHaveCount(0);
   await expect.poll(() => cover.evaluate((img: HTMLImageElement) => img.currentSrc)).toMatch(/\.webp(?:\?|$)/);
   expect(await cover.evaluate(async (img: HTMLImageElement) => { await img.decode(); return img.naturalWidth; })).toBeGreaterThan(0);
 });
@@ -77,13 +79,13 @@ for (const path of paths) {
     await blogCrumb.focus();
     await expect(blogCrumb).toBeFocused();
     const preload = page.locator('link[rel="preload"][as="image"][imagesrcset]');
-    const preferredType = path === '/blog/novyy-god-vietnam-2027/' ? 'image/avif' : 'image/webp';
+    const preferredType = 'image/webp';
     const source = page.locator(`.post-cover source[type="${preferredType}"]`);
     const image = page.locator('.post-cover img');
     await expect(preload).toHaveCount(1);
     await expect(source).toHaveCount(1);
     await expect(page.locator('.post-cover source[type="image/webp"]')).toHaveCount(1);
-    if (preferredType === 'image/avif') await expect(preload).toHaveAttribute('type', 'image/avif');
+    expect(await preload.getAttribute('imagesrcset')).not.toContain('.avif');
     await expect(image).toBeVisible();
     const selected = await image.evaluate(async (img: HTMLImageElement) => {
       await img.decode();

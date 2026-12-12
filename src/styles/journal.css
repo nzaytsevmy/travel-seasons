@@ -22,7 +22,7 @@ html[data-journal], html[data-journal] :is(.sw-head, .sw.journal, .site-footer) 
   --ff-display: "Old Standard TT","Old Standard Fallback",Georgia,serif;
   --ff-body: "Golos Text Variable","Golos Text",Arial,sans-serif;
   --ff-hand: Neucha,cursive;
-  --ff-mono: "PT Mono","Courier New",monospace;
+  --ff-mono: "PT Mono","Golos Text Variable","Courier New",monospace;
   --ff-head: var(--ff-display);
   --bg: var(--paper);
   --bg2: var(--card);
@@ -111,8 +111,7 @@ html[data-journal] .sw-head .nav .sub a {min-height:44px}
 html[data-journal] .sw-head.over:not(.scrolled,.open) :focus-visible { outline-color:white }
 @media (min-width:921px) {
   html[data-journal] .sw-head { display:grid; grid-template-columns: minmax(0,1fr) min(1280px,100%) minmax(0,1fr) }
-  html[data-journal] .sw-head .band,
-  html[data-journal] .sw-head .nav { grid-area:1/2; margin:0; width:auto; padding-block:.7rem; }
+  html[data-journal] .sw-head .wrap:is(.band,.nav) { grid-area:1/2; margin-inline:0; width:auto; padding-block:.7rem; }
   html[data-journal] .sw-head .band {justify-self:start}
   html[data-journal] .sw-head .nav {justify-self:end}
   html[data-journal] .sw-head .nav > nav > ul {gap:clamp(1.4rem,3.8vw,3.35rem)}

@@ -1,0 +1,78 @@
+import { test, expect } from './browser-fixture';
+
+const routes = ['/', '/turkey/', '/blog/novyy-god-vietnam-2027/', '/seasons/', '/calculator/'];
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('tt_consent', 'denied'));
+});
+
+for (const path of routes) {
+  test('Дневник. Видимый текст и партнёрские адреса ' + path, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.locator('html')).toHaveAttribute('data-journal', /.+/);
+    await expect(page.locator('main h1')).toHaveCount(1);
+    await expect(page.locator('.sw-head.over')).toHaveCount(path === '/' ? 1 : 0);
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(244, 245, 247)');
+    await page.evaluate(() => document.fonts.ready);
+    const results = await page.evaluate(() => {
+      const brand = document.querySelector('.sw-head .wm')!.getBoundingClientRect();
+      const menu = document.querySelector('#navmenu')!.getBoundingClientRect();
+      const collision = menu.width > 0 && menu.height > 0 && brand.right > menu.left && menu.bottom > brand.top && menu.top < brand.bottom;
+      const bad: string[] = [];
+      const links = Array.from(document.links).filter(a => a.hostname.endsWith('.tpk.mx'));
+      const visible = [document.body.innerText, ...Array.from(document.querySelectorAll('[title],[aria-label],[alt]')).flatMap(
+        x => ['title','aria-label','alt'].map(a => x.getAttribute(a) || ''))].join('\n');
+      if (/\berid\b/i.test(visible)) bad.push('видимое имя параметра');
+      for (const a of links) {
+        const erid = new URL(a.href).searchParams.get('erid');
+        if (!erid || visible.includes(erid)) bad.push('ошибка идентификатора');
+        if (!a.relList.contains('sponsored') || !a.relList.contains('noopener') || a.target !== '_blank') bad.push('атрибуты перехода');
+      }
+      return { links: links.length, bad, collision, overflow: document.documentElement.scrollWidth > innerWidth, captions: document.querySelectorAll('figure:has(img) figcaption').length };
+    });
+    expect(results.links).toBeGreaterThan(0);
+    expect(results.collision).toBe(false);
+    expect(results.bad).toEqual([]);
+    expect(results.overflow).toBe(false);
+    expect(results.captions).toBe(0);
+  });
+}
+
+test('Дневник. Сезоны — поиск, выбор, открытие месяца и сброс', async ({page}) => {
+  await page.goto('/seasons/');
+  await expect(page.locator('#cellPanel')).toBeHidden();
+  await page.locator('#seasonsSearch').fill('турция');
+  const month = page.locator('.month-btn[data-month="5"]');
+  await month.click();
+  await expect(month).toHaveAttribute('aria-pressed','true');
+  const row = page.locator('#tbody tr[data-slug="turkey"]').first();
+  await expect(row).toBeVisible();
+  const cell = row.locator('td[data-month="5"]');
+  await expect(cell).toHaveClass(/col-highlight/);
+  await cell.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#panelTitle')).toContainText('июне');
+  await expect(page.locator('#panelAviasales')).toHaveAttribute('href',/[?&]erid=/);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#cellPanel')).not.toHaveClass(/is-open/);
+  await page.locator('#seasonsSearch').fill('абвгдежз');
+  await expect(page.locator('#emptyState')).toBeVisible();
+  await page.locator('#resetBtn').click();
+  await expect(page.locator('#emptyState')).not.toBeVisible();
+  await expect(month).toHaveAttribute('aria-pressed','false');
+});
+
+test('Дневник. Изменение бюджета, ошибка суммы и исправление', async ({page}) => {
+  await page.goto('/calculator/');
+  await page.locator('#daysUp').click();
+  await expect(page.locator('#calcDaysDisplay')).toHaveText('8');
+  const field = page.locator('#personalCosts [data-money]:enabled').first();
+  await field.fill('-12');
+  await expect(field).toHaveAttribute('aria-invalid','true');
+  await expect(page.locator('#costError')).toBeVisible();
+  await field.fill('1234');
+  await expect(page.locator('#costError')).toBeHidden();
+  await page.locator('[data-cur="usd"]').click();
+  await expect(page.locator('[data-cur="usd"]')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('.tc-hero-amount')).toContainText('$');
+});

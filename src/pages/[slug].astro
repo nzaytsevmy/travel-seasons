@@ -284,9 +284,9 @@ const firstSentence = (s) => { const m = s.match(/^.+?[.!?](?=\s|$)/); return (m
 // месяце из тех же данных, что и полоса месяцев («Январь: +23 °C днём…»). Голое
 // перечисление городов («Доха.») читалось как заглушка.
 const лучший = лучшиеСезоны[0]?.[0];
-const lead = typo(guide?.intro ? firstSentence(guide.intro)
+const lead = typo(guide?.lead || (guide?.intro ? firstSentence(guide.intro)
   : лучший?.text ? `${cap(лучший.nom)}: ${лучший.text.replace(/\.$/, '')}.`
-  : `${d.sub}.`);
+  : `${d.sub}.`));
 const inline = (guide?.photos || [])
   .map((p) => ({ ...p, img: inlinePhotos[`../assets/destinations/inline/${p.file}.jpg`] }))
   .filter((p) => p.img);
@@ -462,7 +462,7 @@ if (guide?.itinerary?.length) {
           {weekTotal && <div><dt>Неделя на одного</dt><dd>от ${weekTotal}</dd></div>}
         </dl>
         {билеты && flightFrom && (
-          <a class:list={['om-btn', { 'aff-btn': diary }]} href={билеты} rel="sponsored nofollow noopener" target="_blank">{diary ? 'Проверить рейсы' : 'Билеты'} {d.cases.vP} от ${flightFrom}</a>
+          <a class:list={['om-btn', { 'aff-btn': diary }]} href={билеты} rel="sponsored nofollow noopener" target="_blank">{diary ? 'Проверить рейсы' : `Билеты ${d.cases.vP}`} от ${flightFrom}</a>
         )}
       </div>
       <div class="om-byline">
