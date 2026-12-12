@@ -25,7 +25,7 @@ html[data-journal] .post-content .post-cover picture {aspect-ratio:2.1/1}
 html[data-journal] .article-spread {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:0 var(--gutter);margin-block:3rem}
 html[data-journal] .article-spread .toc {
   grid-area:1/9/2/13;align-self:start;margin:0;padding:1.25rem 0;border-top:2px solid var(--ink);
-  position:sticky;top:5.6rem;max-height:calc(100svh - 7rem);overflow:auto;background:none;
+  position:static;background:none;
 }
 html[data-journal] .article-spread .toc .toc-label {font:600 1rem/1.4 var(--ff-body);color:var(--ink);letter-spacing:0;text-transform:none}
 html[data-journal] .article-spread .toc .toc-list {padding:0;margin:.6rem 0 0;list-style:none}
@@ -43,6 +43,14 @@ html[data-journal] .post-content .tg-sub {max-width:68ch;background:transparent;
 html[data-journal] .post-content :is(.tg-sub,.author-bio,.post-next,.post-next-links,.post-end-money) {border-radius:0;box-shadow:none}
 html[data-journal] .post-content .author-bio {background:transparent}
 html[data-journal] .prose .taped-note {max-width:50ch;margin:2.4rem auto;font-size:1.04rem;line-height:1.55}
+@media screen and (min-width:901px){
+  html[data-journal] .prose .noted-passage {
+    width:calc(150% + var(--gutter) / 2);
+    display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--gutter);align-items:start;
+  }
+  html[data-journal] .noted-passage p {grid-column:span 8;margin:0}
+  html[data-journal] .prose .noted-passage .taped-note {grid-column:span 4;margin:0 .45rem .25rem}
+}
 @media(max-width:900px){
   html[data-journal] .post-opening .title-part {display:block;text-wrap:balance}
   html[data-journal] .post-opening .title-part + .title-part {margin-top:.18em;font:italic 400 .77em/1.1 var(--ff-display)}

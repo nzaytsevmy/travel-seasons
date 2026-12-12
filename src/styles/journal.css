@@ -47,6 +47,7 @@ html[data-journal] { scroll-padding-top: 5.2rem }
   inset: 0;
   z-index: 51;
   opacity: .03;
+  mix-blend-mode: multiply;
   background: url("data:image/svg+xml,%3Csvg viewBox='0 0 170 170' xmlns='http://www.w3.org/2000/svg' width='170' height='170'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
 }
 html[data-journal] #main :is(h1,h2,h3) {
@@ -103,6 +104,7 @@ html[data-journal] .sw-head .wm {
   min-height:44px;
 }
 html[data-journal] .sw-head .band {padding-block:.43rem;align-items:center;border-bottom:0}
+html[data-journal] .sw-head :is(.claim,.s-d) {color:var(--mid)}
 html[data-journal] .sw-head .nav ul,
 html[data-journal] .sw-head .nav :is(summary,a) { text-transform:none; letter-spacing:0; font-size:.94rem }
 html[data-journal] .sw-head .nav .sub {box-shadow:none;border:1px solid var(--ink);border-radius:0}
@@ -164,11 +166,22 @@ html[data-journal] .aff-btn:hover {background:var(--gold-deep)}
 html[data-journal] .cta-link {color:var(--gold);font-weight:600;text-decoration:underline 1px #1d40ae80;text-underline-offset:.26em}
 html[data-journal] .cta-link:hover { color:var(--gold-deep); text-decoration-color:currentColor }
 
+html[data-journal] .tp-cta {
+  background:transparent;padding:1.2rem 0;border:0;border-block:1px solid var(--ink);
+}
+html[data-journal] #main .tp-cta .tp-cta-btn,html[data-journal] #main .om-btn:not(.aff-btn) {
+  display:inline-flex;min-height:48px;align-items:center;justify-content:start;padding:.55rem 0;
+  background:transparent;box-shadow:none;border:0;color:var(--gold);font:500 1rem/1.45 var(--ff-body);
+  text-align:left;text-decoration:underline 1px #1d40ae80;text-underline-offset:.25em;
+}
+html[data-journal] #main :is(.tp-cta .tp-cta-btn,.om-btn:not(.aff-btn)):hover {
+  color:var(--gold-deep);text-decoration-color:currentColor
+}
 @media (prefers-reduced-motion:reduce) {
   html[data-journal] *,html[data-journal] *::before,html[data-journal] *::after { animation:none!important;transition:none!important;scroll-behavior:auto!important }
 }
 @media print {
-  html[data-journal] :is(.paper-grain,nav,.sw-head,.cc-actions,.cc[role=dialog],.aff-btn,.cta-link,.aff-cta,.tc-utility,.tc-cta-block,.footer-planning,.trip-services,.tg-sub,.toc) {display:none!important}
+  html[data-journal] :is(.paper-grain,nav,.sw-head,.cc-actions,.cc[role=dialog],.aff-btn,.cta-link,.aff-cta,.tc-utility,.tc-cta-block,.footer-planning,.trip-services,.trip-context,.tp-cta,.om-btn,.tg-sub,.toc) {display:none!important}
   html[data-journal], html[data-journal] :is(body,main,.polaroid,.taped-note,.boarding-pass,.article-spread,.journal,figure) {display:block!important;background:white!important;box-shadow:none!important;transform:none!important;position:static!important}
   html[data-journal] #main :is(p,li) {font-size:11pt}
   html[data-journal] :is(h1,h2,h3) {break-after:avoid}

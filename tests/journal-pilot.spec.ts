@@ -35,6 +35,10 @@ for (const path of routes) {
     expect(results.bad).toEqual([]);
     expect(results.overflow).toBe(false);
     expect(results.captions).toBe(0);
+    await expect(page.locator('.trip-services-row dd > p')).toHaveCount(0);
+    expect(await page.locator('.trip-context p').evaluateAll(paragraphs => paragraphs.every(
+      p => p.textContent?.trim() === p.querySelector('a')?.textContent?.trim()
+    ))).toBe(true);
   });
 }
 
