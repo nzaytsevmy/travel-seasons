@@ -602,10 +602,10 @@ test('Главная. При раздельной загрузке прямог�
   await page.setViewportSize({width:1280, height:900});
   let release!: () => void;
   const wait = new Promise<void>(resolve => { release = resolve; });
-  let delayed = 0;
+  let italicRequested = false;
   await page.route(/\.woff2(\?|$)/i, async route => {
     if (/italic|golos[^/]*latin/i.test(route.request().url())) {
-      delayed++;
+      if (/old-standard-tt-cyrillic-400-italic/i.test(route.request().url())) italicRequested = true;
       await wait;
     }
     await route.continue();
@@ -623,10 +623,17 @@ test('Главная. При раздельной загрузке прямог�
       await document.fonts.load('400 16px "Golos Text Variable"','Никита');
       await new Promise(requestAnimationFrame);
     });
-    await expect.poll(() => delayed).toBeGreaterThan(0);
+    await expect.poll(() => italicRequested).toBe(true);
+    await expect(title.locator('.rd')).toHaveCSS('font-style','italic');
     before = await bounds();
   } finally { release(); }
-  await page.evaluate(() => document.fonts.ready);
+  const loaded = await page.evaluate(async () => {
+    const faces = await document.fonts.load('italic 400 88px "Old Standard TT"', 'засколько');
+    await document.fonts.ready;
+    return faces.some(face => face.style === 'italic' && face.status === 'loaded' &&
+      face.family.replace(/["']/g, '') === 'Old Standard TT');
+  });
+  expect(loaded).toBe(true);
   const after = await bounds();
   expect(Math.abs(after.y-before.y)).toBeLessThanOrEqual(1);
   expect(Math.abs(after.height-before.height)).toBeLessThanOrEqual(1);
