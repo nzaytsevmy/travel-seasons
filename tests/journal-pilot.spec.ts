@@ -102,3 +102,21 @@ test('Дневник. Карта Турции сохраняет точки и �
   await map.locator('.cm-pin').first().click();
   await expect(map.locator('.leaflet-popup-content')).toBeVisible();
 });
+
+test('Дневник. Печать статьи скрывает интерфейс и сохраняет пометку и снимки', async ({page}) => {
+  await page.goto('/blog/novyy-god-vietnam-2027/');
+  // Состояние первого визита, когда читатель ещё не закрыл уведомление.
+  const consent = page.locator('#cookie-consent');
+  await consent.evaluate(el => { el.hidden = false; document.body.style.paddingBottom = (el.offsetHeight + 16) + "px" });
+  await expect(consent).toBeVisible();
+  await page.emulateMedia({media:'print'});
+  await expect(consent).toBeHidden();
+  await expect(page.locator('body')).toHaveCSS('padding-bottom', '0px');
+  await expect(page.locator('.sw-head')).toBeHidden();
+  await expect(page.locator('.trip-services')).toBeHidden();
+  await expect(page.locator('.paper-grain')).toBeHidden();
+  await expect(page.locator('.taped-note')).toBeVisible();
+  await expect(page.locator('.polaroid')).toHaveCSS('transform','none');
+  await expect(page.locator('article img')).toHaveCount(9);
+  await expect(page.locator('article img').last()).toBeVisible();
+});
