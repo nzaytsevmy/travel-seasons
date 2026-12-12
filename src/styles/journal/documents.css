@@ -6,8 +6,9 @@ html[data-journal] #main :is(.va-doc-head,.bv-head,.cards-hero,.cp-hero,.cmpg-ma
 html[data-journal] #main :is(.va-doc-head,.bv-head,.cards-hero,.cp-hero,.cmpg-manifest,.prep-opening) h1 {
   font-size:clamp(2.35rem,5.25vw,4.7rem);line-height:1.04;margin:0 0 .85rem;
 }
+html[data-journal] #main .bv-head h1 {max-width:15em}
 html[data-journal] #main :is(.cp-lede,.bv-lede,.cmpg-tldr,.va-lead,.cards-hero__lede,.visa-list li,.bv-answer,.visa-block p,.bank-block p,.quick-tldr p,.prep-lead,.visa-prep-lead) {
-  font:400 clamp(1.0625rem,1.4vw,1.125rem)/1.56 var(--ff-body);text-align:left;color:var(--ink);max-width:67ch;
+  font:400 clamp(1.0625rem,1.4vw,1.125rem)/1.56 var(--ff-body);text-align:left;color:var(--ink);max-width:calc(67 * var(--golos-ch));
 }
 html[data-journal] #main :is(.visa-block,.bv-section,.va-section,.cards-banks,.cards-rules,.cards-faq,.cp-section,.cmpg-section,.visa-prep,.faq-block,.va-faq) {
   max-width:none;background:none;border:0;border-top:1px solid var(--hair);margin:1.65rem 0 0;padding:1.35rem 0 0;
@@ -35,8 +36,8 @@ html[data-journal] #main .cmp-good {color:var(--gold);font-weight:600;background
 @media(min-width:901px){
   html[data-journal] #main .va-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
   html[data-journal] #main .cards-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
-  html[data-journal] #main :is(.visa-list,.bv-rf-list,.visa-prep-list) {columns:2;column-gap:calc(1.6 * var(--gutter));max-width:none}
-  html[data-journal] #main :is(.visa-list,.bv-rf-list,.visa-prep-list) li {break-inside:avoid}
+  html[data-journal] #main :is(.visa-list,.visa-prep-list) {columns:2;column-gap:calc(1.6 * var(--gutter));max-width:none}
+  html[data-journal] #main :is(.visa-list,.visa-prep-list) li {break-inside:avoid}
 }
 @media(max-width:767px){
   html[data-journal] #main :is(.cards-grid,.banks-grid,.cp-picker) {grid-template-columns:minmax(0,1fr)}

@@ -6,6 +6,29 @@
   ascent-override: 98%;
   descent-override: 26%;
 }
+/* Метрики Golos Text для системной подстановки при медленной загрузке.
+   Отдельные размеры для прямого и полужирного начертаний. */
+@font-face {
+  font-family: "Golos Fallback";
+  src: local("Arial"), local("Liberation Sans");
+  font-weight: 400;
+  size-adjust: 105.6%;
+  ascent-override: 92.8%;
+  descent-override: 20.83%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Golos Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold");
+  font-weight: 700;
+  size-adjust: 100.7%;
+  ascent-override: 97.32%;
+  descent-override: 21.85%;
+  line-gap-override: 0%;
+}
+html[data-journal] #main:is(.post-page,.legal-doc:not(.photo-credits),.bv) {
+  --ff-body: "Golos Text Variable","Golos Text","Golos Fallback",Arial,sans-serif;
+}
 html[data-journal], html[data-journal] :is(.sw-head, .sw.journal, .site-footer) {
   --paper: #f4f5f7;
   --card: #fff;
@@ -19,6 +42,9 @@ html[data-journal], html[data-journal] :is(.sw-head, .sw.journal, .site-footer) 
   --tape: rgba(226,222,208,.74);
   --edge: clamp(1.1rem,3vw,2.6rem);
   --gutter: clamp(.9rem,2vw,1.6rem);
+  /* У Golos Text Regular цифра 0 занимает 0.62em. До загрузки латиницы
+     браузер может брать 0.5em за 1ch и менять число строк во вводном тексте. */
+  --golos-ch: .62em;
   --ff-display: "Old Standard TT","Old Standard Fallback",Georgia,serif;
   --ff-body: "Golos Text Variable","Golos Text",Arial,sans-serif;
   --ff-hand: Neucha,cursive;

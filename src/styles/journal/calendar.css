@@ -10,8 +10,9 @@ html[data-journal] #main :is(.pl-hero,.evt-manifest,.evh-hero,.hero,.seasons-hea
   font-size:clamp(2.35rem,5vw,4.7rem);line-height:1.04;margin:0 0 .85rem;
 }
 html[data-journal] #main :is(.pl-deck,.evt-tldr,.evh-lede,.seasons-tldr,.sub,.pack-block li,.pmu-list li,.evt-desc,.txt,.sintro,.idesc,.pmu-answer,.pack-season,.prep-lead,.seasons-section p) {
-  font:400 clamp(1.0625rem,1.4vw,1.125rem)/1.56 var(--ff-body);max-width:67ch;color:var(--ink);text-align:left;
+  font:400 clamp(1.0625rem,1.4vw,1.125rem)/1.56 var(--ff-body);max-width:calc(67 * var(--golos-ch));color:var(--ink);text-align:left;
 }
+html[data-journal] #main .guide-opening .pmu-h1 {font-size:clamp(2.2rem,4vw,3.375rem)}
 html[data-journal] #main :is(.pmu-section,.sec,.pack-block,.evt-section,.evh-section,.seasons-section,.pl-section,.pack-months-block) {
   padding:1.4rem 0 0;margin:1.65rem 0 0;max-width:none;border-top:1px solid var(--hair);
 }
@@ -21,7 +22,7 @@ html[data-journal] #main :is(.pmu-price-main,.pmu-w-v,.bud,.budget-amount,.month
   font:400 1rem/1.35 var(--ff-mono);font-variant-numeric:tabular-nums;color:var(--ink);letter-spacing:0;text-transform:none;
 }
 html[data-journal] #main :is(.pmu-w-v,.pmu-price-main,.fact-value,.budget-amount) {font-size:clamp(1.15rem,1.75vw,1.45rem)}
-html[data-journal] #main :is(.pmu-mark,.pmu-w-k,.evt-tag,.fact-label,.visa,.mg-s,.pck-note,.cap,.pl-badge,.pl-all-tag,.mc-tag,.budget-tier) {
+html[data-journal] #main :is(.pmu-w-k,.evt-tag,.fact-label,.visa,.mg-s,.pck-note,.cap,.pl-badge,.pl-all-tag,.mc-tag,.budget-tier) {
   color:var(--mid);font:400 .9rem/1.4 var(--ff-body);text-transform:none;letter-spacing:0;border:0;background:none;
 }
 html[data-journal] #main :is(.budget-card,.pmu-w-cell,.fact,.pl-top-card,.pl-crosslink,.pck-cat) {
@@ -78,7 +79,7 @@ html[data-journal] #main .pl-badge {white-space:normal;text-align:right}
   html[data-journal] #main :is(.mc-peak li,.mc-go,.mc-tag) {overflow-wrap:anywhere;white-space:normal;max-width:100%}
 }
 html[data-journal] #main .event-date {white-space:normal;overflow-wrap:anywhere}
-html[data-journal] #main :is(.evt-list,.evh-top,.bv-rf-list,.pack-list) {min-width:0}
+html[data-journal] #main :is(.evt-list,.evh-top,.pack-list) {min-width:0}
 @media(min-width:901px){
   html[data-journal] #main .evh-top {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem var(--gutter)}
 }

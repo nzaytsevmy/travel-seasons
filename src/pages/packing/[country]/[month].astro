@@ -330,7 +330,7 @@ const TAG_LABEL = { closed: 'выходные', fest: 'фестиваль', cult
         <div class="pmu-meta">{d.region}</div>
         <h1 class="pmu-h1">Что взять {d.cases.vP} <span class="rd">в {m.prep}</span></h1>
         <p class="pmu-tldr">
-          <b class={`pmu-mark pmu-mark--${rank.tone}`}>{rank.label}</b> {rank.tldr}.
+          <b class={`pmu-mark pmu-mark--${rank.tone}`}>{rank.label}</b> — {rank.tldr}.
           {monthText && <> {monthText}</>}
         </p>
         <p class="pmu-byline">
@@ -725,56 +725,10 @@ const TAG_LABEL = { closed: 'выходные', fest: 'фестиваль', cult
   color: var(--gold);
 }
 
-/* MANIFEST */
-.pmu-manifest {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 0 clamp(.8rem, 2vw, 1.6rem);
-  padding: clamp(1rem, 2vw, 1.8rem) 0 clamp(1.2rem, 2.5vw, 2rem);
-}
-.pmu-meta {
-  grid-column: 8 / 13; grid-row: 1;
-  text-align: right; align-self: start;
-  font-size: .8rem; color: var(--text-dim); line-height: 1.5;
-}
-.pmu-h1 {
-  font-family: var(--ff-display);
-  grid-column: 1 / 13; grid-row: 2;
-  font-weight: 800;
-  font-size: clamp(2rem, 5.5vw, 4.6rem);
-  line-height: 1.0;
-  letter-spacing: -.03em;
-  margin: clamp(1rem, 2vw, 1.6rem) 0 0;
-  text-wrap: balance;
-  overflow-wrap: break-word;
-}
+/* Вводный текст занимает всю колонку рядом со снимком. */
 .pmu-h1 .rd { color: var(--gold); }
-.pmu-tldr {
-  grid-column: 1 / 10; grid-row: 3;
-  font-size: clamp(1rem, 1.3vw, 1.15rem);
-  color: var(--text);
-  line-height: 1.55;
-  margin-top: 1.3rem;
-}
-.pmu-tldr b { font-weight: 800; }
-.pmu-mark {
-  display: inline-block;
-  padding: .1rem .5rem;
-  font-size: .8rem;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-  font-weight: 800;
-  margin-right: .4rem;
-  vertical-align: 2px;
-  border: 1px solid currentColor;
-}
-.pmu-mark--peak    { color: var(--text); background: rgba(29,64,174,0.18); border-color: var(--gold); }
-.pmu-mark--good    { color: var(--text); background: rgba(74,158,255,0.12); border-color: var(--text); }
-.pmu-mark--off     { color: var(--text); background: rgba(245,158,11,0.14); border-color: var(--text); }
-.pmu-mark--bad     { color: var(--text); background: rgba(239,68,68,0.10); border-color: var(--text); }
-.pmu-mark--closed  { color: var(--text); background: transparent; border-color: var(--text-dim); }
+.pmu-mark { font-weight: 600; }
 .pmu-byline {
-  grid-column: 1 / 13; grid-row: 4;
   font-size: .76rem;
   color: var(--text-dim);
   margin-top: 1.4rem;
@@ -783,13 +737,6 @@ const TAG_LABEL = { closed: 'выходные', fest: 'фестиваль', cult
 .pmu-byline a { color: var(--text); text-decoration: 1px underline rgba(86,82,74,.5); text-underline-offset: 2px; }
 .pmu-byline a.byline-author { color: var(--gold); text-decoration: 1px underline var(--gold); }
 .pmu-byline .byline-fresh { color: var(--text-faint); }
-
-@media (max-width: 760px) {
-  .pmu-meta, .pmu-h1, .pmu-tldr, .pmu-byline {
-    grid-column: 1 / -1; grid-row: auto;
-  }
-  .pmu-meta { text-align: left; margin-top: .6rem; }
-}
 
 /* SECTIONS */
 .pmu-section { margin-top: clamp(2rem, 4vw, 3.4rem); }

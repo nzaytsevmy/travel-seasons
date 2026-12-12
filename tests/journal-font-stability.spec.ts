@@ -1,0 +1,92 @@
+import { test, expect } from './browser-fixture';
+
+const earlyLayout = [
+  ['/bezviz/', '.bv-section'],
+  ['/novosti/2026-05-01-torres-del-paine-tariff/', '.nvp-body'],
+  ['/blog/ala-archa-iz-bishkeka/', '.article-spread'],
+  ['/legal/cookie/', '.legal-doc'],
+  ['/legal/terms/', '.legal-doc'],
+  ['/legal/privacy/', '.legal-doc'],
+  ['/trips/april/', '.wrap > .sec'],
+  ['/packing/abkhazia/april/', '.pmu-section--first'],
+] as const;
+
+for (const [path, anchor] of earlyLayout) {
+  test('Дневник. Устойчивость при смене шрифтов ' + path, async ({page, browserName}) => {
+    await page.setViewportSize({width:1350, height:940});
+    await page.addInitScript(() => {
+      localStorage.setItem('tt_consent','denied');
+      if (!PerformanceObserver.supportedEntryTypes.includes('layout-shift')) return;
+      const report = window as Window & {journalCls: number};
+      report.journalCls = 0;
+      new PerformanceObserver(entries => {
+        for (const item of entries.getEntries()) {
+          const shift = item as PerformanceEntry & {hadRecentInput:boolean, value:number};
+          if (!shift.hadRecentInput) report.journalCls += shift.value;
+        }
+      }).observe({type:'layout-shift',buffered:true});
+    });
+    let resume!: () => void;
+    const hold = new Promise<void>(resolve => { resume = resolve; });
+    let headline = false, latin = false;
+    await page.route(/\.woff2(\?|$)/i, async route => {
+      const url = route.request().url();
+      if (!url.includes('golos-text-cyrillic')) {
+        if (url.includes('old-standard-tt-700-normal')) headline = true;
+        if (/golos[^/]*latin/i.test(url)) latin = true;
+        await hold;
+      }
+      await route.continue();
+    });
+    const position = () => page.locator(anchor).first().evaluate(el => {
+      const {x, width} = el.getBoundingClientRect();
+      return {x, width};
+    });
+    let start;
+    try {
+      await page.goto(path,{waitUntil:'domcontentloaded'});
+      const cyr = await page.evaluate(async () => {
+        const faces = await document.fonts.load('400 18px "Golos Text Variable"','Текст');
+        await new Promise(requestAnimationFrame);
+        return faces.some(f => f.status === 'loaded');
+      });
+      expect(cyr).toBe(true);
+      await expect.poll(() => headline && latin).toBe(true);
+      start = await position();
+    } finally { resume(); }
+    const faces = await page.evaluate(async () => {
+      const requests = await Promise.all([
+        document.fonts.load('700 60px "Old Standard TT"','Заголовок'),
+        document.fonts.load('400 18px "Golos Text Variable"','0'),
+      ]);
+      await document.fonts.ready;
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+      return requests.every(group => group.some(f => f.status === 'loaded'));
+    });
+    expect(faces).toBe(true);
+    const end = await position();
+    expect(Math.abs(start.x - end.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(start.width - end.width)).toBeLessThanOrEqual(1);
+    if (browserName === 'chromium') {
+      const cls = await page.evaluate(() => (window as Window & {journalCls: number}).journalCls);
+      expect(cls).toBeLessThan(.1);
+    }
+  });
+}
+
+test('Без визы. Условия въезда следуют сразу за перечнем регионов', async ({page}) => {
+  await page.setViewportSize({width:1280,height:900});
+  await page.goto('/bezviz/');
+  const gap = await page.locator('.bv-rf-list').evaluate(async list => {
+    await document.fonts.ready;
+    const contents = document.createRange();
+    contents.selectNodeContents(list);
+    const label = list.nextElementSibling!.getBoundingClientRect();
+    const names = contents.getBoundingClientRect();
+    return {horizontal: label.left - names.right, vertical: Math.abs(names.top - label.top)};
+  });
+  expect(gap.vertical).toBeLessThan(10);
+  expect(gap.horizontal).toBeGreaterThan(0);
+  expect(gap.horizontal).toBeLessThan(24);
+});
