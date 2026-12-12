@@ -1697,7 +1697,7 @@ test('Типографика дневника. H1 и H2 набраны Old Stand
   const ТИПЫ = ['/', '/countries/', '/visa/', '/visa/brazil/', '/seasons/',
     '/seasons/egypt/may/', '/trips/', '/trips/july/', '/trips/july/turkey/',
     '/calculator/', '/packing/', '/packing/kenya/', '/compare/',
-    '/compare/turkey-vs-egypt/', '/blog/', '/blog/tutu-ru-2026/', '/novosti/',
+    '/compare/turkey-vs-egypt/', '/blog/', '/blog/tag/2026/', '/blog/tutu-ru-2026/', '/novosti/',
     '/about/', '/events/', '/kenya/', '/cards/', '/my/'];
   const bad: string[] = [];
   for (const u of ТИПЫ) {
