@@ -56,6 +56,10 @@ export function withSubId(href, subId) {
   return `${base.slice(0, q + 1)}${sub}${afterQ ? `&${afterQ}` : ''}${rest}`;
 }
 
+// Markdown может записать & перед sub_id и u как &#x26;. Восстанавливаем его
+// один раз до разбора адреса. Вложенный URL в %xx оставляем без изменений.
+const restoreAmpersands = (href) => href.replace(/&(?:amp|AMP|#0*38|#[xX]0*26);/g, '&');
+
 export function shieldHtml(html, pagePath) {
   const subId = subIdForPath(pagePath);
   let links = 0;
@@ -64,7 +68,7 @@ export function shieldHtml(html, pagePath) {
     if (/\sdata-go=/.test(tag)) return tag;
     const m = tag.match(HREF_RE);
     if (!m) return tag;
-    const href = m[2] ?? m[3] ?? '';
+    const href = restoreAmpersands(m[2] ?? m[3] ?? '');
     if (!/^https?:\/\//i.test(href) || !classifyPartner(href)) return tag;
     const marked = withSubId(href, subId);
     if (marked !== href) injected += 1;
@@ -86,7 +90,8 @@ const ESCAPED_RE = /href=\\"(https?:\/\/[^"\\]+)\\"/g;
 export function shieldEscaped(html, pagePath) {
   const subId = subIdForPath(pagePath);
   let links = 0;
-  const out = html.replace(ESCAPED_RE, (whole, href) => {
+  const out = html.replace(ESCAPED_RE, (whole, encoded) => {
+    const href = restoreAmpersands(encoded);
     if (!classifyPartner(href)) return whole;
     links += 1;
     const b64 = Buffer.from(withSubId(href, subId), 'utf8').toString('base64');

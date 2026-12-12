@@ -106,3 +106,27 @@ test('insurance purchase guidance retains its relevant main offer',async({page})
   await expect(page.locator('[data-trip-planning] a[href*="cherehapa"]')).toHaveCount(1);
   await expect(page.locator('[data-trip-planning]')).toHaveCount(1);
 });
+
+test('редакционные ссылки в статьях о Японии сохраняют маршрут и метки после загрузки', async ({page}) => {
+  for (const [slug, route, count] of [
+    ['japan-guide-2026', /^\/search\/MOW\d{4}TYO1$/, 3],
+    ['japan-visa-2026', /^\/routes\/mow\/tyo$/, 1],
+  ] as const) {
+    await page.goto('/blog/' + slug + '/');
+    const links = page.locator('a[data-partner="aviasales"]');
+    await expect(links.first()).toHaveAttribute('data-cta-prepared', '1');
+    const saved = await links.evaluateAll(items => items.filter(item => !item.closest('[data-trip-planning]')).map(item => {
+      const url = new URL((item as HTMLAnchorElement).href);
+      const target = new URL(url.searchParams.get('u')!);
+      return {
+        host: url.hostname, hash: url.hash, route: target.pathname, origin: target.origin,
+        tracked: Boolean(url.searchParams.get('erid')) && url.searchParams.get('sub_id') === item.getAttribute('data-cta-id'),
+      };
+    }));
+    const found = saved.filter(item => route.test(item.route));
+    expect(found).toHaveLength(count);
+    for (const record of found) {
+      expect(record).toMatchObject({host:'aviasales.tpk.mx',hash:'',origin:'https://www.aviasales.ru',tracked:true});
+    }
+  }
+});

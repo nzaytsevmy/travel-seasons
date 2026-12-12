@@ -244,7 +244,11 @@ export function isGenericAffiliateUrl(href, partnerName) {
   let targetUrl = null;
   try { targetUrl = target ? new URL(target) : null; } catch { return true; }
   const path = targetUrl?.pathname.replace(/\/+$/, '') ?? '';
-  if (partnerName === 'aviasales') return !targetUrl || !targetUrl.pathname.includes('/search/');
+  if (partnerName === 'aviasales') {
+    // Страница маршрута сохраняет пару городов и позволяет выбрать свои даты.
+    const route = targetUrl?.origin === 'https://www.aviasales.ru' && /^\/routes\/[a-z]{3}\/[a-z]{3}$/.test(path);
+    return !route && (!targetUrl || !targetUrl.pathname.includes('/search/'));
+  }
   if (partnerName === 'cherehapa') return !targetUrl || !(targetUrl.searchParams.get('countries[0]') || targetUrl.searchParams.get('countryGroups[0]'));
   if (partnerName === 'ostrovok') return !targetUrl || path === '' || path === '/hotel';
   if (partnerName === 'yandex_travel') return !targetUrl || path === '' || path === '/hotels';
