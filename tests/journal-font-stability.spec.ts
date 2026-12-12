@@ -42,7 +42,30 @@ for (const [path, anchor] of earlyLayout) {
       const {x, width} = el.getBoundingClientRect();
       return {x, width};
     });
-    let start;
+    const legalHeadings = async () => {
+      const lines = [];
+      if (anchor !== '.legal-doc') return lines;
+      for (const width of [320, 360, 390, 402, 480, 768, 1024, 1280, 1350]) {
+        await page.setViewportSize({width, height:940});
+        lines.push(await page.locator('#main h1').evaluate(title => {
+          const range = document.createRange();
+          const text = title.firstChild!;
+          const words = [...text.textContent!.matchAll(/\S+/g)];
+          const split = words.filter(word => {
+            range.setStart(text, word.index!);
+            range.setEnd(text, word.index! + word[0].length);
+            return range.getClientRects().length > 1;
+          });
+          return {
+            width: innerWidth,
+            split: split.map(word => word[0]),
+            height: title.getBoundingClientRect().height,
+          };
+        }));
+      }
+      return lines;
+    };
+    let start, headingBefore;
     try {
       await page.goto(path,{waitUntil:'domcontentloaded'});
       const cyr = await page.evaluate(async () => {
@@ -53,6 +76,7 @@ for (const [path, anchor] of earlyLayout) {
       expect(cyr).toBe(true);
       await expect.poll(() => headline && latin).toBe(true);
       start = await position();
+      headingBefore = await legalHeadings();
     } finally { resume(); }
     const faces = await page.evaluate(async () => {
       const requests = await Promise.all([
@@ -66,6 +90,13 @@ for (const [path, anchor] of earlyLayout) {
     });
     expect(faces).toBe(true);
     const end = await position();
+    const headingAfter = await legalHeadings();
+    for (const [index, before] of headingBefore.entries()) {
+      const after = headingAfter[index];
+      expect(before.split, 'системный шрифт, ' + before.width).toEqual([]);
+      expect(after.split, 'Old Standard TT, ' + after.width).toEqual([]);
+      expect(Math.abs(before.height - after.height), 'высота заголовка, ' + before.width).toBeLessThanOrEqual(1);
+    }
     expect(Math.abs(start.x - end.x)).toBeLessThanOrEqual(1);
     expect(Math.abs(start.width - end.width)).toBeLessThanOrEqual(1);
     if (browserName === 'chromium') {
