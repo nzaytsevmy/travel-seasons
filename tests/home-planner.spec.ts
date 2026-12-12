@@ -405,3 +405,22 @@ test('один ряд рекомендаций объединяет сопост
     }
   }
 });
+
+test('пояснение к неполной стоимости не сдвигает соседние цены в летних подборках', async ({page}) => {
+  for (const month of [6, 8]) {
+    await page.goto('/?m=' + month);
+    await expect(page.locator('[data-home-month]').first()).toHaveText(month === 6 ? 'июне' : 'августе');
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [1024, 1280]) {
+      await page.setViewportSize({width, height: 900});
+      const prices = await page.locator('#homeRecommendations .home-budget').evaluateAll(nodes =>
+        nodes.slice(2).map(node => {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          return range.getClientRects()[0].top;
+        }));
+      expect(prices).toHaveLength(4);
+      expect(Math.max(...prices) - Math.min(...prices)).toBeLessThan(1);
+    }
+  }
+});

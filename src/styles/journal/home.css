@@ -209,3 +209,16 @@ html[data-journal] #main .news-strip>a {font-size:.95rem;display:flex;align-item
   html[data-journal] #main .stories-grid .journal-post:nth-child(n+3) h3 {font-size:1rem}
   html[data-journal] #main .journal-post:nth-child(n+3) .post-photo {aspect-ratio:1;margin:0;grid-row:auto}
 }
+
+/* Сумма иногда занимает три строки. Высоту под неё определяет весь ряд. */
+@supports (grid-template-rows:subgrid) {
+  @media(min-width:700px) {
+    html[data-journal] #main .seasonal-grid .home-card {grid-row:span 4;grid-template-rows:subgrid}
+    html[data-journal] #main .free-grid .home-card {grid-row:span 5;grid-template-rows:subgrid}
+    html[data-journal] #main .home-cards .home-card .home-budget {align-items:start;padding-block:.65rem}
+  }
+  @media(min-width:1024px) {
+    html[data-journal] #main .seasonal-grid .home-card:is([data-columns="1"],[data-columns="2"]) {grid-row:span 3;grid-template-rows:subgrid}
+    html[data-journal] #main .cheap-grid .home-card {grid-row:span 4;grid-template-rows:subgrid}
+  }
+}
