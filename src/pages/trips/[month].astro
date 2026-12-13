@@ -188,11 +188,20 @@ const ldJson = {
         </p>
       </header>
 
-      <p class="legend">
-        <b>Виза:</b> <span class="visa free">Безвиз</span> — без визы для россиян · <span class="visa evisa">e-Visa</span> — онлайн · <span class="visa visa">Виза</span> — консульство.
-        <b>Бюджет на день:</b> <b class="bsym">$</b> до $80 · <b class="bsym">$$</b> $80–250 · <b class="bsym">$$$</b> от $250.
-        <b>Перелёт</b> — ориентир в одну сторону из Москвы; «найти» открывает Aviasales. 
-      </p>
+      <dl class="legend">
+        <div>
+          <dt>Въезд для россиян</dt>
+          <dd>Безвиз — виза не нужна. e-Visa оформляется онлайн, обычная виза — в консульстве.</dd>
+        </div>
+        <div>
+          <dt>Бюджет на день</dt>
+          <dd class="tiers"><span><b>$</b> до $80</span> <span><b>$$</b> $80–250</span> <span><b>$$$</b> от $250</span></dd>
+        </div>
+        <div>
+          <dt>Перелёт</dt>
+          <dd>Указана примерная цена из Москвы в одну сторону. Ссылка «найти билет» открывает Aviasales.</dd>
+        </div>
+      </dl>
 
       {SECTIONS.map((s, si) => (
         <section class="sec">
@@ -323,10 +332,13 @@ const ldJson = {
 .byl .byl-a{color:var(--gold);text-decoration:underline 1px var(--gold);text-underline-offset:.22em}
 
 /* Легенда */
-.legend{margin-top:.5rem;padding:.8rem 0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);font-size:.8rem;color:var(--mid);line-height:1.7;max-width:calc(96 * var(--golos-ch))}
-.legend b{color:var(--ink);font-weight:600}
-.legend .bsym{color:var(--ink);font-weight:700;letter-spacing:.03em}
-.legend .visa{margin:0 .1rem}
+.legend{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:.8rem var(--gutter);margin:0;padding:1rem 0 0;font-size:.9rem;color:var(--mid);line-height:1.45}
+.legend dt{margin:0 0 .25rem;color:var(--ink);font-weight:600}
+.legend dd{margin:0}
+.legend .tiers{display:flex;flex-wrap:wrap;gap:.2rem .85rem}
+.legend .tiers span{white-space:nowrap}
+.legend .tiers b{font:400 1em var(--ff-mono);color:var(--ink)}
+@media(max-width:899px){.legend{grid-template-columns:minmax(0,1fr)}}
 .adm{font-size:.6rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--mid)}
 
 .sec{padding:clamp(2rem,4vw,3rem) 0 0}

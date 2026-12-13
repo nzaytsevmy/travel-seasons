@@ -28,10 +28,11 @@ for (const [path, anchor] of earlyLayout) {
     });
     let resume!: () => void;
     const hold = new Promise<void>(resolve => { resume = resolve; });
-    // На /bezviz/ проверяем оба перехода: системный шрифт → кириллица → цифры и заголовок.
+    // Обе страницы чувствительны к порядку загрузки кириллицы и цифр.
+    const phased = anchor === '.bv-section' || path === '/trips/april/';
     let startCyrillic!: () => void;
     const cyrillic = new Promise<void>(resolve => { startCyrillic = resolve; });
-    if (anchor !== '.bv-section') startCyrillic();
+    if (!phased) startCyrillic();
     let headline = false, latin = false;
     await page.route(/\.woff2(\?|$)/i, async route => {
       const url = route.request().url();
@@ -75,8 +76,8 @@ for (const [path, anchor] of earlyLayout) {
     let start, headingBefore;
     try {
       await page.goto(path,{waitUntil:'domcontentloaded'});
-      if (anchor === '.bv-section') {
-        await page.locator('.bv-note').first().waitFor({state:'visible'});
+      if (phased) {
+        await page.locator(anchor === '.bv-section' ? '.bv-note' : anchor).first().waitFor({state:'visible'});
         await page.evaluate(() => new Promise<void>(resolve =>
           requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
         startCyrillic();
@@ -115,6 +116,11 @@ for (const [path, anchor] of earlyLayout) {
     if (anchor === '.bv-section') {
       expect(start.noteWidth).toBeGreaterThan(0);
       expect(Math.abs(start.noteWidth - end.noteWidth)).toBeLessThanOrEqual(1);
+    }
+    if (path === '/trips/april/') {
+      const legend = page.locator('dl.legend');
+      await expect(legend.locator('dt')).toHaveText(['Въезд для россиян', 'Бюджет на день', 'Перелёт']);
+      await expect(legend.locator('.tiers span')).toHaveText(['$ до $80', '$$ $80–250', '$$$ от $250']);
     }
     if (browserName === 'chromium') {
       const cls = await page.evaluate(() => (window as Window & {journalCls: number}).journalCls);
