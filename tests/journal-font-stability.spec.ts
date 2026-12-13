@@ -120,7 +120,7 @@ for (const [path, anchor] of earlyLayout) {
     if (path === '/trips/april/') {
       const legend = page.locator('dl.legend');
       await expect(legend.locator('dt')).toHaveText(['Въезд для россиян', 'Бюджет на день', 'Перелёт']);
-      await expect(legend.locator('.tiers span')).toHaveText(['$ до $80', '$$ $80–250', '$$$ от $250']);
+      await expect(legend.locator('.tiers span')).toHaveText(['$ до\u00a0$80', '$$ $80–\u2060250', '$$$ от\u00a0$250']);
     }
     if (browserName === 'chromium') {
       const cls = await page.evaluate(() => (window as Window & {journalCls: number}).journalCls);
