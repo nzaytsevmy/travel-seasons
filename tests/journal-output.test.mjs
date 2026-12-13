@@ -37,3 +37,12 @@ test('Идентификатор допустим в адресе, но не в 
   assert.ok(run('<style>p{text-wrap:pretty}</style>').includes('type.webkit'));
   assert.deepEqual(run('<img src="/a.webp" alt="Храм Гергети в Грузии">'), []);
 });
+
+test('Под партнёрской ссылкой нет отдельной подписи с названием сервиса', () => {
+  const link = '<a rel="sponsored noopener" href="/go/?erid=abc">Экскурсии на Sputnik8</a>';
+  const run = text => journalProblems('/trips/july/turkey/', doc(link + text,'calendar'));
+  assert.deepEqual(run(''), []);
+  for (const note of ['<p class="adm-row">Sputnik8</p>', '<p class="note adm-row">цены через Aviasales</p>']) {
+    assert.ok(run(note).includes('partner.caption'));
+  }
+});

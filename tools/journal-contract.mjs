@@ -16,6 +16,7 @@ export function journalProblems(path, html) {
   if (!!header?.split(/\s+/).includes('over') !== (path === '/')) problems.push('header.overlay');
   if (/\berid\b/i.test(body.replace(/<[^>]+>/g, ' ')) ||
       /\s(?:aria-label|alt|title)=(?:"[^"]*\berid\b|'[^']*\berid\b)/i.test(body)) problems.push('partner.identifier');
+  if (/<p\b[^>]*\sclass=["'](?:[^"']*\s)?adm-row(?=[\s"'])/i.test(body)) problems.push('partner.caption');
   for (const [image] of body.matchAll(/<img\b[^>]*>/gi)) {
     const alt = image.match(/\salt=(?:"([^"]*)"|'([^']*)'|([^\s"'=<>]+))/i);
     if (!(alt?.[1] || alt?.[2] || alt?.[3])?.trim()) {
