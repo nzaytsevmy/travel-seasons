@@ -11,7 +11,8 @@ const pretty = /\btext-wrap\s*:\s*pretty\b/i;
 // The redirect and verification contracts are checked by release-static.
 export function journalProblems(path, html) {
   if (isStaticResponse(path)) return [];
-  const doc = parse(html);
+  // Inspect noscript fallback markup too, including image alt and link text.
+  const doc = parse(html, { scriptingEnabled: false });
   const root = doc.childNodes.find(node => node.tagName === 'html');
   const edition = path.startsWith('/maps/') ? 'map' : path === '/go/' ? 'go' : journalPage(path);
   const problems = new Set();

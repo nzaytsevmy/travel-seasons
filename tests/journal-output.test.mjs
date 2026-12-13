@@ -59,3 +59,11 @@ test('Проверяется разобранная разметка, без в�
   assert.ok(run('<script>const tag = \'<meta http-equiv="refresh">\'</script><img>').includes('photo.alt'));
   assert.ok(run('<!-- <meta http-equiv="refresh"> --><p class=adm-row>Цена</p>').includes('partner.caption'));
 });
+
+test('При отключённом JavaScript проверяются резервные фото и подписи, адрес партнёра разрешён', () => {
+  const run = text => journalProblems('/blog/post/', doc('<noscript>' + text + '</noscript>'));
+  assert.ok(run('<img src="photo.webp">').includes('photo.alt'));
+  assert.deepEqual(run('<a href="/go/?erid=abc">Цены</a>'), []);
+  assert.ok(run('<img src="photo.webp" alt="ERID 123">').includes('partner.identifier'));
+  assert.ok(run('<style>p{text-wrap:pretty}</style>').includes('type.webkit'));
+});
