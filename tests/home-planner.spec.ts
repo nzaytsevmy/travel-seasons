@@ -89,6 +89,11 @@ test('название страны набирается с пробелом, о
 });
 
 test('сезонная карточка меняет высоту вместе с экраном до загрузки фотографий', async ({ page }) => {
+  // Отдельно проверяем разметку до снятия home-photo-pending. На медленной машине
+  // двухсекундный резервный таймер не должен сработать во время измерения.
+  const now = Date.now();
+  await page.clock.install({time: now - 60_000});
+  await page.clock.pauseAt(now);
   await page.setViewportSize({ width: 390, height: 900 });
   let release!: () => void;
   const images = new Promise<void>(resolve => { release = resolve; });
@@ -128,10 +133,21 @@ test('сезонная карточка меняет высоту вместе �
       expect(card.labelGap).toBeGreaterThanOrEqual(0);
       expect(card.textGap).toBeGreaterThanOrEqual(-1);
     }
-  } finally { release(); }
+  } finally {
+    release();
+    await page.clock.resume();
+  }
 
   await page.waitForLoadState('load');
   await expect(page.locator('html')).not.toHaveClass(/home-photo-pending/);
+  const photos = await page.locator('.seasonal-grid .home-card-photo img').all();
+  expect(photos).toHaveLength(frames.length);
+  for (const photo of photos) {
+    await photo.scrollIntoViewIfNeeded();
+    await photo.evaluate(async (image: HTMLImageElement) => { await image.decode(); });
+    await expect(photo).toBeVisible();
+    expect(await photo.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+  }
   const after = await readCards();
   expect(after).toHaveLength(frames.length);
   for (const [i, card] of after.entries()) {

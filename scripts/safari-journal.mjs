@@ -69,11 +69,32 @@ export async function inspect({url,width}) {
   check(!!q('.sw-head.over') === (url === '/'), 'Режим шапки');
   const images = [...d.images].filter(img => !img.closest('.leaflet-container,noscript'));
   images.forEach(img => img.loading = 'eager');
+  await tick();
   await d.fonts.ready;
+  const fonts = [];
+  for (const el of [d.body,q('h1')]) {
+    const style = w.getComputedStyle(el);
+    const family = style.fontFamily.split(',')[0].replace(/["']/g,'').trim();
+    check(['Golos Text Variable','Old Standard TT'].includes(family), 'Гарнитура ' + family);
+    const text = el === d.body ? 'Поездка' : el.innerText.trim();
+    const sample = style.fontStyle+' '+style.fontWeight+' 18px "'+family+'"';
+    const faces = await d.fonts.load(sample,text);
+    check(faces.length && faces.every(face => face.status === 'loaded' &&
+      face.family.replace(/["']/g,'') === family), 'Загрузка шрифта ' + family);
+    fonts.push(family);
+  }
   await tick();
-  await Promise.all(images.map(img => img.decode().catch(() => {})));
+  await Promise.all(images.map(async img => {
+    const source = img.currentSrc;
+    try { await img.decode(); }
+    catch (error) {
+      // Выбор другого srcset во время декодирования отменяет запрос предыдущего файла.
+      if (source === img.currentSrc) throw error;
+      await img.decode();
+    }
+    check(img.complete && img.naturalWidth && img.alt.trim(), 'Фотография или alt');
+  }));
   await tick();
-  check(images.every(img => img.complete && img.naturalWidth && img.alt.trim()), 'Фотография или alt');
   check(!/\berid\b/i.test(d.body.innerText), 'Видимый идентификатор');
   if (!['/izmeneniya/','/status/'].includes(url)) check(visible(q('footer.site-footer')), 'Подвал');
   const overflow = () => Math.max(d.body.scrollWidth,d.documentElement.scrollWidth)-width;
@@ -101,7 +122,7 @@ export async function inspect({url,width}) {
     check(q('#cardsGrid .ccard:not([hidden])') && !q('#cardsGrid .ccard[data-mir=no]:not([hidden])'), 'Фильтр карт');
   }
   check(overflow() <= 1, 'Прокрутка после действия');
-  return {url,width,photos:images.length,height:d.documentElement.scrollHeight,overflow:overflow()};
+  return {url,width,fonts,photos:images.length,height:d.documentElement.scrollHeight,overflow:overflow()};
 }
 
 async function nativeSafari() {
