@@ -97,7 +97,9 @@ export async function inspect({url,width}) {
   await tick();
   check(!/\berid\b/i.test(d.body.innerText), 'Видимый идентификатор');
   if (!['/izmeneniya/','/status/'].includes(url)) check(visible(q('footer.site-footer')), 'Подвал');
-  const overflow = () => Math.max(d.body.scrollWidth,d.documentElement.scrollWidth)-width;
+  // Safari на Mac может резервировать часть окна для вертикальной полосы прокрутки.
+  const scrollWidth = () => Math.max(d.body.scrollWidth,d.documentElement.scrollWidth);
+  const overflow = () => scrollWidth()-d.documentElement.clientWidth;
   check(overflow() <= 1, 'Горизонтальная прокрутка');
   if (url === '/seasons/') {
     q('.month-btn[data-month="5"]').click();
@@ -122,7 +124,8 @@ export async function inspect({url,width}) {
     check(q('#cardsGrid .ccard:not([hidden])') && !q('#cardsGrid .ccard[data-mir=no]:not([hidden])'), 'Фильтр карт');
   }
   check(overflow() <= 1, 'Прокрутка после действия');
-  return {url,width,fonts,photos:images.length,height:d.documentElement.scrollHeight,overflow:overflow()};
+  return {url,width,fonts,photos:images.length,height:d.documentElement.scrollHeight,
+    clientWidth:d.documentElement.clientWidth,scrollWidth:scrollWidth(),overflow:overflow()};
 }
 
 async function nativeSafari() {

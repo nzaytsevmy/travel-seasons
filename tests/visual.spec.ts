@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { test, expect } from './browser-fixture';
 
 // Блокируем сторонние трекеры на КАЖДОМ тесте — чтобы Playwright не накручивал
@@ -153,6 +154,30 @@ for (const page of PAGES) {
     // это НЕ ослабление сравнения, а запас времени на устаканивание. timeout — опция
     // ВЫЗОВА (в конфиге expect.toHaveScreenshot этого ключа в текущей версии нет).
     await expect(pwPage).toHaveScreenshot(`${page.name}.png`, { fullPage: !listing, timeout: 20_000 });
+    if (page.name === 'country-hub-turkey') {
+      // На длинной странице допуск для всего снимка может пропустить пустой кадр.
+      // Сверяем нижние фото в эталоне и после прокрутки к каждому на самой странице.
+      const photos = pwPage.locator('.om-practice img');
+      await expect(photos).toHaveCount(3);
+      const reference = test.info().snapshotPath(`${page.name}.png`, {kind:'screenshot'});
+      for (let index = 0; index < 3; index++) {
+        const photo = photos.nth(index);
+        const area = await photo.evaluate(async img => {
+          img.scrollIntoView({block:'center', behavior:'instant'});
+          await (img as HTMLImageElement).decode();
+          await new Promise(requestAnimationFrame);
+          const {x, y, width, height} = img.getBoundingClientRect();
+          return {left: Math.round(x + scrollX), top: Math.round(y + scrollY),
+            width: Math.floor(width), height: Math.floor(height)};
+        });
+        const actual = await photo.screenshot({scale:'css', animations:'disabled'});
+        for (const [source, image] of [['эталон', sharp(reference).extract(area)], ['страница', sharp(actual)]] as const) {
+          const values = await image.resize(45, 45, {fit:'fill'}).extract({left:9, top:9, width:27, height:27})
+            .greyscale().raw().toBuffer();
+          expect(Math.max(...values) - Math.min(...values), `${source}, фото ${index + 1}`).toBeGreaterThan(20);
+        }
+      }
+    }
   });
 
   test(`${page.name} — no overflow horizontal`, async ({ page: pwPage }) => {
