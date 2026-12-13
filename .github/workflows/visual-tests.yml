@@ -241,6 +241,61 @@ jobs:
           path: tests/visual.spec.ts-snapshots/*-linux.png
           retention-days: 3
 
+  # Safari проверяет ту же сборку при подготовке эталонов и в заявке на изменение дизайна.
+  safari-journal:
+    name: Safari (macOS)
+    needs: prepare
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'tt-design/')) ||
+      (github.event_name == 'workflow_dispatch' && inputs.gen_linux && startsWith(github.ref, 'refs/heads/tt-design/'))
+    runs-on: macos-15
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/build-artifact.mjs
+            /scripts/safari-journal.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.prepare.outputs.artifact_name }}
+          path: .build-artifact/
+      - name: Verify and unpack exact site in the temporary workspace
+        env:
+          ARTIFACT_DIGEST: ${{ needs.prepare.outputs.digest }}
+          ARTIFACT_PRODUCER_ATTEMPT: ${{ needs.prepare.outputs.producer_attempt }}
+        run: |
+          node --input-type=module <<'NODE'
+          import {statSync,statfsSync} from 'node:fs';
+          const disk = statfsSync('.');
+          if (disk.bavail * disk.bsize < statSync('.build-artifact/site.tar').size + 2 * 1024**3) {
+            throw new Error('Insufficient disk space for Safari acceptance');
+          }
+          NODE
+          node scripts/build-artifact.mjs unpack
+      - name: Exercise the journal in native Safari
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          ARTIFACT_PRODUCER_ATTEMPT: ${{ needs.prepare.outputs.producer_attempt }}
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          sudo -n /usr/bin/safaridriver --enable
+          node scripts/safari-journal.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: safari-journal-${{ github.sha }}-${{ github.run_attempt }}
+          path: safari-report.json
+          if-no-files-found: error
+          retention-days: 3
+
   visual:
     needs: prepare
     if: github.event_name != 'workflow_dispatch' || !inputs.gen_linux

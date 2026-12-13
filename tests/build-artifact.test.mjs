@@ -75,7 +75,23 @@ test('every build consumer uses producer name/attempt while retaining the digest
    }
   }
  }
- assert.equal(consumers,4);
+ assert.equal(consumers,5);
+});
+
+test('native Safari reads the exact visual build only for internal design runs', async () => {
+ const {parse}=await import('yaml');
+ const visual=parse(readFileSync('.github/workflows/visual-tests.yml','utf8'));
+ const safari=visual.jobs['safari-journal'];
+ assert.equal(safari['runs-on'],'macos-15');
+ assert.equal(safari.needs,'prepare');
+ assert.deepEqual(safari.permissions,{contents:'read'});
+ assert.equal(safari.if,"(github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.head_ref, 'tt-design/')) || (github.event_name == 'workflow_dispatch' && inputs.gen_linux && startsWith(github.ref, 'refs/heads/tt-design/'))");
+ const check=safari.steps.find(s=>s.run?.includes('node scripts/build-artifact.mjs unpack'));
+ assert.equal(check.env.ARTIFACT_DIGEST,'${{ needs.prepare.outputs.digest }}');
+ assert.equal(check.env.ARTIFACT_PRODUCER_ATTEMPT,'${{ needs.prepare.outputs.producer_attempt }}');
+ const launch=safari.steps.find(s=>s.run?.includes('node scripts/safari-journal.mjs'));
+ assert.match(launch.run,/^test "\$RUNNER_ENVIRONMENT" = github-hosted\s+sudo -n \/usr\/bin\/safaridriver --enable/);
+ assert.equal(launch.env.PR_HEAD,'${{ github.event.pull_request.head.sha || github.sha }}');
 });
 
 test('production identity accepts the retained producer on a deploy-only retry and rejects another source', async () => {
