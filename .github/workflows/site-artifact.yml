@@ -9,6 +9,8 @@ on:
     outputs:
       digest:
         value: ${{ jobs.artifact.outputs.digest }}
+      zip_digest:
+        value: ${{ jobs.artifact.outputs.zip_digest }}
       artifact_name:
         value: ${{ jobs.artifact.outputs.artifact_name }}
       producer_attempt:
@@ -26,6 +28,7 @@ jobs:
     timeout-minutes: 40
     outputs:
       digest: ${{ steps.pack.outputs.digest }}
+      zip_digest: ${{ steps.upload.outputs.artifact-digest }}
       artifact_name: ${{ steps.pack.outputs.artifact_name }}
       producer_attempt: ${{ steps.pack.outputs.producer_attempt }}
     steps:
@@ -58,6 +61,7 @@ jobs:
         id: pack
         run: node scripts/build-artifact.mjs pack
       - uses: actions/upload-artifact@v4
+        id: upload
         with:
           name: site-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: .build-artifact/
