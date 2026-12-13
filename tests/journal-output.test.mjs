@@ -46,3 +46,16 @@ test('Под партнёрской ссылкой нет отдельной п�
     assert.ok(run(note).includes('partner.caption'));
   }
 });
+
+test('Проверяется разобранная разметка, без выполнения и изменения HTML', () => {
+  const run = text => journalProblems('/blog/post/', doc(text));
+  assert.deepEqual(run('<!-- <img> --><script>const text = "erid";</script><template><img></template>'), []);
+  assert.deepEqual(run('<img title="1 > 0" alt="Храм"><a href="?erid=abc">Цены</a>'), []);
+  assert.ok(run('<p>er&#105;d</p>').includes('partner.identifier'));
+  assert.ok(run('<a aria-label=ERID>Цена</a>').includes('partner.identifier'));
+  assert.ok(run('<img alt="&#32;">').includes('photo.alt'));
+  assert.ok(run('<p style="text-wrap: pretty">Текст</p>').includes('type.webkit'));
+  assert.ok(run('<style>.a::before{content:"<"}p{text-wrap:pretty}</style>').includes('type.webkit'));
+  assert.ok(run('<script>const tag = \'<meta http-equiv="refresh">\'</script><img>').includes('photo.alt'));
+  assert.ok(run('<!-- <meta http-equiv="refresh"> --><p class=adm-row>Цена</p>').includes('partner.caption'));
+});

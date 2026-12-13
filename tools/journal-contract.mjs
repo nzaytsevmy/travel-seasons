@@ -1,28 +1,45 @@
+import { parse } from 'parse5';
+import { isStaticResponse } from '../scripts/release-static.mjs';
 import { journalPage } from '../src/utils/journal.js';
 
-// Check the actual HTML during the existing build traversal. Astro redirects
-// and the two verification files have no page shell. Everything else does.
+const attr = (node, name) => node.attrs?.find(a => a.name === name)?.value;
+const hasClass = (node, name) => attr(node, 'class')?.split(/\s+/).includes(name);
+const identifier = /\berid\b/i;
+const pretty = /\btext-wrap\s*:\s*pretty\b/i;
+
+// Inspect nodes in the built document. Never strip tags or reserialize HTML.
+// The redirect and verification contracts are checked by release-static.
 export function journalProblems(path, html) {
-  if (/^\/(?:zen_[\w-]+|yandex_[a-f0-9]{16})\.html$/.test(path) ||
-      /<meta\b[^>]*\bhttp-equiv=["']?refresh\b/i.test(html)) return [];
-  const problems = [];
+  if (isStaticResponse(path)) return [];
+  const doc = parse(html);
+  const root = doc.childNodes.find(node => node.tagName === 'html');
   const edition = path.startsWith('/maps/') ? 'map' : path === '/go/' ? 'go' : journalPage(path);
-  const detected = html.match(/<html\b[^>]*\sdata-journal=["']?([\w-]+)/i)?.[1];
-  if (detected !== edition) problems.push('journal.edition');
-  const content = html.replace(/<!--[\s\S]*?-->|<(script|template)\b[^>]*>[\s\S]*?<\/\1>/gi, '');
-  if (/<style\b[^>]*>[^<]*\btext-wrap\s*:\s*pretty\b/i.test(content)) problems.push('type.webkit');
-  const body = content.replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '');
-  const header = body.match(/<header\b[^>]*\sclass=["']([^"']*\bsw-head\b[^"']*)["']/i)?.[1];
-  if (!!header?.split(/\s+/).includes('over') !== (path === '/')) problems.push('header.overlay');
-  if (/\berid\b/i.test(body.replace(/<[^>]+>/g, ' ')) ||
-      /\s(?:aria-label|alt|title)=(?:"[^"]*\berid\b|'[^']*\berid\b)/i.test(body)) problems.push('partner.identifier');
-  if (/<p\b[^>]*\sclass=["'](?:[^"']*\s)?adm-row(?=[\s"'])/i.test(body)) problems.push('partner.caption');
-  for (const [image] of body.matchAll(/<img\b[^>]*>/gi)) {
-    const alt = image.match(/\salt=(?:"([^"]*)"|'([^']*)'|([^\s"'=<>]+))/i);
-    if (!(alt?.[1] || alt?.[2] || alt?.[3])?.trim()) {
-      problems.push('photo.alt');
-      break;
+  const problems = new Set();
+  if (attr(root, 'data-journal') !== edition) problems.add('journal.edition');
+  let overlay = false;
+  function visit(node) {
+    const tag = node.tagName;
+    if (tag === 'script' || tag === 'template') return;
+    if (node.nodeName === '#text') {
+      if (identifier.test(node.value)) problems.add('partner.identifier');
+      return;
     }
+    if (tag === 'style') {
+      if (node.childNodes.some(child => pretty.test(child.value))) problems.add('type.webkit');
+      return;
+    }
+    for (const { name, value } of node.attrs || []) {
+      if (name === 'style' && pretty.test(value)) problems.add('type.webkit');
+      if ((name === 'alt' || name === 'title' || name === 'aria-label') && identifier.test(value)) {
+        problems.add('partner.identifier');
+      }
+    }
+    if (tag === 'header' && hasClass(node, 'sw-head') && hasClass(node, 'over')) overlay = true;
+    if (tag === 'p' && hasClass(node, 'adm-row')) problems.add('partner.caption');
+    if (tag === 'img' && !attr(node, 'alt')?.trim()) problems.add('photo.alt');
+    for (const child of node.childNodes || []) visit(child);
   }
-  return problems;
+  visit(root);
+  if (overlay !== (path === '/')) problems.add('header.overlay');
+  return [...problems];
 }
