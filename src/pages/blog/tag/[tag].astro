@@ -80,7 +80,7 @@ const ldJson = {
     </header>
 
     <div class="posts-grid">
-      {posts.map(post => (
+      {posts.map((post, index) => (
         <a href={`/blog/${post.slug}/`} class="post-card">
           <div class="post-thumb">
             <Image
@@ -90,7 +90,8 @@ const ldJson = {
               height={340}
               format="webp"
               quality={80}
-              loading="lazy"
+              loading={index === 0 ? 'eager' : 'lazy'}
+              fetchpriority={index === 0 ? 'high' : 'low'}
             />
           </div>
           <div class="post-body">

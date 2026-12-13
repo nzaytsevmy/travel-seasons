@@ -38,6 +38,9 @@ test('главная объясняет основу бюджета и не об
 test('форматы кадров соответствуют роли и не растягиваются высотой соседних карточек', async ({ page }) => {
   await page.goto('/?m=10');
   await expect(page.locator('[data-home-month]').first()).toHaveText('октябре');
+  // The month changes before first paint. Only the reserved frame has dimensions
+  // until the browser reveals its image. The pending layout is tested separately.
+  await expect(page.locator('html')).not.toHaveClass(/home-photo-pending/);
   for (const width of [360, 402, 768, 1024, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     const frames = await page.locator('.home-card-photo, .feature-photo').evaluateAll(nodes => nodes.map(e => {
