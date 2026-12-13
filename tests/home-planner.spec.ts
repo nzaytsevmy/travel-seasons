@@ -88,6 +88,61 @@ test('название страны набирается с пробелом, о
   await expect(page.locator('#catN')).toHaveText(count);
 });
 
+test('сезонная карточка меняет высоту вместе с экраном до загрузки фотографий', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  let release!: () => void;
+  const images = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/*', async route => {
+    if (route.request().resourceType() === 'image') await images;
+    await route.continue();
+  });
+
+  const readCards = () => page.locator('.seasonal-grid .home-card').evaluateAll(cards =>
+    cards.map(card => {
+      const rect = (s: string) => card.querySelector(s)!.getBoundingClientRect();
+      const photo = rect('.home-card-photo');
+      const title = rect('h3 a');
+      return {
+        country: card.getAttribute('data-destination'),
+        width: photo.width,
+        height: photo.height,
+        inset: photo.bottom - title.bottom,
+        labelGap: title.top - rect('.home-entry').bottom,
+        textGap: rect('.home-season').top - photo.bottom,
+      };
+    }));
+  let frames;
+  try {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const initial = await readCards();
+    expect(initial.length).toBeGreaterThan(0);
+    await page.setViewportSize({ width: 360, height: 900 });
+    frames = await readCards();
+    expect(await page.locator('html').evaluate(el => el.classList.contains('home-photo-pending'))).toBe(true);
+    expect(frames).toHaveLength(initial.length);
+    for (const [i, card] of frames.entries()) {
+      expect(card.width).toBeLessThan(initial[i].width);
+      expect(Math.abs(card.height - card.width / 1.85)).toBeLessThan(1);
+      expect(card.inset, card.country || '').toBeGreaterThanOrEqual(0);
+      expect(Math.abs(card.inset - initial[i].inset)).toBeLessThan(1);
+      expect(card.labelGap).toBeGreaterThanOrEqual(0);
+      expect(card.textGap).toBeGreaterThanOrEqual(-1);
+    }
+  } finally { release(); }
+
+  await page.waitForLoadState('load');
+  await expect(page.locator('html')).not.toHaveClass(/home-photo-pending/);
+  const after = await readCards();
+  expect(after).toHaveLength(frames.length);
+  for (const [i, card] of after.entries()) {
+    expect(card.country).toBe(frames[i].country);
+    for (const key of ['height', 'inset', 'textGap'] as const) {
+      expect(Math.abs(card[key] - frames[i][key]), key).toBeLessThan(1);
+    }
+  }
+});
+
+
 test('четыре фотографии настроения сохраняют заданные форматы кадра и загружаются полностью', async ({ page }) => {
   await page.goto('/');
   for (const width of [360, 402, 768, 1024, 1280]) {

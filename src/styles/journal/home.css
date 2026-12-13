@@ -127,6 +127,10 @@ html[data-journal] #main .free-grid .home-entry {margin-bottom:.4rem}
   html[data-journal] #main :is(.selection-summary,.budget-basis) {font-size:.875rem}
   html[data-journal] #main #recommendations .budget-basis {margin-bottom:.15rem}
   html[data-journal] #main .home-cards .home-card {grid-column:1/-1;--ratio:1.85}
+  /* В WebKit до загрузки фото автоматическая строка сетки может сохранить
+     прежнюю высоту после сужения окна. Высота кадра зависит от текущей ширины карточки. */
+  html[data-journal] #main .seasonal-grid .home-card {container-type:inline-size}
+  html[data-journal] #main .seasonal-grid .home-card .home-card-photo {height:calc(100cqi / var(--ratio))}
   html[data-journal] #main .free-grid .home-card {grid-template-columns:33% 1fr;grid-template-rows:auto 1fr auto auto}
   html[data-journal] #main .free-grid .home-card .home-card-photo {grid-area:1/1/-1/2;align-self:stretch;aspect-ratio:auto}
   html[data-journal] #main .free-grid .home-card-photo img {position:absolute;inset:0}
