@@ -1,19 +1,14 @@
 diff --git a/node_modules/astro/dist/prefetch/index.js b/node_modules/astro/dist/prefetch/index.js
 --- a/node_modules/astro/dist/prefetch/index.js
 +++ b/node_modules/astro/dist/prefetch/index.js
-@@ -17,6 +17,8 @@
- // @ts-expect-error injected global
- let clientPrerender = __EXPERIMENTAL_CLIENT_PRERENDER__;
- let inited = false;
+@@ -19,1 +19,3 @@
+-let inited = false;
++let inited = false;
 +let pageActive = true;
 +let restoreViewportPrefetch;
- /**
- * Initialize the prefetch script, only works once.
- *
-@@ -27,6 +29,23 @@
- 	// Init only once
- 	if (inited) return;
- 	inited = true;
+@@ -29,1 +31,18 @@
+-	inited = true;
++	inited = true;
 +	// Reload can reject speculative fetches before pagehide or Navigation API notification.
 +	window.addEventListener("beforeunload", () => { pageActive = false; });
 +	window.addEventListener("pagehide", () => { pageActive = false; });
@@ -31,39 +26,22 @@ diff --git a/node_modules/astro/dist/prefetch/index.js b/node_modules/astro/dist
 +		});
 +	});
 +	window.navigation?.addEventListener("navigateerror", resumePrefetch);
- 	debug?.(`[astro] Initializing prefetch script`);
- 	// Fallback default values if not set by user config
- 	prefetchAll ??= defaultOpts?.prefetchAll ?? false;
-@@ -98,10 +117,10 @@
- */
- function initViewportStrategy() {
- 	let observer;
+@@ -101,4 +120,4 @@
 -	onPageLoad(() => {
-+	const observeAnchors = (restore = false) => {
- 		for (const anchor of document.getElementsByTagName("a")) {
- 			// Skip if already listening
+-		for (const anchor of document.getElementsByTagName("a")) {
+-			// Skip if already listening
 -			if (listenedAnchors.has(anchor)) continue;
++	const observeAnchors = (restore = false) => {
++		for (const anchor of document.getElementsByTagName("a")) {
++			// Skip if already listening
 +			if (!restore && listenedAnchors.has(anchor)) continue;
- 			// Observe for anchors matching the strategy
- 			if (elMatchesStrategy(anchor, "viewport")) {
- 				listenedAnchors.add(anchor);
-@@ -109,7 +128,9 @@
- 				observer.observe(anchor);
- 			}
- 		}
+@@ -112,1 +131,3 @@
 -	});
 +	};
 +	onPageLoad(() => observeAnchors());
 +	restoreViewportPrefetch = () => observeAnchors(true);
- }
- function createViewportIntersectionObserver() {
- 	const timeouts = new WeakMap();
-@@ -163,6 +184,8 @@
- * @param opts Additional options for prefetching.
- */
- export function prefetch(url, opts) {
+@@ -165,1 +186,3 @@
+-export function prefetch(url, opts) {
++export function prefetch(url, opts) {
 +	// WebKit reports speculative requests started during navigation as console errors.
 +	if (!pageActive) return;
- 	// Remove url hash to avoid prefetching the same URL multiple times
- 	url = url.replace(/#.*/, "");
- 	const ignoreSlowConnection = opts?.ignoreSlowConnection ?? false;
