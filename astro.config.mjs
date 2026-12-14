@@ -196,6 +196,7 @@ export default defineConfig({
     inlineStylesheets: 'always',
   },
   image: {
+    service: { entrypoint: './tools/journal-image.mjs' },
     domains: ['images.unsplash.com'],
   },
   prefetch: {
