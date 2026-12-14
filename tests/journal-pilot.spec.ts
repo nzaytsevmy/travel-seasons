@@ -689,3 +689,8 @@ test('Главная. При раздельной загрузке прямог�
   expect(Math.abs(after.y-before.y)).toBeLessThanOrEqual(1);
   expect(Math.abs(after.height-before.height)).toBeLessThanOrEqual(1);
 });
+
+test('Дневник. В строке редакции остаются пробелы между ссылками и разделителями', async ({ page }) => {
+  await page.goto('/novosti/');
+  await expect(page.locator('.nv-byline')).toHaveText('Редакция TravelTribe · @traveltriberu · RSS');
+});

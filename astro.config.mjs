@@ -179,6 +179,8 @@ let buildLockRelease = null;
 
 export default defineConfig({
   site: 'https://traveltribe.ru',
+  // Keep HTML spaces between inline elements, including links on separate source lines.
+  compressHTML: true,
   trailingSlash: 'always',
   // Редиректы: .htaccess на REG.RU (nginx) НЕ применяется → через Astro (генерит
   // served-стабы с meta-refresh + canonical). Легаси-URL из старой выдачи.
