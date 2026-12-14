@@ -218,7 +218,8 @@ test('Сезоны. Озвученное название содержит ви�
   const omissions=await cells.evaluateAll(items=>items.flatMap(item=>{
     const label=(item.getAttribute('aria-label')||'').toLowerCase();
     const status=item.querySelector('.badge')?.textContent?.trim().replace(/\.$/,'');
-    const words=[status,item.getAttribute('data-label'),item.getAttribute('data-region')];
+    const displayed = Array.from(item.children, n => n.textContent?.trim()).filter(Boolean).join(' ');
+    const words=[displayed,status,item.getAttribute('data-label'),item.getAttribute('data-region')];
     return words.every(word=>word && label.includes(word.toLowerCase())) ? [] : [label];
   }));
   expect(omissions).toEqual([]);
@@ -693,4 +694,32 @@ test('Главная. При раздельной загрузке прямог�
 test('Дневник. В строке редакции остаются пробелы между ссылками и разделителями', async ({ page }) => {
   await page.goto('/novosti/');
   await expect(page.locator('.nv-byline')).toHaveText('Редакция TravelTribe · @traveltriberu · RSS');
+});
+
+test('Сезоны. Месяц сразу учитывает введённую страну, сброс отменяет отложенный поиск', async ({page}) => {
+  await page.goto('/seasons/');
+  const state = await page.evaluate(() => {
+    const search = document.querySelector<HTMLInputElement>('#seasonsSearch')!;
+    const month = document.querySelector<HTMLButtonElement>('.month-btn[data-month="5"]')!;
+    search.value = 'Турция';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    month.click();
+    return {
+      query: new URL(location.href).searchParams.get('q'),
+      month: new URL(location.href).searchParams.get('month'),
+      hidden: document.querySelector('#tbody tr[data-slug="japan"]')?.hasAttribute('hidden'),
+    };
+  });
+  expect(state).toEqual({ query: 'турция', month: '6', hidden: true });
+  const reset = page.locator('#resetBtn');
+  await expect(reset).toHaveAccessibleName(/^Сброс(?: |$)/);
+  await page.reload();
+  await expect(page.locator('#seasonsSearch')).toHaveValue('турция');
+  await expect(page.locator('#tbody tr[data-slug="japan"]').first()).toBeHidden();
+  await expect(page.locator('.month-btn[data-month="5"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#seasonsSearch').fill('абвгдежз');
+  await reset.click();
+  await expect(page.locator('#seasonsSearch')).toHaveValue('');
+  await expect(page.locator('#tbody tr[data-slug="japan"]').first()).toBeVisible();
+  await expect(page).toHaveURL(/\/seasons\/$/);
 });

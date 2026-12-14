@@ -209,7 +209,7 @@ const ldJson = {
     <button class="month-btn" data-month="9" aria-pressed="false">Окт</button>
     <button class="month-btn" data-month="10" aria-pressed="false">Ноя</button>
     <button class="month-btn" data-month="11" aria-pressed="false">Дек</button>
-    <button class="reset-btn" id="resetBtn" aria-label="Сбросить фильтры">Сброс</button>
+    <button class="reset-btn" id="resetBtn" aria-label="Сброс фильтров">Сброс</button>
   </div>
 
   <div class="legend">
@@ -262,6 +262,9 @@ const ldJson = {
               const isWorst = i === row.worstIdx;
               const priceKey = nearestPriceKey(i);
               const price = row.prices[priceKey] ?? null;
+              const shortMonth = MONTH_NAMES[i].slice(0, 3).toLowerCase();
+              const shortPrice = price ? `${Math.round(price / 1000)}к` : '';
+              const visibleLabel = [LABELS[code], shortMonth, isWorst && '×', shortPrice].filter(Boolean).join(' ');
               return (
                 <td
                   class={`cell ${CLASSES[code]}${isBest ? ' is-best' : ''}${isWorst ? ' is-worst' : ''}${i === currentMonth ? ' is-current-month' : ''}`}
@@ -281,13 +284,13 @@ const ldJson = {
                   data-budget={row.budget}
                   tabindex="0"
                   role="button"
-                  aria-label={`${row.region}, ${MONTH_NAMES[i]}, ${SEASON[code]}${isBest ? ", лучший месяц" : isWorst ? ", худший месяц" : ""}${price ? `, перелёт от ${price} рублей в одну сторону` : ""}: ${row.t[i]}`}
+                  aria-label={`${visibleLabel} — ${row.region}, ${MONTH_NAMES[i]}, ${SEASON[code]}${isBest ? ", лучший месяц" : isWorst ? ", худший месяц" : ""}${price ? `, перелёт от ${price} рублей в одну сторону` : ""}: ${row.t[i]}`}
                 >
                   <span class="badge">{LABELS[code]}</span>
-                  <span class="cell-mo" aria-hidden="true">{['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'][i]}</span>
+                  <span class="cell-mo" aria-hidden="true">{shortMonth}</span>
 
                   {isWorst && <span class="worst-mark" aria-hidden="true">×</span>}
-                  {price && <span class="price-mini" aria-hidden="true">{Math.round(price / 1000)}к</span>}
+                  {price && <span class="price-mini" aria-hidden="true">{shortPrice}</span>}
                 </td>
               );
             })}
@@ -470,6 +473,16 @@ function applyFilter() {
   document.getElementById('emptyState').toggleAttribute('hidden', visibleCount > 0);
 }
 
+// Update the table and URL once for a combined search and month selection.
+const searchInput = document.getElementById('seasonsSearch');
+let searchTimer = null;
+function commitFilters() {
+  clearTimeout(searchTimer);
+  activeQuery = searchInput.value.trim().toLowerCase();
+  syncUrl();
+  applyFilter();
+}
+
 // Кнопки месяцев
 document.querySelectorAll('.month-btn').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -487,34 +500,25 @@ document.querySelectorAll('.month-btn').forEach(btn => {
       btn.setAttribute('aria-pressed', 'true');
       activeMonth = m;
     }
-    syncUrl();
-    applyFilter();
+    commitFilters();
   });
 });
 
 // Reset
 document.getElementById('resetBtn').addEventListener('click', () => {
   activeMonth = null;
-  activeQuery = '';
-  document.getElementById('seasonsSearch').value = '';
+  searchInput.value = '';
   document.querySelectorAll('.month-btn').forEach(b => {
     b.classList.remove('active');
     b.setAttribute('aria-pressed', 'false');
   });
-  syncUrl();
-  applyFilter();
+  commitFilters();
 });
 
-// Search
-const searchInput = document.getElementById('seasonsSearch');
-let searchTimer = null;
-searchInput.addEventListener('input', e => {
+// Batch consecutive keystrokes. Choosing a month or resetting commits immediately.
+searchInput.addEventListener('input', () => {
   clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => {
-    activeQuery = e.target.value.trim().toLowerCase();
-    syncUrl();
-    applyFilter();
-  }, 100);
+  searchTimer = setTimeout(commitFilters, 200);
 });
 
 // Hover на ячейке — подсветка колонки. Делегирование на #tbody (1 listener вместо
@@ -715,16 +719,13 @@ function restoreFromUrl() {
   const country = params.get('country');
   const m = params.get('m');
 
+  if (q) searchInput.value = q;
   if (month) {
     const idx = parseInt(month, 10) - 1;
     const btn = document.querySelector(`.month-btn[data-month="${idx}"]`);
     if (btn) btn.click();
   }
-  if (q) {
-    searchInput.value = q;
-    activeQuery = q.toLowerCase();
-    applyFilter();
-  }
+  if (q && activeMonth === null) commitFilters();
   if (country && m) {
     const idx = parseInt(m, 10) - 1;
     const cell = document.querySelector(`td.cell[data-slug="${country}"][data-month="${idx}"]`);
