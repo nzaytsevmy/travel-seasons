@@ -1,4 +1,5 @@
 import { defineConfig } from 'astro/config';
+import { unified } from '@astrojs/markdown-remark';
 import sitemap from '@astrojs/sitemap';
 import mdx from '@astrojs/mdx';
 import compress from 'astro-compress';
@@ -202,8 +203,10 @@ export default defineConfig({
     defaultStrategy: 'viewport',
   },
   markdown: {
-    remarkPlugins: [remarkNumerals],
-    rehypePlugins: [rehypeTableWrap, rehypeFaqAccordion, rehypeCountryRow, rehypeTripServices, rehypeHeadingNobr, rehypeJournal],
+    processor: unified({
+      remarkPlugins: [remarkNumerals],
+      rehypePlugins: [rehypeTableWrap, rehypeFaqAccordion, rehypeCountryRow, rehypeTripServices, rehypeHeadingNobr, rehypeJournal],
+    }),
   },
   integrations: [
     // Щит партнёрских ссылок: адреса партнёров прячутся от роботов без JavaScript,
