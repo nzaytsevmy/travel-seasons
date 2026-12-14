@@ -3,7 +3,8 @@ import JournalSection from '../../components/JournalSection.astro';
 import { splitCompounds } from '../../utils/nobr.js';
 // Обзоры турфирм, у которых своя оговорка «покупка не совершалась» — её видно под строкой автора.
 const ОГОВОРКА_ОБЗОРА = new Set(['sletat-ru-2026', 'alean-2026']);
-import { getCollection, getEntry } from 'astro:content';
+import { render } from 'astro:content';
+import { getCollection } from '../../data/collections';
 import { freshDate } from '../../data/freshness.js';
 import { formatPublicationDate } from '../../data/blog-chronology.js';
 import { Image, Picture, getImage } from 'astro:assets';
@@ -27,7 +28,7 @@ export async function getStaticPaths() {
 
 const { post } = Astro.props;
 const titleParts = post.data.title.split(/(?<=:)\s+/);
-const { Content, headings } = await post.render();
+const { Content, headings } = await render(post);
 const url = `https://traveltribe.ru/blog/${post.slug}/`;
 const coverUrl = typeof post.data.coverImage === 'string' ? post.data.coverImage : `https://traveltribe.ru${post.data.coverImage.src}`;
 const coverQuality = post.data.coverQuality;

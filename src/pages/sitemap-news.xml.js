@@ -1,4 +1,4 @@
-import { getCollection } from 'astro:content';
+import { getCollection } from '../data/collections';
 import { recentNews, splitNews, renderNewsSitemap, renderNewsSitemapIndex } from '../data/news-discovery.js';
 export async function GET() {
   const records = recentNews(await getCollection('news'));

@@ -1,5 +1,5 @@
 import rss from '@astrojs/rss';
-import { getCollection } from 'astro:content';
+import { getCollection } from '../data/collections';
 import { byPubDate } from '../data/freshness.js';
 
 export async function GET(context) {

@@ -1,4 +1,4 @@
-import { getCollection } from 'astro:content';
+import { getCollection } from '../data/collections';
 import { slugOrder } from '../data/freshness.js';
 
 function escapeXml(s) {

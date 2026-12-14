@@ -1,4 +1,4 @@
-import { getCollection } from 'astro:content';
+import { getCollection } from '../../data/collections';
 import { recentNews, splitNews, renderNewsSitemap } from '../../data/news-discovery.js';
 export async function getStaticPaths() {
   const pages = splitNews(recentNews(await getCollection('news')));
