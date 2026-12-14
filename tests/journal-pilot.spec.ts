@@ -49,6 +49,28 @@ for (const path of routes) {
   });
 }
 
+for (const suffix of ['', '&month=6']) {
+  test(`Дневник. Сезоны сохраняют источник и якорь при фильтрации ${suffix || 'без месяца'}`, async ({page}) => {
+    const path = `/seasons/?q=${encodeURIComponent('Турция')}&utm_source=telegram${suffix}#mainTable`;
+    await page.goto(path);
+    await expect(page.locator('#seasonsSearch')).toHaveValue('Турция');
+    await expect(page.locator('#tbody tr[data-slug="turkey"]').first()).toBeVisible();
+    const japan = page.locator('#tbody tr[data-slug="japan"]').first();
+    await expect(japan).toHaveAttribute('hidden', '');
+    await expect(page.locator('.month-btn[data-month="5"]')).toHaveAttribute('aria-pressed', String(!!suffix));
+    const current = () => {
+      const { searchParams, hash } = new URL(page.url());
+      return { params: Object.fromEntries(searchParams), hash };
+    };
+    expect(current()).toEqual({ params: { q: 'Турция', utm_source: 'telegram', ...(suffix && { month: '6' }) }, hash: '#mainTable' });
+    await page.locator('.month-btn[data-month="6"]').click();
+    expect(current()).toEqual({ params: { q: 'турция', month: '7', utm_source: 'telegram' }, hash: '#mainTable' });
+    await page.locator('#resetBtn').click();
+    await expect(japan).not.toHaveAttribute('hidden', '');
+    expect(current()).toEqual({ params: { utm_source: 'telegram' }, hash: '#mainTable' });
+  });
+}
+
 test('Дневник. Сезоны — поиск, выбор, открытие месяца и сброс', async ({page}) => {
   await page.goto('/seasons/');
   await expect(page.locator('#cellPanel')).toBeHidden();

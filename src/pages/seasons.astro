@@ -483,35 +483,27 @@ function commitFilters() {
   applyFilter();
 }
 
-// Кнопки месяцев
+function setActiveMonth(month) {
+  activeMonth = month;
+  document.querySelectorAll('.month-btn').forEach(button => {
+    const selected = Number(button.dataset.month) === month;
+    button.classList.toggle('active', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  });
+}
+
 document.querySelectorAll('.month-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     const m = parseInt(btn.dataset.month, 10);
-    if (activeMonth === m) {
-      activeMonth = null;
-      btn.classList.remove('active');
-      btn.setAttribute('aria-pressed', 'false');
-    } else {
-      document.querySelectorAll('.month-btn').forEach(b => {
-        b.classList.remove('active');
-        b.setAttribute('aria-pressed', 'false');
-      });
-      btn.classList.add('active');
-      btn.setAttribute('aria-pressed', 'true');
-      activeMonth = m;
-    }
+    setActiveMonth(activeMonth === m ? null : m);
     commitFilters();
   });
 });
 
 // Reset
 document.getElementById('resetBtn').addEventListener('click', () => {
-  activeMonth = null;
+  setActiveMonth(null);
   searchInput.value = '';
-  document.querySelectorAll('.month-btn').forEach(b => {
-    b.classList.remove('active');
-    b.setAttribute('aria-pressed', 'false');
-  });
   commitFilters();
 });
 
@@ -698,17 +690,14 @@ document.getElementById('panelShare').addEventListener('click', async () => {
 });
 
 // URL state
-function syncUrl(slug, monthIdx) {
-  const params = new URLSearchParams();
+function syncUrl() {
+  const url = new URL(window.location.href);
+  const params = url.searchParams;
+  // Keep the incoming source and anchor. The panel link is only for sharing.
+  for (const key of ['month', 'q', 'country', 'm']) params.delete(key);
   if (activeMonth !== null) params.set('month', String(activeMonth + 1));
   if (activeQuery) params.set('q', activeQuery);
-  if (slug !== undefined && monthIdx !== undefined) {
-    params.set('country', slug);
-    params.set('m', String(monthIdx + 1));
-  }
-  const qs = params.toString();
-  const newUrl = qs ? `?${qs}` : window.location.pathname;
-  history.replaceState(null, '', newUrl);
+  history.replaceState(history.state, '', url.href);
 }
 
 // Restore state from URL on load
@@ -719,16 +708,18 @@ function restoreFromUrl() {
   const country = params.get('country');
   const m = params.get('m');
 
-  if (q) searchInput.value = q;
+  if (q) {
+    searchInput.value = q;
+    activeQuery = searchInput.value.trim().toLowerCase();
+  }
   if (month) {
     const idx = parseInt(month, 10) - 1;
-    const btn = document.querySelector(`.month-btn[data-month="${idx}"]`);
-    if (btn) btn.click();
+    if (idx >= 0 && idx < 12) setActiveMonth(idx);
   }
-  if (q && activeMonth === null) commitFilters();
+  if (q || activeMonth !== null) applyFilter();
   if (country && m) {
     const idx = parseInt(m, 10) - 1;
-    const cell = document.querySelector(`td.cell[data-slug="${country}"][data-month="${idx}"]`);
+    const cell = document.querySelector(`td.cell[data-slug="${CSS.escape(country)}"][data-month="${idx}"]`);
     if (cell) {
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       cell.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest', inline: 'center' });
