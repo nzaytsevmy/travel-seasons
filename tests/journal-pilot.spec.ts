@@ -729,6 +729,8 @@ test('Сравнение. Данные и первая таблица появл
   const table = page.locator('#cpResult .cmp-table');
   await expect(table).toBeVisible();
   await expect(table).toHaveAccessibleName(/Турция.*Египет/);
+  const analysis = page.locator('#cpResult .cp-deep a');
+  await expect(analysis).toHaveAttribute('href', '/compare/turkey-vs-egypt/');
   const links = page.locator('.cp-pairs');
   await expect(links).toBeVisible();
   expect(await links.evaluate(list => {
@@ -738,6 +740,8 @@ test('Сравнение. Данные и первая таблица появл
   })).toBe(true);
   await page.locator('#cpB').selectOption('turkey');
   await expect(page.locator('#cpResult .cp-same')).toBeVisible();
+  await expect(analysis).toHaveCount(0);
   await page.locator('#cpB').selectOption('egypt');
+  await expect(analysis).toHaveAttribute('href', '/compare/turkey-vs-egypt/');
   await expect(table).toHaveAccessibleName(/Турция.*Египет/);
 });
