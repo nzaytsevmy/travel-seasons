@@ -385,6 +385,31 @@ test('Дневник. Активный фильтр подчёркнут, а т�
   }
 });
 
+test('Каталог. Разрешение снимка учитывает обрезку по высоте и смену карточки после поиска', async ({page}) => {
+  await page.setViewportSize({width:402,height:874});
+  await page.goto('/countries/');
+  const photo=page.locator('#cgrid .cd[data-slug="tanzania"] img');
+  const enoughPixels=async () => {
+    await photo.scrollIntoViewIfNeeded();
+    await expect.poll(()=>photo.evaluate((img:HTMLImageElement)=>{
+      const box=img.parentElement!.getBoundingClientRect();
+      const ratio=Number(img.getAttribute('width'))/Number(img.getAttribute('height'));
+      const candidates=img.srcset.split(',').map(s=>s.trim().split(/\s+/));
+      const selected=candidates.find(([url])=>new URL(url,location.href).href===img.currentSrc);
+      const largest=Math.max(...candidates.map(([,w])=>parseInt(w)));
+      const needed=Math.max(box.width,box.height*ratio)*devicePixelRatio;
+      return img.complete && img.naturalWidth>0 && box.height>0 &&
+        parseInt(selected?.[1]||'0')>=Math.floor(Math.min(largest,needed));
+    })).toBe(true);
+  };
+  await expect(photo).toHaveCSS('object-fit','cover');
+  await enoughPixels();
+  await page.locator('#catSearch').fill('Танзания');
+  await expect(page.locator('#cgrid .cd:not([hidden])')).toHaveCount(1);
+  await expect.poll(()=>photo.evaluate(img=>img.getBoundingClientRect().width)).toBeGreaterThan(300);
+  await enoughPixels();
+});
+
 test('Каталог. Снимки соответствуют ширине, последний ряд заполнен при фильтрации', async ({page}) => {
   await page.goto('/countries/?visa=free_evisa');
   await expect(page.locator('#cgrid .cd[hidden]').first()).toBeAttached();

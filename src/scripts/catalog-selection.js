@@ -7,6 +7,24 @@ function init() {
   const rows = JSON.parse(host.textContent);
   const grid = document.getElementById('cgrid');
   const cards = new Map([...grid.querySelectorAll('.cd')].map(c => [c.dataset.slug, c]));
+  // При object-fit: cover браузеру нужна ширина снимка до обрезки.
+  // Фильтры и сортировка меняют размер рамки даже без изменения окна.
+  if ('ResizeObserver' in window) {
+    const photos = new ResizeObserver(entries => {
+      for (const { target, contentRect: { width, height } } of entries) {
+        const image = target.querySelector('img[srcset]');
+        if (!image || width <= 0 || height <= 0) continue;
+        const ratio = Number(image.getAttribute('width')) / Number(image.getAttribute('height'));
+        if (!Number.isFinite(ratio) || ratio <= 0) continue;
+        const sizes = Math.ceil(Math.max(width, height * ratio)) + 'px';
+        if (image.sizes !== sizes) image.sizes = sizes;
+      }
+    });
+    grid.querySelectorAll('.cd-ph').forEach(frame => photos.observe(frame));
+    window.addEventListener('pagehide', event => {
+      if (!event.persisted) photos.disconnect();
+    });
+  }
   const search = document.getElementById('catSearch');
   const clear = document.getElementById('catSearchClear');
   const month = document.getElementById('catMonth');
