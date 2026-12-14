@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
@@ -26,4 +27,16 @@ test('Превью Дзена, Open Graph и Twitter проверяются по
   assert.equal(check('/a.jpg?v=1','image/jpeg'),null);
   assert.ok(check('/a.jpg','image/png'));
   for (const path of ['/b.webp','/c.avif','/bad.png','/absent.jpg','https://example.org/a.png','/..%2fother.jpg',null]) assert.ok(check(path));
+});
+
+test('Open Graph uses the actual preview dimensions, including small source images', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'tt-preview-dimensions-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  await sharp({ create: { width: 128, height: 192, channels: 3, background: '#f4f5f7' } })
+    .jpeg().toFile(join(dir, 'small.jpg'));
+  const check = journalAssetCheck(dir, 'https://traveltribe.ru');
+  assert.equal(await check.dimensions('/small.jpg', '128', '192'), null);
+  assert.ok(await check.dimensions('/small.jpg', '160', '240'));
+  assert.ok(await check.dimensions('/small.jpg', undefined, '192'));
+  assert.ok(await check.dimensions('https://example.org/small.jpg', '128', '192'));
 });

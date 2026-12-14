@@ -69,7 +69,9 @@ const coverPreload = cover ? await getImage({
 }) : null;
 
 // Крупный дериват — для карточки в соцсетях и для поиска, в страницу не идёт.
-const wide = cover ? await getImage({ src: cover, width: 1600, format: 'jpeg', quality: 82 }) : null;
+// Sharp preserves smaller originals. Describe the generated pixels in Open Graph.
+const wideWidth = Math.min(1600, coverMeta?.width ?? 1600);
+const wide = cover ? await getImage({ src: cover, width: wideWidth, format: 'jpeg', quality: 82 }) : null;
 const wideUrl = wide ? new URL(wide.src, 'https://traveltribe.ru').href : null;
 
 const title = clipTitle(d.title);
