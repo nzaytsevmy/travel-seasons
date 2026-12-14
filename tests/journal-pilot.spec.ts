@@ -385,6 +385,31 @@ test('Дневник. Активный фильтр подчёркнут, а т�
   }
 });
 
+test('Каталог. Разрешение снимка учитывает обрезку по высоте и смену карточки после поиска', async ({page}) => {
+  await page.setViewportSize({width:402,height:874});
+  await page.goto('/countries/');
+  const photo=page.locator('#cgrid .cd[data-slug="tanzania"] img');
+  const enoughPixels=async () => {
+    await photo.scrollIntoViewIfNeeded();
+    await expect.poll(()=>photo.evaluate((img:HTMLImageElement)=>{
+      const box=img.parentElement!.getBoundingClientRect();
+      const ratio=Number(img.getAttribute('width'))/Number(img.getAttribute('height'));
+      const candidates=img.srcset.split(',').map(s=>s.trim().split(/\s+/));
+      const selected=candidates.find(([url])=>new URL(url,location.href).href===img.currentSrc);
+      const largest=Math.max(...candidates.map(([,w])=>parseInt(w)));
+      const needed=Math.max(box.width,box.height*ratio)*devicePixelRatio;
+      return img.complete && img.naturalWidth>0 && box.height>0 &&
+        parseInt(selected?.[1]||'0')>=Math.floor(Math.min(largest,needed));
+    })).toBe(true);
+  };
+  await expect(photo).toHaveCSS('object-fit','cover');
+  await enoughPixels();
+  await page.locator('#catSearch').fill('Танзания');
+  await expect(page.locator('#cgrid .cd:not([hidden])')).toHaveCount(1);
+  await expect.poll(()=>photo.evaluate(img=>img.getBoundingClientRect().width)).toBeGreaterThan(300);
+  await enoughPixels();
+});
+
 test('Каталог. Снимки соответствуют ширине, последний ряд заполнен при фильтрации', async ({page}) => {
   await page.goto('/countries/?visa=free_evisa');
   await expect(page.locator('#cgrid .cd[hidden]').first()).toBeAttached();
@@ -536,6 +561,32 @@ for (const path of ['/bali/', '/turkey/']) {
         expect(photo,width+'px').toBeLessThanOrEqual(item+1);
         expect(h,width+'px').toBeGreaterThanOrEqual(photo*.49);
       }
+    }
+  });
+}
+
+for (const path of ['/bolivia/', '/serbia/', '/south-korea/']) {
+  test('Карточки мест. Названия помещаются в строку или переносятся ' + path, async ({page}) => {
+    await page.goto(path);
+    const titles = page.locator('.cm-item .cm-name');
+    await expect(titles).toHaveCount(7);
+    for (const width of [402, 768, 900, 901, 1024, 1152, 1279, 1280]) {
+      await page.setViewportSize({width, height: 900});
+      const issues = await titles.evaluateAll(async nodes => {
+        await document.fonts.ready;
+        return nodes.flatMap(title => {
+          const card = title.closest('.cm-item')!;
+          const box = card.getBoundingClientRect();
+          // Clipping at the document edge can hide overflow from a page-wide scroll test.
+          const range = document.createRange();
+          range.selectNodeContents(title);
+          const visible = [...range.getClientRects()].every(r =>
+            r.left >= Math.max(0, box.left) - 0.5 && r.right <= Math.min(innerWidth, box.right) + 0.5
+          );
+          return visible && card.scrollWidth <= card.clientWidth + 1 ? [] : [title.textContent];
+        });
+      });
+      expect(issues, path + ' при ширине ' + width).toEqual([]);
     }
   });
 }
