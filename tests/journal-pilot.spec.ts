@@ -540,6 +540,32 @@ for (const path of ['/bali/', '/turkey/']) {
   });
 }
 
+for (const path of ['/bolivia/', '/serbia/', '/south-korea/']) {
+  test('Карточки мест. Названия помещаются в строку или переносятся ' + path, async ({page}) => {
+    await page.goto(path);
+    const titles = page.locator('.cm-item .cm-name');
+    await expect(titles).toHaveCount(7);
+    for (const width of [402, 768, 900, 901, 1024, 1152, 1279, 1280]) {
+      await page.setViewportSize({width, height: 900});
+      const issues = await titles.evaluateAll(async nodes => {
+        await document.fonts.ready;
+        return nodes.flatMap(title => {
+          const card = title.closest('.cm-item')!;
+          const box = card.getBoundingClientRect();
+          // Clipping at the document edge can hide overflow from a page-wide scroll test.
+          const range = document.createRange();
+          range.selectNodeContents(title);
+          const visible = [...range.getClientRects()].every(r =>
+            r.left >= Math.max(0, box.left) - 0.5 && r.right <= Math.min(innerWidth, box.right) + 0.5
+          );
+          return visible && card.scrollWidth <= card.clientWidth + 1 ? [] : [title.textContent];
+        });
+      });
+      expect(issues, path + ' при ширине ' + width).toEqual([]);
+    }
+  });
+}
+
 for (const path of ['/compare/', '/compare/turkey-vs-egypt/']) {
   test('Сравнение. Две равные колонки с отступом от разделителя ' + path, async ({page}) => {
     await page.goto(path);

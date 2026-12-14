@@ -89,11 +89,11 @@ html[data-journal] #main .cm-tile-status {
   html[data-journal] .om-itinerary .om-wide img {aspect-ratio:4/3;min-height:320px}
   html[data-journal] .om .om-itinerary #marshrut {border:0;padding:0}
   html[data-journal] .om .om-steps li {padding-block:.4rem}
-  /* Если после рядов по три остаётся один кадр, последний ряд вмещает четыре. */
+  /* Последние четыре места идут парами, чтобы длинные названия не заходили на соседний снимок. */
   html[data-journal] .om .cm-list {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1.65rem var(--gutter)}
   html[data-journal] .om .cm-item {grid-column:span 4;align-content:start}
   html[data-journal] .om .cm-list:has(> :last-child:nth-child(3n+4)) .cm-item:nth-last-child(-n+4) {
-    grid-column:span 3;
+    grid-column:span 6;
   }
   html[data-journal] .om .cm-item:last-child:nth-child(3n+2),
   html[data-journal] .om .cm-item:nth-last-child(2):nth-child(3n+1) {grid-column:span 6}
@@ -127,6 +127,11 @@ html[data-journal] #main .cm-tile-status {
   html[data-journal] .om .om-faq {display:grid;grid-template-columns:4fr 8fr;column-gap:var(--gutter);max-width:none}
   html[data-journal] .om .om-faq :is(dt,dd) {margin:0;padding-block:1rem;border-top:1px solid var(--hair)}
   html[data-journal] .om .om-foot {margin-top:0}
+}
+@media screen and (min-width:1280px) {
+  html[data-journal] .om .cm-list:has(> :last-child:nth-child(3n+4)) .cm-item:nth-last-child(-n+4) {
+    grid-column:span 3;
+  }
 }
 
 /* Номер места соответствует метке на карте. Фотографии внутри ряда
