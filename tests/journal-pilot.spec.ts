@@ -615,6 +615,31 @@ for (const path of ['/bolivia/', '/serbia/', '/south-korea/']) {
 }
 
 for (const path of ['/compare/', '/compare/turkey-vs-egypt/']) {
+  test('Сравнение. Контраст букв всех месяцев ' + path, async ({page}) => {
+    await page.goto(path);
+    const months = page.locator('.cmp-hcell');
+    await expect(months).toHaveCount(24);
+    const unreadable = await months.evaluateAll(cells => {
+      function luminance(color: string) {
+        const rgb = color.match(/^rgb\((\d+), (\d+), (\d+)\)$/);
+        if (!rgb) throw new Error('Ожидался сплошной фон и непрозрачный текст, получен ' + color);
+        const [r, g, b] = rgb.slice(1).map(value => {
+          const v = Number(value) / 255;
+          return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      }
+      return cells.map(cell => {
+        const css = getComputedStyle(cell);
+        const fg = luminance(css.color);
+        const bg = luminance(css.backgroundColor);
+        const ratio = (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+        return { label: cell.getAttribute('aria-label'), ratio };
+      }).filter(cell => cell.ratio < 4.5);
+    });
+    expect(unreadable).toEqual([]);
+  });
+
   test('Сравнение. Две равные колонки с отступом от разделителя ' + path, async ({page}) => {
     await page.goto(path);
     await expect(page.locator('.cmp-row--head .cmp-cell--b').first()).toBeVisible();
