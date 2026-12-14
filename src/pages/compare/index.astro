@@ -121,26 +121,7 @@ const ldJson = {
 
     <section class="cp-section cp-result-wrap">
       <div id="cpResult" class="cp-result" aria-live="polite"></div>
-    </section>
-
-    <section class="cp-section">
-      <div class="cp-shead"><h2>Готовые разборы</h2></div>
-      <p class="cp-sub">Кураторские пары с подробным вердиктом — на что смотреть при выборе.</p>
-      <ul class="cp-pairs">
-        {COMPARE_PAIRS.map((p) => {
-          const na = DATA[p.a]?.nom || p.a;
-          const nb = DATA[p.b]?.nom || p.b;
-          return (
-            <li><a href={`/compare/${p.a}-vs-${p.b}/`}><b>{na} или {nb}</b><span>{p.angle}</span></a></li>
-          );
-        })}
-      </ul>
-    </section>
-  </main>
-
-  <Footer />
-</Layout>
-
+      <!-- Render the comparison before the browser can paint the list below it. -->
 <script type="application/json" id="cpData" set:html={JSON.stringify(DATA)} />
 <script type="application/json" id="cpCurated" set:html={JSON.stringify(curatedSet)} />
 <script define:vars={{ monthNom: MONTH_NOM, monthPrep: MONTH_PREP, insuranceCta }}>
@@ -217,6 +198,25 @@ const ldJson = {
   if (pb && DATA[pb]) selB.value = pb;
   render();
 </script>
+    </section>
+
+    <section class="cp-section">
+      <div class="cp-shead"><h2>Готовые разборы</h2></div>
+      <p class="cp-sub">Кураторские пары с подробным вердиктом — на что смотреть при выборе.</p>
+      <ul class="cp-pairs">
+        {COMPARE_PAIRS.map((p) => {
+          const na = DATA[p.a]?.nom || p.a;
+          const nb = DATA[p.b]?.nom || p.b;
+          return (
+            <li><a href={`/compare/${p.a}-vs-${p.b}/`}><b>{na} или {nb}</b><span>{p.angle}</span></a></li>
+          );
+        })}
+      </ul>
+    </section>
+  </main>
+
+  <Footer />
+</Layout>
 
 <style>
 .cp {

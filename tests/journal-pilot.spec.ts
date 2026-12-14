@@ -723,3 +723,21 @@ test('Сезоны. Месяц сразу учитывает введённую 
   await expect(page.locator('#tbody tr[data-slug="japan"]').first()).toBeVisible();
   await expect(page).toHaveURL(/\/seasons\/$/);
 });
+
+test('Сравнение. Данные и первая таблица появляются до списка готовых разборов', async ({page}) => {
+  await page.goto('/compare/?a=turkey&b=egypt');
+  const table = page.locator('#cpResult .cmp-table');
+  await expect(table).toBeVisible();
+  await expect(table).toHaveAccessibleName(/Турция.*Египет/);
+  const links = page.locator('.cp-pairs');
+  await expect(links).toBeVisible();
+  expect(await links.evaluate(list => {
+    const data = document.querySelector('#cpData');
+    const init = document.querySelector('#cpCurated + script');
+    return [data, init].every(node => node && (node.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING));
+  })).toBe(true);
+  await page.locator('#cpB').selectOption('turkey');
+  await expect(page.locator('#cpResult .cp-same')).toBeVisible();
+  await page.locator('#cpB').selectOption('egypt');
+  await expect(table).toHaveAccessibleName(/Турция.*Египет/);
+});
