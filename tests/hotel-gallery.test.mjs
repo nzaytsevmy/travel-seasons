@@ -7,6 +7,14 @@ import { photoFingerprint, photoFingerprintDistance } from '../scripts/hotel-pho
 import { hotelGallery, collectionHasCompleteGalleries, HOTEL_COLLECTIONS, hotelCollection, readyHotelCollections } from '../src/data/hotels.js';
 const credits = JSON.parse(readFileSync(new URL('../src/data/hotel-photo-credits.json',import.meta.url)));
 
+test('photo source URLs contain URL parameters without HTML encoding', () => {
+  for (const [key, credit] of Object.entries(credits)) {
+    for (const field of ['source', 'sourcePhoto', 'licenseUrl']) {
+      if (credit[field]) assert.doesNotMatch(credit[field], /&(?:amp|#0*38|#x0*26);/i, key + ' ' + field);
+    }
+  }
+});
+
 test('Выпуск требует от 3 до 5 разных кадров у каждого отеля', () => {
   const photo = n => ({ image: `test/${n}.webp`, creditKey: `test/${n}`, alt: `Кадр ${n}` });
   const hotel = { id: 'sample', photos: [photo(1), photo(2), photo(3)] };
