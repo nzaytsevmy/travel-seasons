@@ -1,7 +1,9 @@
 ---
+interface Props { heroOverlay?: boolean }
+const { heroOverlay = false } = Astro.props;
 // Единый Swiss-хедер для всего сайта (брендбук). Самодостаточный: свои токены,
 // Golos, бургер, active по текущему URL. Подключается один раз в Layout.astro.
-// (Golos @font-face объявлен в Layout.astro — font-display:optional, один раз на сайт.)
+// (Golos @font-face объявлен в Layout.astro, один раз на сайт.)
 const path = (Astro.url.pathname.replace(/\/+$/, '') || '/');
 const is = (href) => {
   const h = (href.replace(/\/+$/, '') || '/');
@@ -42,13 +44,13 @@ const LINKS = [
 // Пункт подсвечен, если открыт он сам или что-то из его списка.
 const activen = (п) => is(п.href) || (п.под || []).some(([h]) => is(h));
 ---
-<header class={path === '/' ? 'sw-head over' : 'sw-head'}>
+<header class:list={['sw-head', { over: heroOverlay }]}>
   <!-- Верхний ярус: марка и то, ради чего человек остаётся. Раньше эта строка
        лежала ниже сгиба, и до неё доходили не все. Композиция снята с Wallpaper*:
        марка и служебное сверху, меню отдельной строкой под линией. -->
   <div class="wrap band">
     <a class="wm" href="/">TravelTribe</a>
-    {path !== '/' && <span class="claim">60+ стран лично · цены с перелётом</span>}
+    {!heroOverlay && <span class="claim">60+ стран лично · цены с перелётом</span>}
     <button class="burger" id="burger" type="button" aria-expanded="false" aria-controls="navmenu" aria-label="Открыть меню"><span></span><span></span><span></span></button>
   </div>
   <div class="wrap nav">
@@ -59,9 +61,9 @@ const activen = (п) => is(п.href) || (п.под || []).some(([h]) => is(h));
             <details class={activen(п) ? 'grp on' : 'grp'} data-href={п.href}>
               <summary>{п.label}<svg class="v" viewBox="0 0 10 6" width="9" height="5" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></summary>
               <ul class="sub">
-                {п.под.map(([h, имя, что]) => (
+                {п.под.map(([h, имя]) => (
                   <li><a href={h} class={is(h) ? 'on' : ''} aria-current={is(h) ? 'page' : undefined}>
-                    <span class="s-n">{имя}</span><span class="s-d">{что}</span>
+                    <span class="s-n">{имя}</span>
                   </a></li>
                 ))}
               </ul>
@@ -98,8 +100,7 @@ const activen = (п) => is(п.href) || (п.под || []).some(([h]) => is(h));
 .sw-head.over .burger span{background:#fff}
 /* Выпадающий список остаётся на своём листе — поверх фотографии он нечитаем. */
 .sw-head.over .nav .sub a,.sw-head.over .nav .sub .s-n{color:var(--ink)}
-.sw-head.over .nav .sub .s-d{color:var(--mid)}
-.sw-head{--paper:#fbfbfa;--ink:#15171a;--mid:#5c626b;--gold:#1d40ae;--hair:#d9dbde;--line:#15171a;
+.sw-head{--paper:#f4f5f7;--ink:#15171a;--mid:#555b64;--gold:#1d40ae;--hair:#d5d8dd;--line:#15171a;
   --ff:'Golos Text Variable','Golos Text',Helvetica,Arial,sans-serif;--edge:var(--page-edge);
   position:sticky;top:0;z-index:50;background:var(--paper);border-bottom:1px solid var(--line);
   font-family:var(--ff);color:var(--ink);font-variant-numeric:tabular-nums lining-nums}
@@ -118,7 +119,7 @@ const activen = (п) => is(п.href) || (п.под || []).some(([h]) => is(h));
    страницах во всех браузерах. Дать высоту явно. */
 .wm{display:inline-flex;align-items:center;min-height:32px;font-weight:800;font-size:1.35rem;
   letter-spacing:-.03em;text-transform:uppercase;line-height:1.1}
-.claim{font-size:.74rem;color:#5c626b;letter-spacing:.02em;white-space:nowrap}
+.claim{font-size:.74rem;color:#555b64;letter-spacing:.02em;white-space:nowrap}
 
 /* Нижний ярус: меню по центру, разрядка как в журнальном оглавлении. */
 .nav{display:flex;align-items:center;justify-content:center;gap:1rem;padding-block:0}
@@ -170,7 +171,6 @@ const activen = (п) => is(п.href) || (п.под || []).some(([h]) => is(h));
   text-transform:none;letter-spacing:0;text-align:left;width:100%}
 .nav ul .sub a:focus-visible{background:rgba(29,64,174,.07);text-decoration-color:transparent}
 .s-n{font-size:.92rem;font-weight:600;text-transform:none;letter-spacing:0;line-height:1.3}
-.s-d{font-size:.8rem;color:#5c626b;font-weight:400;text-transform:none;letter-spacing:0;line-height:1.35}
 .sub a.on .s-n{color:var(--gold)}
 
 @media (hover:hover) and (pointer:fine){

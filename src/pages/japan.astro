@@ -31,8 +31,8 @@ const широкий = await сКадром(фотоЯпонии.wide);
 const практика = await Promise.all(фотоЯпонии.practice.map(сКадром));
 // Ширины обложки и предзагрузки совпадают, иначе браузер скачает не тот вариант.
 const HERO_WIDTHS = [320, 384, 512, 640, 720, 768, 1024, 1280, 1600];
-const HERO_SIZES = '(max-width: 767px) calc(100vw - 2rem), 100vw';
-const heroPreload = await getImage({ src: герой.img, widths: HERO_WIDTHS, formats: ['webp'], quality: 72 });
+const HERO_SIZES = '(max-width: 900px) calc(100vw - 2rem), min(700px, 55vw)';
+const heroPreload = await getImage({ src: герой.img, widths: HERO_WIDTHS, format: 'webp', quality: 72 });
 
 const faqs = [
   {
@@ -124,25 +124,27 @@ const ldJson = {
   <Breadcrumbs crumbs={[{ label: 'Япония' }]} />
 
   <main id="main" class="jp">
-    <figure class="jp-hero">
-      <Image src={герой.img} alt={герой.alt} widths={HERO_WIDTHS} sizes={HERO_SIZES} formats={['webp']} quality={72} loading="eager" fetchpriority="high" />
-    </figure>
+    <div class="guide-opening">
+      <figure class="jp-hero">
+        <Image src={герой.img} alt={герой.alt} widths={HERO_WIDTHS} sizes={HERO_SIZES} format="webp" quality={72} loading="eager" fetchpriority="high" />
+      </figure>
 
-    {/* MANIFEST */}
-    <section class="jp-manifest">
-      <div class="jp-meta">Был в ноябре 2023</div>
-      <h1 class="jp-h1">Япония <span class="rd">2026</span></h1>
-      <p class="jp-sub">Виза, сезоны, бюджет, маршруты — всё что нужно для первой поездки из России. Без воды, с реальными цифрами из чеков.</p>
+      {/* MANIFEST */}
+      <section class="jp-manifest">
+        <div class="jp-meta">Был в ноябре 2023</div>
+        <h1 class="jp-h1">Япония <span class="rd">2026</span></h1>
+        <p class="jp-sub">Когда ехать, как получить визу и сколько отложить на первую поездку из России. Цены в маршруте взяты из чеков.</p>
 
-      <div class="jp-vlist">
-        <div class="jp-vi"><span>Виза</span><div>Бесплатно</div></div>
-        <div class="jp-vi"><span>Сбор JVAC</span><div>970 ₽</div></div>
-        <div class="jp-vi"><span>Бюджет</span><div>$50–300 / день</div></div>
-        <div class="jp-vi"><span>Когда лучше</span><div>Октябрь–ноябрь</div></div>
-        <div class="jp-vi"><span>Мин. маршрут</span><div>10 дней</div></div>
-        <div class="jp-vi"><span>JR Pass</span><div>Не нужен</div></div>
-      </div>
-    </section>
+        <div class="jp-vlist">
+          <div class="jp-vi"><span>Виза</span><div>Бесплатно</div></div>
+          <div class="jp-vi"><span>Сбор JVAC</span><div>970 ₽</div></div>
+          <div class="jp-vi"><span>Бюджет</span><div>$50–300 / день</div></div>
+          <div class="jp-vi"><span>Когда лучше</span><div>Октябрь–ноябрь</div></div>
+          <div class="jp-vi"><span>Мин. маршрут</span><div>10 дней</div></div>
+          <div class="jp-vi"><span>JR Pass</span><div>Не нужен</div></div>
+        </div>
+      </section>
+    </div>
 
     {/* TLDR + BYLINE */}
     <section class="jp-section">
@@ -175,7 +177,6 @@ const ldJson = {
     {/* width — размер запасного src: без него Astro отдаёт оригинал в 1920 px, как на страницах стран. */}
     <figure class="jp-wide">
       <Image src={широкий.img} alt={широкий.alt} width={Math.min(1800, широкий.img.width)} widths={[800, 1200, 1800]} sizes="100vw" formats={['webp']} quality={78} loading="lazy" />
-      <figcaption>{typo(широкий.caption)}</figcaption>
     </figure>
 
     {/* ВИЗА */}
@@ -193,19 +194,16 @@ const ldJson = {
       <p class="jp-note"><a href="/blog/japan-visa-2026/">Полный пошаговый гайд по визе</a></p>
       <p class="jp-cta">
         <a class="jp-aff" href={cherehapaCountry('japan', 'hub_japan')} rel="sponsored noopener" target="_blank">Оформить страховку для визы в Японию</a>
-        
-        <span class="jp-trust">от 110 ₽/день · подходит под требования JVAC · оплата картами РФ</span>
+
       </p>
       <div class="jp-practice">
         <figure class="jp-tall">
           <div class="jp-fill"><Image src={практика[0].img} alt={практика[0].alt} width={Math.min(900, практика[0].img.width)} widths={[400, 592, 900]} sizes="(max-width: 760px) 100vw, 592px" formats={['webp']} quality={78} loading="lazy" /></div>
-          <figcaption>{typo(практика[0].caption)}</figcaption>
         </figure>
         <div>
           {практика.slice(1).map((p) => (
             <figure>
               <Image src={p.img} alt={p.alt} width={Math.min(900, p.img.width)} widths={[400, 592, 900]} sizes="(max-width: 760px) 100vw, 592px" formats={['webp']} quality={78} loading="lazy" />
-              <figcaption>{typo(p.caption)}</figcaption>
             </figure>
           ))}
         </div>
@@ -254,7 +252,7 @@ const ldJson = {
       <p class="jp-cta">
         <a class="jp-aff" href={aviasalesRoute('MOW','HND','hub_japan')} rel="sponsored noopener" target="_blank">Найти билет Москва — Токио от $500</a>
         <a class="jp-aff" href={sputnik8City('japan', 'hub_japan')} rel="sponsored noopener" target="_blank">Экскурсии по Японии на Sputnik8</a>
-        <span class="jp-trust">условия оплаты</span>
+
       </p>
     </section>
 
@@ -306,8 +304,7 @@ const ldJson = {
       <p class="jp-cta">
         <a class="jp-aff" href={preferredStayCity('japan', 'tokyo', 'hub_japan_tokyo')} rel="sponsored noopener" target="_blank">Отели в Токио</a>
         <a class="jp-aff" href={preferredStayCity('japan', 'kyoto', 'hub_japan_kyoto')} rel="sponsored noopener" target="_blank">Отели в Киото</a>
-        
-        <span class="jp-trust">Условия оплаты и отмены указаны в карточке номера</span>
+
       </p>
     </section>
 

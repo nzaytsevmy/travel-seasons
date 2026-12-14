@@ -9,6 +9,30 @@ import { publicPhotoCredits } from '../../data/photo-credits.js';
 const sources = import.meta.glob('../../content/blog/_images/**/_credits.json', { eager: true, import: 'default' });
 const credits = publicPhotoCredits([...Object.values(sources).flatMap((records) => Object.values(records)), ...Object.values(hotelCredits).filter(credit => credit.license)], await getCollection('news'));
 const hotelSources = Object.values(hotelCredits).filter(credit => !credit.license);
+// У отеля одна страница-источник и несколько оригиналов. Общие сведения
+// указываем один раз, индивидуальные авторство и обработку оставляем у кадра.
+type HotelPhoto = (typeof hotelSources)[number];
+const hotels = new Map<string,{title:string,source:string,photos:HotelPhoto[]}>();
+for (const photo of hotelSources) {
+  const title = photo.title.split(': ')[0];
+  const hotel = hotels.get(photo.source) ?? {title, source:photo.source, photos:[]};
+  hotel.photos.push(photo);
+  hotels.set(photo.source, hotel);
+}
+const commonChanges = hotelSources.length && hotelSources.every(photo=>photo.changes===hotelSources[0].changes)
+  ? hotelSources[0].changes : '';
+function byLetter<T extends {title:string}>(records:T[]) {
+  const groups = new Map<string,T[]>();
+  for (const item of [...records].sort((a,b)=>a.title.localeCompare(b.title,'ru'))) {
+    const letter = item.title.trim().replace(/^[^\p{L}\d]+/u,'').at(0)?.toUpperCase() ?? '';
+    const key = /^[A-ZА-ЯЁ]$/.test(letter) ? letter : 'Другие названия';
+    if (!groups.has(key)) groups.set(key,[]);
+    groups.get(key)!.push(item);
+  }
+  return [...groups].sort(([a],[b])=>a.length-b.length || a.localeCompare(b,'ru'));
+}
+const hotelGroups = byLetter([...hotels.values()]);
+const workGroups = byLetter(credits);
 const articles = Object.entries(notes).sort(([,a], [,b]) => a.title.localeCompare(b.title, 'ru'));
 const canonical = 'https://traveltribe.ru/legal/photos/';
 const ldJson = {
@@ -22,7 +46,7 @@ const ldJson = {
   ],
 };
 ---
-<Layout title="Авторы фотографий — TravelTribe" description="Авторы снимков, оригиналы и лицензии фотографий, используемых на TravelTribe." canonical={canonical} ldJson={ldJson} noindex={true}>
+<Layout deferSupplementaryFonts title="Авторы фотографий — TravelTribe" description="Авторы снимков, оригиналы и лицензии фотографий, используемых на TravelTribe." canonical={canonical} ldJson={ldJson} noindex={true}>
   <main id="main" class="legal-doc photo-credits">
     <h1>Авторы фотографий</h1>
     <p>Здесь собраны сведения о снимках на TravelTribe. Для снимков с указанной лицензией приведена ссылка на её условия. Для показа на сайте фотографии сжаты и могут быть кадрированы.</p>
@@ -37,37 +61,54 @@ const ldJson = {
       </details>
     ))}
     <h2>Фотографии отелей</h2>
-    <p>Снимки из карточек отелей и официальных сайтов. Если источник не указывает автора или лицензию, это отмечено в записи.</p>
-    <ul class="photo-credits-list">
-      {hotelSources.map((credit) => (
-        <li>
-          <a href={credit.source} rel="noopener" target="_blank">{credit.title}</a>
-          <span> — {credit.creator || 'Автор не указан в источнике'}. Лицензия в источнике не указана. </span>
-          <a href={credit.sourcePhoto} rel="noopener" target="_blank">Исходное изображение</a>.
-          <span> {credit.changes}</span>
-        </li>
-      ))}
-    </ul>
+    <p>Выберите первую букву названия отеля. Ссылка в названии ведёт на страницу отеля, в описании кадра — на оригинал.</p>
+    <p>Для этих снимков источник не указал лицензию. Если рядом с кадром нет имени автора, его нет и в источнике. {commonChanges}</p>
+    {hotelGroups.map(([letter, group])=>(
+      <details>
+        <summary>{letter} <span>· {group.length}</span></summary>
+        <ul class="photo-credits-list">
+          {group.map(hotel=>(
+            <li>
+              <a href={hotel.source} rel="noopener" target="_blank">{hotel.title}</a>
+              {hotel.photos.map(photo=>(
+                <div>
+                  <a href={photo.sourcePhoto} rel="noopener" target="_blank">{photo.title.startsWith(hotel.title + ': ') ? photo.title.slice(hotel.title.length+2) || photo.title : photo.title}</a>
+                  {photo.creator && ` — ${photo.creator}`}{!commonChanges && ` ${photo.changes}`}
+                </div>
+              ))}
+            </li>
+          ))}
+        </ul>
+      </details>
+    ))}
     <h2>Снимки по открытым лицензиям</h2>
-    <p>Имена авторов и названия работ сохранены в исходном написании.</p>
-    <ul class="photo-credits-list">
-      {credits.map((credit) => (
-        <li>
-          <a href={credit.source} rel="noopener" target="_blank">{credit.title}</a>
-          <span> — {credit.creator}. </span>
-          <a href={credit.licenseUrl} rel="license noopener" target="_blank">{credit.license}</a>.
-          {credit.changes.map((change) => <span> {change}</span>)}
-        </li>
-      ))}
-    </ul>
+    <p>Выберите первую букву названия работы. Имена авторов и названия сохранены в исходном написании.</p>
+    {workGroups.map(([letter, group])=>(
+      <details>
+        <summary>{letter} <span>· {group.length}</span></summary>
+        <ul class="photo-credits-list">
+          {group.map(credit=>(
+            <li>
+              <a href={credit.source} rel="noopener" target="_blank">{credit.title}</a>
+              {' — '}{credit.creator}. <a href={credit.licenseUrl} rel="license noopener" target="_blank">{credit.license}</a>.
+              {' '}{credit.changes.join(' ')}
+            </li>
+          ))}
+        </ul>
+      </details>
+    ))}
   </main>
   <Footer />
 </Layout>
 
-<style>
-  details { border-top: 1px solid var(--line); }
-  summary { cursor: pointer; min-height: 44px; padding: 12px 0; line-height: 1.55; }
-  summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
-  .photo-credits-notes { padding: 0 0 16px; }
-  .photo-credits-notes :global(p), .photo-credits-list li { overflow-wrap: anywhere; }
+<style is:global>
+  .photo-credits details { border-top: 1px solid var(--line); }
+  .photo-credits summary { cursor:pointer; min-height:44px; padding:12px 0; line-height:1.55; overflow-wrap:anywhere; }
+  .photo-credits summary span { color:var(--mid); font:400 .86rem var(--ff-mono); }
+  .photo-credits summary:focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
+  .photo-credits-notes { padding:0 0 16px; }
+  .photo-credits-notes p, .photo-credits-list li { overflow-wrap:anywhere; }
+  .photo-credits-list li > div { margin-block:.45rem; }
+  .photo-credits-list li:has(> div) > a { font-weight:600; }
+  @media print { .photo-credits details::details-content { content-visibility:visible; } }
 </style>

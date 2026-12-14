@@ -20,7 +20,8 @@ for (const width of [402, 1280]) {
         size: Number.parseFloat(getComputedStyle(node).fontSize),
         rootSize: Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
       }));
-      expect(tagMetrics.size).toBeCloseTo(tagMetrics.rootSize * (width <= 768 ? 0.78 : 0.62), 1);
+      expect(tagMetrics.size).toBeCloseTo(tagMetrics.rootSize * 0.9, 1);
+      expect(tagMetrics.size).toBeGreaterThanOrEqual(14);
     }
     expect(await page.locator('.post-tags').evaluateAll(nodes =>
       nodes.filter(node => (node as HTMLElement).scrollWidth > (node as HTMLElement).clientWidth + 1).length)).toBe(0);

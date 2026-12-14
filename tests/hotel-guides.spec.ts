@@ -36,6 +36,15 @@ for (const [country, collection] of published) {
     expect(await page.locator('meta[name="robots"]').getAttribute('content')).not.toContain('noindex');
     const entries = page.locator('.hotel-entry');
     await expect(entries).toHaveCount(10);
+    // The source is selected for each viewport. The preload must use the
+    // same candidate list, even when ResizeObserver refines the final sizes.
+    const picture = entries.first().locator('picture[data-hotel-photo]').first();
+    const preload = page.locator('head link[rel="preload"][as="image"]');
+    await expect(preload).toHaveCount(2);
+    for (const [pos, selector] of ['source', 'img'].entries()) {
+      await expect(preload.nth(pos)).toHaveAttribute('imagesrcset', (await picture.locator(selector).getAttribute('srcset'))!);
+    }
+    expect(await preload.evaluateAll(links => links.filter(el => matchMedia(el.getAttribute('media')!).matches).length)).toBe(1);
     await loadedImages(entries.locator('img'));
     for (const hotel of collection.hotels) {
       const entry = page.locator(`.hotel-entry[id="${hotel.id}"]`);

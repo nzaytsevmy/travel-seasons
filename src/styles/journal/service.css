@@ -1,0 +1,35 @@
+/* Профиль, личная поездка, документы и системные страницы. */
+html[data-journal] #main {width:100%;max-width:1280px;margin:0 auto;padding:clamp(1.5rem,3vw,2.65rem) var(--edge);text-align:left}
+html[data-journal] #main h1 {font-size:clamp(2.25rem,5.1vw,4.25rem);line-height:1.07;margin:0 0 1rem}
+html[data-journal] #main :is(p,li) {font:400 clamp(1.0625rem,1.4vw,1.125rem)/1.6 var(--ff-body);color:var(--ink)}
+html[data-journal] #main :is(.legal-updated,.myp-countdown,.myp-line) {font:400 .95rem/1.45 var(--ff-mono);color:var(--mid)}
+html[data-journal] #main.legal-doc:not(.photo-credits) {max-width:calc(76 * var(--golos-ch))}
+/* Длинные слова в названиях документов целиком помещаются и в системном шрифте. */
+html[data-journal] #main.legal-doc:not(.photo-credits) h1 {
+  max-width:11.5em;
+  font-size:clamp(clamp(1.5rem,8vw,2.25rem),5.1vw,3.65rem);
+}
+html[data-journal] #main .photo-credits-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,30rem),1fr));gap:0 var(--gutter);list-style:none;padding:0}
+html[data-journal] #main .photo-credits-list li {border-top:1px solid var(--hair);padding:.8rem 0;min-width:0;font:400 .95rem/1.55 var(--ff-body);overflow-wrap:anywhere;break-inside:avoid}
+html[data-journal] #main .photo-credits-list li a {overflow-wrap:anywhere}
+html[data-journal] #main :is(.author-hero,.about-header,.myp-hero,.myp-section,.hero,.hero-content) {background:none;border:0;text-align:left;max-width:none;margin:0;padding:0;min-height:0}
+html[data-journal] #main .author-photo {border-radius:0;object-fit:cover;object-position:center}
+html[data-journal] #main .hero {display:block;height:auto}
+html[data-journal] #main .hero-bg {display:none}
+html[data-journal] #main :is(.hero-tag,.lost-label) {font:400 .96rem/1.5 var(--ff-mono);color:var(--mid);letter-spacing:0;text-transform:none;margin:0 0 1rem}
+html[data-journal] #main :is(.hero-sub,.lost-links,.hero-actions) {justify-content:start;text-align:left;margin:1.2rem 0;max-width:64ch}
+html[data-journal] #main :is(.myp-field input,.myp-field select,.legal-reset,.btn-primary,.btn-ghost) {min-height:48px;border:1px solid var(--ink);font-size:1rem;letter-spacing:0;text-transform:none}
+html[data-journal] #main .btn-primary {background:var(--gold);color:white;border-color:var(--gold)}
+html[data-journal] #main .btn-primary:hover {background:var(--gold-deep)}
+html[data-journal] #main :is(.myp-empty,.myp-section,.about-body) {margin-top:1.6rem;border-top:1px solid var(--ink);padding-top:1.2rem}
+html[data-journal] #main .myp-form {background:var(--card);padding:1.25rem}
+html[data-journal] #main.status .late {color:var(--ink);font-weight:600;text-decoration:underline}
+@media(min-width:901px) {
+  html[data-journal] #main .author-hero {display:grid;grid-template-columns:4fr 8fr;gap:var(--gutter);align-items:center}
+  html[data-journal] #main .author-photo {width:100%;height:auto;aspect-ratio:4/3}
+  html[data-journal] #main .about-body {display:block;columns:2;column-gap:calc(1.6 * var(--gutter))}
+  html[data-journal] #main .about-body section {break-inside:avoid;margin-bottom:1.4rem}
+  html[data-journal] #main .about-body :is(h2,h3) {break-after:avoid}
+  html[data-journal] #main .about-body :is(p,li) {break-inside:avoid}
+  html[data-journal] #main .myp-empty-links {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem var(--gutter)}
+}

@@ -25,12 +25,29 @@ const title = 'Моя поездка — TravelTribe';
 ---
 <Layout title={title} description="Личный план поездки: виза, бюджет, сезон и чек-лист для сохранённого направления." canonical={url} noindex={true}>
   <main id="main" class="myp">
+    <script is:inline>
+      // Пока загружаются параметры сохранённой поездки, не показываем
+      // карточки пустого списка. Без JS остаётся обычная навигация.
+      (() => {
+        try {
+          const saved = JSON.parse(localStorage.getItem('tt_trips') || 'null');
+          const trip = Array.isArray(saved) ? saved[0] : JSON.parse(localStorage.getItem('tt_trip') || 'null');
+          if (!trip?.slug) return;
+          const root = document.getElementById('main');
+          root.setAttribute('aria-busy', 'true');
+        } catch { /* Хранилище недоступно или пусто. */ }
+      })();
+    </script>
     <section class="myp-hero">
       <h1 class="myp-h1" id="mypTitle">Моя поездка</h1>
+      <p class="myp-pending" role="status">Загружаем сохранённую поездку…</p>
       <p class="myp-lede" id="mypLede">
         Нажми «Хочу сюда» на странице направления в нужном месяце — здесь появится план: виза, бюджет, сезон и чек-лист в одном месте.
       </p>
     </section>
+
+    {/* Переключатель поездок. Скрыт, пока сохранена одна — переключать нечего. */}
+    <nav id="mypTrips" class="myp-trips" aria-label="Сохранённые поездки" hidden></nav>
 
     <div id="mypEmpty" class="myp-empty">
       <ul class="myp-empty-links">
@@ -41,8 +58,6 @@ const title = 'Моя поездка — TravelTribe';
     </div>
 
     <div id="mypDash" class="myp-dash" hidden>
-      {/* Переключатель поездок. Скрыт, пока сохранена одна — переключать нечего. */}
-      <nav id="mypTrips" class="myp-trips" aria-label="Сохранённые поездки" hidden></nav>
       <section class="myp-section">
         <div class="myp-shead"><h2>Параметры поездки</h2></div>
         <div class="myp-form">
@@ -125,7 +140,6 @@ const title = 'Моя поездка — TravelTribe';
   // Поездок может быть несколько (tt_trips). Старый одиночный ключ tt_trip
   // читаем при первом запуске и продолжаем писать первой поездкой — у человека
   // может быть открыта закэшированная страница прошлой сборки.
-  let ACTIVE = 0;
 
   function getTrips() {
     try {
@@ -168,69 +182,117 @@ const title = 'Моя поездка — TravelTribe';
     return null;
   }
 
-  function drawPicker(trips) {
+  const root = document.getElementById('main');
+  const title = document.getElementById('mypTitle');
+  const lede = document.getElementById('mypLede');
+  const emptyTitle = title.textContent;
+  const emptyLede = lede.textContent;
+  let currentView: AbortController | undefined;
+
+  function drawPicker(trips, selected) {
     const wrap = document.getElementById('mypTrips');
-    if (!wrap) return;
-    // Одна поездка — переключать нечего, не мозолим глаза.
+    const focused = wrap.contains(document.activeElement);
     wrap.hidden = trips.length < 2;
-    wrap.innerHTML = trips.map((t, i) =>
-      `<button type="button" data-trip="${i}" class="myp-trip${i === ACTIVE ? ' is-on' : ''}"` +
-      `${i === ACTIVE ? ' aria-current="true"' : ''}>${t.nom || t.slug}</button>`).join('');
-    wrap.querySelectorAll('[data-trip]').forEach((b) =>
-      b.addEventListener('click', () => { ACTIVE = Number(b.dataset.trip); render(); }));
+    wrap.replaceChildren(...trips.map((item, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.trip = String(index);
+      button.textContent = item.nom || item.slug;
+      button.className = 'myp-trip';
+      if (item === selected) {
+        button.classList.add('is-on');
+        button.setAttribute('aria-current', 'true');
+      }
+      button.addEventListener('click', () => render(item.slug));
+      return button;
+    }));
+    if (focused && !wrap.hidden) wrap.querySelector('button[aria-current]')?.focus({preventScroll:true});
   }
 
-  async function render() {
+  async function render(slug = '') {
+    // Один выбор — один запрос и один комплект обработчиков формы.
+    currentView?.abort();
+    const view = currentView = new AbortController();
+    const { signal } = view;
     const trips = getTrips();
     const empty = document.getElementById('mypEmpty');
     const dash = document.getElementById('mypDash');
-    if (ACTIVE >= trips.length) ACTIVE = 0;
-    const trip = trips[ACTIVE] || null;
-    drawPicker(trips);
+    const trip = trips.find(item => item.slug === slug) || trips[0];
+    drawPicker(trips, trip);
+    title.textContent = emptyTitle;
+    dash.hidden = true;
     if (!trip) {
+      root.removeAttribute('aria-busy');
+      lede.textContent = emptyLede;
       empty.hidden = false;
-      dash.hidden = true;
       return;
     }
 
-    const res = await fetch(`/data/trip/${trip.slug}.json`);
-    if (!res.ok) { empty.hidden = false; dash.hidden = true; return; }
-    const data = await res.json();
-
+    root.setAttribute('aria-busy', 'true');
     empty.hidden = true;
+    const timeout = setTimeout(() => view.abort(), 20000);
+    let data;
+    try {
+      const res = await fetch('/data/trip/' + encodeURIComponent(trip.slug) + '.json', {signal});
+      if (!res.ok) throw new Error('Trip unavailable');
+      data = await res.json();
+      if (data?.slug !== trip.slug || signal.aborted) throw new Error('Trip unavailable');
+    } catch {
+      if (currentView !== view) return;
+      lede.textContent =
+        'Не удалось загрузить поездку. Она сохранена в браузере. Проверьте соединение и обновите страницу.';
+      empty.hidden = false;
+      return;
+    } finally {
+      clearTimeout(timeout);
+      if (currentView === view) root.removeAttribute('aria-busy');
+    }
+    if (currentView !== view) return;
     dash.hidden = false;
 
-    document.getElementById('mypTitle').textContent = data.nom;
-    document.getElementById('mypLede').textContent = `План поездки ${data.vP}. Сохранено ${new Date(trip.savedAt).toLocaleDateString('ru-RU')}.`;
+    title.textContent = data.nom;
+    lede.textContent = `План поездки ${data.vP}. Сохранено ${new Date(trip.savedAt).toLocaleDateString('ru-RU')}.`;
 
     const monthSel = document.getElementById('mypMonth');
     const daysInp = document.getElementById('mypDays');
     const peopleInp = document.getElementById('mypPeople');
     const dateInp = document.getElementById('mypDate');
-    monthSel.value = trip.monthIdx != null ? String(trip.monthIdx) : String(new Date().getMonth());
-    daysInp.value = trip.days || 7;
-    peopleInp.value = trip.people || 1;
-    dateInp.value = trip.dateStart || '';
+    function showFields(item) {
+      monthSel.value = String(item.monthIdx ?? new Date().getMonth());
+      daysInp.value = item.days || 7;
+      peopleInp.value = item.people || 1;
+      dateInp.value = item.dateStart || '';
+    }
+    showFields(trip);
 
-    function save() {
-      trip.monthIdx = Number(monthSel.value);
-      trip.days = Math.max(1, Number(daysInp.value) || 7);
-      trip.people = Math.max(1, Number(peopleInp.value) || 1);
-      trip.dateStart = dateInp.value || null;
+    // Страна может появиться в списке заново. savedAt — время добавления
+    // записи, которое не меняется при редактировании её параметров.
+    const sameTrip = item => item.slug === trip.slug && item.savedAt === trip.savedAt;
+    function save(event) {
       const list = getTrips();
-      list[ACTIVE] = trip;
+      const entry = list.find(sameTrip);
+      if (!entry) return render(trip.slug);
+      // В другой вкладке могли изменить соседние поля или порядок поездок.
+      if (event.target === monthSel) entry.monthIdx = Number(monthSel.value);
+      if (event.target === daysInp) entry.days = Math.max(1, Number(daysInp.value) || 7);
+      if (event.target === peopleInp) entry.people = Math.max(1, Number(peopleInp.value) || 1);
+      if (event.target === dateInp) entry.dateStart = dateInp.value || null;
       setTrips(list);
+      showFields(entry);
       draw();
     }
-    [monthSel, daysInp, peopleInp, dateInp].forEach((el) => el.addEventListener('change', save));
+    for (const field of [monthSel, daysInp, peopleInp, dateInp]) {
+      field.addEventListener('change', save, {signal});
+    }
 
     document.getElementById('mypRemove').addEventListener('click', () => {
       const list = getTrips();
-      list.splice(ACTIVE, 1);
+      const index = list.findIndex(sameTrip);
+      if (index < 0) return render(trip.slug);
+      list.splice(index, 1);
       setTrips(list);
-      ACTIVE = 0;
       render();
-    });
+    }, {signal});
 
     function draw() {
       const monthIdx = Number(monthSel.value);
@@ -319,6 +381,10 @@ const title = 'Моя поездка — TravelTribe';
 </script>
 
 <style>
+.myp-pending { display: none; }
+.myp[aria-busy="true"] { min-block-size: 100svh; }
+.myp[aria-busy="true"] .myp-pending { display: block; }
+.myp[aria-busy="true"] :is(#mypLede, #mypEmpty, .myp-disclaimer) { display: none; }
 .myp-trips { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1.4rem; }
 .myp-trips[hidden] { display: none; }
 .myp-trip {

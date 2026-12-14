@@ -1,0 +1,47 @@
+/* Лента и заметка. Даты набраны моноширинным, источники остаются рядом с фактом. */
+html[data-journal] #main:is(.nv,.nvp,.nvt,.ch) {
+  max-width:1280px;width:100%;margin-inline:auto;padding:clamp(1.45rem,3vw,2.7rem) var(--edge);
+}
+html[data-journal] #main :is(.nv-head,.ch-head) {max-width:none;padding:0 0 1.4rem;margin:0 0 1.25rem;border-bottom:1px solid var(--ink)}
+html[data-journal] #main h1 {font-size:clamp(2.15rem,4.6vw,4.4rem);line-height:1.04;margin:0 0 .85rem}
+html[data-journal] #main :is(.nvp-body,.nvp-body p,.nvp-body li,.nv-lead,.ch-lead,.nv-tldr,.nvc-gist,.ch-what) {
+  color:var(--ink);font:400 clamp(1.0625rem,1.4vw,1.125rem)/1.58 var(--ff-body);max-width:calc(67 * var(--golos-ch));
+}
+html[data-journal] #main :is(.nvp-meta,.nv-meta,.ch-meta,.nvt-byline,.nv-byline,.ch-byline,.nvp-byline,.nvc time) {
+  font:400 .86rem/1.5 var(--ff-mono);color:var(--mid);letter-spacing:0;text-transform:none;
+}
+html[data-journal] #main :is(.ch-status,.ch-impact,.nv-impact,.nv-status,.nvp-status,.nvp-impact,.nv-topic) {
+  font:400 .85rem/1.4 var(--ff-mono);color:var(--ink);text-transform:none;background:none;border:0;padding:0;
+}
+html[data-journal] #main :is(.nv-fig,.nvp-fig) {width:100%;height:auto;margin:1.1rem 0}
+html[data-journal] #main :is(.nv-fig,.nvp-fig) img {width:100%;height:auto;max-height:none;object-fit:cover;aspect-ratio:16/9}
+html[data-journal] #main :is(.nv-list,.nvt-list,.ch-list,.nv-compact) {margin:1rem 0;padding:0;max-width:none;list-style:none}
+html[data-journal] #main :is(.nv-item,.ch-item,.nvc) {border:0;border-bottom:1px solid var(--hair);margin:0;padding:1.4rem 0;background:none;break-inside:avoid}
+html[data-journal] #main :is(.nv-title,.ch-title,.nvc a) {font:700 clamp(1.38rem,2.25vw,1.96rem)/1.15 var(--ff-display);color:var(--ink);margin:.55rem 0;letter-spacing:0}
+html[data-journal] #main :is(.nv-title,.ch-title,.nvc) a:hover {color:var(--gold)}
+html[data-journal] #main :is(.nvp-section,.nv-section,.ch-section) {margin:1.55rem 0;padding-top:1.15rem;border-top:1px solid var(--ink)}
+html[data-journal] #main :is(.nvp-body,.nvp-links,.ch-refs,.nv-refs) a {color:var(--ink);text-decoration:underline;text-underline-offset:.2em}
+html[data-journal] #main :is(.nvp-body,.nvp-links,.ch-refs,.nv-refs) a:hover {color:var(--gold)}
+@media(min-width:901px){
+  html[data-journal] #main .nv-item:has(.nv-fig) {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:.5rem var(--gutter);align-content:start}
+  html[data-journal] #main .nv-item:has(.nv-fig) > :not(.nv-fig) {grid-column:6/-1;margin:0}
+  html[data-journal] #main .nv-item .nv-fig {grid-area:1/1/6/6;align-self:start;margin:0}
+  html[data-journal] #main .nv-item:first-child .nv-fig {grid-column:1/7}
+  html[data-journal] #main .nv-item:first-child:has(.nv-fig) > :not(.nv-fig) {grid-column:7/-1}
+  html[data-journal] #main :is(.nv-compact,.nvt-list,.nv-list:not(:has(.nv-item)),.ch-list) {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 calc(1.5 * var(--gutter));
+  }
+  html[data-journal] #main :is(.nv-compact,.nvt-list,.nv-list,.ch-list) > :is(.nvc,.ch-item):first-child:nth-last-child(odd) {grid-column:span 2}
+  html[data-journal] #main.nvp > article {display:flow-root}
+  html[data-journal] #main.nvp :is(.nvp-h1,.nvp-byline) {max-width:32ch}
+  html[data-journal] #main.nvp .nvp-byline {max-width:none}
+  html[data-journal] #main.nvp .nvp-fig {float:right;width:41%;margin:.3rem 0 1.5rem var(--gutter)}
+  html[data-journal] #main.nvp .nvp-body {max-width:none;margin-top:1rem}
+  html[data-journal] #main.nvp .nv-tldr {max-width:calc(66 * var(--golos-ch));margin:1.55rem 0 1rem;font-size:1.3rem;line-height:1.48}
+  html[data-journal] #main.nvp .nvp-section {clear:both}
+  html[data-journal] #main.nvp .nvp-links {columns:2;column-gap:calc(1.5 * var(--gutter))}
+  html[data-journal] #main .nvp-links li {break-inside:avoid}
+}
+
+html[data-journal] #main .nv-links {display:flex;flex-wrap:wrap;gap:0 1.4rem;list-style:none;padding:0}
+html[data-journal] #main .nv-links a {display:inline-flex;min-height:44px;align-items:center}

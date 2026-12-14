@@ -87,29 +87,20 @@ for (const path of ['/blog/', '/blog/novyy-god-tailand-2027/', '/blog/novyy-god-
         await image.scrollIntoViewIfNeeded();
         await info.attach(`cover-${width}`, { body: await image.screenshot({ animations: 'disabled' }), contentType: 'image/png' });
         await info.attach(`cover-context-${width}`, { body: await page.screenshot({ animations: 'disabled' }), contentType: 'image/png' });
-        // The featured image has a decorative gradient; hide it only for the
-        // pixel check so a blank image cannot pass because of the gradient.
-        const overlay = path === '/blog/' ? page.locator('.featured-overlay') : null;
-        const priorStyle = overlay ? await overlay.getAttribute('style') : null;
-        try {
-          if (overlay) await overlay.evaluate((node: HTMLElement) => { node.style.visibility = 'hidden'; });
-          await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-          const hitTest = await image.evaluate((img: HTMLImageElement) => {
-            const box = img.getBoundingClientRect();
-            const points = [0.2, 0.5, 0.8].flatMap(x => [0.2, 0.5, 0.8].map(y => [box.left + box.width * x, box.top + box.height * y]));
-            const visible = points.filter(([x, y]) => x >= 0 && x < innerWidth && y >= 0 && y < innerHeight);
-            return { checked: visible.length, covered: visible.filter(([x, y]) => document.elementFromPoint(x, y) !== img).length };
-          });
-          expect(hitTest.checked).toBe(9);
-          expect(hitTest.covered).toBe(0);
-          const pixels = await image.screenshot({ animations: 'disabled' });
-          const stats = await sharp(pixels).stats();
-          expect(Math.max(...stats.channels.slice(0, 3).map(channel => channel.stdev))).toBeGreaterThan(5);
-        } finally {
-          if (overlay) await overlay.evaluate((node: HTMLElement, style) => {
-            if (style === null) node.removeAttribute('style'); else node.setAttribute('style', style);
-          }, priorStyle);
-        }
+        // The journal prints photographs without a gradient or overlay.
+        if (path === '/blog/') await expect(page.locator('.featured-overlay')).toHaveCount(0);
+        await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+        const hitTest = await image.evaluate((img: HTMLImageElement) => {
+          const box = img.getBoundingClientRect();
+          const points = [0.2, 0.5, 0.8].flatMap(x => [0.2, 0.5, 0.8].map(y => [box.left + box.width * x, box.top + box.height * y]));
+          const visible = points.filter(([x, y]) => x >= 0 && x < innerWidth && y >= 0 && y < innerHeight);
+          return { checked: visible.length, covered: visible.filter(([x, y]) => document.elementFromPoint(x, y) !== img).length };
+        });
+        expect(hitTest.checked).toBe(9);
+        expect(hitTest.covered).toBe(0);
+        const pixels = await image.screenshot({ animations: 'disabled' });
+        const stats = await sharp(pixels).stats();
+        expect(Math.max(...stats.channels.slice(0, 3).map(channel => channel.stdev))).toBeGreaterThan(5);
       }
     }
   });

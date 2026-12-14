@@ -144,14 +144,16 @@ const ldJson = {
   <Breadcrumbs crumbs={[{ label: 'Антарктида' }]} />
 
   <main id="main" class="hub-wrap">
-    <header class="hub-header">
-      <h1>Антарктида <em>2026</em></h1>
-      <p class="hub-sub">Круиз из Москвы, цены, виза, сезоны — для российского путешественника. Был в декабре 2024, маршрут под ключ.</p>
-    </header>
+    <div class="guide-opening">
+      <header class="hub-header">
+        <h1>Антарктида <em>2026</em></h1>
+        <p class="hub-sub">Круиз из Москвы, цены, виза, сезоны — для российского путешественника. Был в декабре 2024, маршрут под ключ.</p>
+      </header>
 
-    <figure class="hub-hero">
-      <Image src={фотоАйсберг} alt="Голубой айсберг в антарктических водах" widths={ANTARCTICA_HERO_WIDTHS} sizes={ANTARCTICA_HERO_SIZES} format="webp" quality={66} loading="eager" fetchpriority="high" />
-    </figure>
+      <figure class="hub-hero">
+        <Image src={фотоАйсберг} alt="Голубой айсберг в антарктических водах" widths={ANTARCTICA_HERO_WIDTHS} sizes={ANTARCTICA_HERO_SIZES} format="webp" quality={66} loading="eager" fetchpriority="high" />
+      </figure>
+    </div>
 
     <section class="hub-tldr">
       <strong>Если коротко:</strong> цена круиза «под ключ из Москвы» — <strong>750 000–1 400 000 ₽</strong> на человека за 10–11 дней. Маршрут: <strong>Москва → Буэнос-Айрес → Ушуая → Антарктический полуостров</strong>. <strong>Виза в Аргентину не нужна</strong> (безвиз 90 дней). Сезон — <strong>ноябрь–март</strong>, лучший месяц февраль (киты + не пик цен). Бронировать на сезон 2026/27 уже сейчас, лучшие каюты разлетаются за 6–9 месяцев.
@@ -226,7 +228,6 @@ const ldJson = {
         {кадры.map(([src, t]) => (
           <figure>
             <Image src={src} alt={t} widths={[400, 600, 900]} sizes="(max-width: 760px) 100vw, 450px" formats={['webp']} quality={76} loading="lazy" />
-            <figcaption>{t}</figcaption>
           </figure>
         ))}
       </div>
@@ -319,7 +320,7 @@ const ldJson = {
 
 .hub-tldr {
   background: var(--bg2); border: 1px solid var(--line); border-left: 3px solid var(--gold);
-  padding: 1.2rem 1.4rem; border-radius: 4px;
+  padding: 1.2rem 1.4rem; border-radius:0;
   font-size: 0.95rem; line-height: 1.7; color: var(--text-dim);
   margin-bottom: 3rem;
 }
@@ -348,7 +349,7 @@ const ldJson = {
 
 .hub-card {
   display: block;
-  background: var(--bg2); border: 1px solid var(--line); border-radius: 4px;
+  background: var(--bg2); border: 1px solid var(--line); border-radius:0;
   padding: 1.6rem 1.8rem;
   text-decoration: none !important;
   position: relative; overflow: hidden;
@@ -356,7 +357,7 @@ const ldJson = {
 }
 .hub-card::before {
   content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px;
-  background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+  background: var(--hair);
   opacity: 0; transition: opacity 0.3s ease;
 }
 .hub-card:hover { border-color: rgba(29,64,174,0.5); transform: translateY(-2px); }
@@ -374,7 +375,7 @@ const ldJson = {
 
 .hub-faq { display: flex; flex-direction: column; gap: 0.6rem; }
 .hub-faq-item {
-  background: var(--bg2); border-radius: 4px;
+  background: var(--bg2); border-radius:0;
   padding: 0; overflow: hidden;
 }
 .hub-faq-item summary {

@@ -1,5 +1,6 @@
 ---
 import type { ImageMetadata } from 'astro';
+import { hotelPhotoSources } from '../../utils/hotel-photo';
 import HotelPhoto from '../../components/HotelPhoto.astro';
 import Layout from '../../layouts/Layout.astro';
 import Footer from '../../components/Footer.astro';
@@ -14,6 +15,9 @@ const country = Astro.params.country!;
 const destinations = hotelGuideHubs(country);
 const crumbs = [{ label: 'Направления', href: '/countries/' }, ...(destinations.length === 1 ? [{ label: destinations[0].cases.nom, href: `/${destinations[0].slug}/` }] : []), { label: 'Отели' }];
 const images = import.meta.glob<{ default: ImageMetadata }>('../../assets/hotels/**/*.{webp,jpg,jpeg,png}', { eager: true });
+const photoSizes = '(min-width: 901px) calc((min(100vw, 1280px) - clamp(35.2px, 6vw, 83.2px) - 24px) * .537), calc((100vw - 32px) * .92)';
+const opening = hotelGallery(country, collection.hotels[0])[0];
+const firstFrame = await hotelPhotoSources(images[`../../assets/hotels/${opening.image}`].default, true, true);
 const canonical = `https://traveltribe.ru/hotels/${country}/`;
 const ldJson = {
   '@context': 'https://schema.org',
@@ -29,12 +33,16 @@ const ldJson = {
 };
 ---
 <Layout title={`${collection.heading}: 10 вариантов — TravelTribe`} description={collection.intro} canonical={canonical} ldJson={ldJson} monetizationDestination={country} noindex={collection.status !== 'ready'}>
+  <Fragment slot="preloadPhotos">
+    {[{ frame: firstFrame.mobile, media: '(max-width: 767px)' }, { frame: firstFrame.desktop, media: '(min-width: 768px)' }].map(({ frame, media }) =>
+      <link rel="preload" as="image" type="image/webp" href={frame.srcset.split(' ')[0]} media={media} imagesrcset={frame.srcset} imagesizes={photoSizes} fetchpriority="high" />)}
+  </Fragment>
   <main id="main" class="hotel-guide">
     <Breadcrumbs crumbs={crumbs} />
     <header class="hotel-guide-head">
       <h1>{collection.title}</h1>
       <p class="hotel-guide-intro">{collection.intro}</p>
-      <p class="hotel-guide-note">Выбирали по расположению, архитектуре и характеру интерьеров. Это редакционная подборка; номер в списке не означает оценку. По ссылкам на бронирование TravelTribe может получить комиссию. <a href="/legal/photos/">Источники фотографий</a>.</p>
+      <p class="hotel-guide-note">Подборка по расположению, архитектуре и интерьерам. Порядок отелей произвольный.</p>
       <details class="hotel-guide-directory">
         <summary>Выбрать из 10 отелей</summary>
       <nav class="hotel-guide-jump" aria-label="Выбор отеля">
@@ -47,13 +55,13 @@ const ldJson = {
         <div class="hotel-photos">
         <div class="hotel-gallery" id={`photos-${hotel.id}`} role="region" aria-label={`Фотографии ${hotel.name}`} tabindex="0">
           {hotelGallery(country, hotel).map((photo, photoIndex) => <figure>
-            <HotelPhoto src={images[`../../assets/hotels/${photo.image}`].default} alt={photo.alt} wide={i === 0} lead={i === 0} sizes={i === 0 ? '(min-width: 768px) calc((min(100vw, 1280px) - clamp(35.2px, 6vw, 83.2px)) * .92), calc((100vw - 32px) * .92)' : '(min-width: 768px) calc((min(100vw, 1280px) - clamp(35.2px, 6vw, 83.2px) - 32px) * 1.45 / 2.45 * .92), calc((100vw - 32px) * .92)'} loading={i === 0 && photoIndex === 0 ? 'eager' : 'lazy'} />
-            <figcaption>{photoIndex + 1} / {hotelGallery(country, hotel).length} · {photo.caption || photo.alt}</figcaption>
+            <HotelPhoto src={images[`../../assets/hotels/${photo.image}`].default} alt={photo.alt} wide={i === 0} lead={i === 0} sizes={photoSizes} sources={i === 0 && photoIndex === 0 ? firstFrame : undefined} loading={i === 0 && photoIndex === 0 ? 'eager' : 'lazy'} />
+            <figcaption class="frame-number">{photoIndex + 1} / {hotelGallery(country, hotel).length}</figcaption>
           </figure>)}
         </div>
         <div class="hotel-gallery-controls" hidden>
-          <button type="button" data-photo-prev aria-controls={`photos-${hotel.id}`} aria-label={`Предыдущее фото ${hotel.name}`}>Назад</button>
-          <button type="button" data-photo-next aria-controls={`photos-${hotel.id}`} aria-label={`Следующее фото ${hotel.name}`}>Далее</button>
+          <button type="button" data-photo-prev aria-controls={`photos-${hotel.id}`} aria-label={`Назад, предыдущее фото ${hotel.name}`}>Назад</button>
+          <button type="button" data-photo-next aria-controls={`photos-${hotel.id}`} aria-label={`Далее, следующее фото ${hotel.name}`}>Далее</button>
         </div>
         </div>
         <div class="hotel-entry-copy">

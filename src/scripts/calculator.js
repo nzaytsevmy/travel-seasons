@@ -35,7 +35,26 @@ function event(action) {
   if (window.__analyticsEnabled && typeof window.ym === 'function') window.ym(95832375,'reachGoal',`calculator_${action}`,payload);
 }
 function changed() { event('start'); if (!activeError) event('result'); }
-function message(text) { notice.textContent = text; }
+function message(text = '') {
+  const box = document.getElementById('costError');
+  const field = activeError && editor.querySelector('[aria-invalid="true"]');
+  if (field) {
+    text = field.hasAttribute('data-money')
+      ? 'Проверь выделенное поле расходов.'
+      : 'Проверь число ночей, номеров или запас.';
+  }
+  if (box) {
+    box.hidden = !field;
+    editor.querySelectorAll('[aria-errormessage]').forEach(input => input.removeAttribute('aria-errormessage'));
+    if (field) {
+      field.setAttribute('aria-errormessage', box.id);
+      const isExpense = field.hasAttribute('data-money');
+      box.querySelector('.error-tag').textContent = isExpense ? '[ Проверьте сумму ]' : '[ Проверьте число ]';
+      document.getElementById('costErrorHelp').textContent = isExpense ? field.validationMessage : text;
+    }
+  }
+  notice.textContent = text;
+}
 
 const SEASON_LABEL = { P:'Пик', G:'Хорошо', O:'Норма', B:'Не сезон' };
 const SEASON_CLASS = { P:'peak', G:'good', O:'ok', B:'bad' };
@@ -241,7 +260,7 @@ function renderSingle(pi) {
       ${sourceDate(pi)}
 
       ${r.grand === null ? `<p class="tc-incomplete">Нужно уточнить: ${escapeHtml(r.unknownCosts.join(', ').toLocaleLowerCase('ru'))}. Полная стоимость пока неизвестна.</p>` : ''}
-      <dl class="tc-finances"><div><dt>Оплачено</dt><dd data-total="paid">${minorText(r.personal.paidMinor)}</dd></div><div><dt>Запас ${r.personal.draft.reserve}% на оставшееся</dt><dd data-total="reserve">${minorText(r.personal.reserveMinor)}</dd></div><div class="tc-finances-remaining"><dt>Осталось оплатить${r.personal.complete ? '' : ' из учтённого'}</dt><dd data-total="remaining">${minorText(r.personal.remainingMinor)}</dd></div></dl>
+      <dl class="tc-finances"><div class="dot-leader"><dt>Оплачено</dt><dd data-total="paid">${minorText(r.personal.paidMinor)}</dd></div><div class="dot-leader"><dt>Запас ${r.personal.draft.reserve}% на оставшееся</dt><dd data-total="reserve">${minorText(r.personal.reserveMinor)}</dd></div><div class="tc-finances-remaining dot-leader"><dt>Осталось оплатить${r.personal.complete ? '' : ' из учтённого'}</dt><dd data-total="remaining">${minorText(r.personal.remainingMinor)}</dd></div></dl>
       ${r.personal.draft.costs.flight.amount === null ? nudge : ''}
 
       <div class="tc-cats">
@@ -384,6 +403,7 @@ function renderCalc() {
 
   // Add country select state
   if (compareList.length < 2 && all.length < 3) {
+    addSelect.disabled = false;
     addSelect.hidden = false;
     addSelect.value = '';
     Array.from(addSelect.options).forEach(opt => {
@@ -522,7 +542,7 @@ async function copyText(text, success, action) {
   }
 }
 function refreshPersonalResult() {
-  if (activeError) return;
+  if (activeError) { message(); return; }
   const all = indices();
   resultEl.innerHTML = all.length > 1 ? renderTable(all) : renderSingle(all[0]);
   document.dispatchEvent(new CustomEvent('tt:affiliate-links-updated'));
@@ -540,7 +560,7 @@ editor?.addEventListener('input', e => {
     e.target.setAttribute('aria-invalid',String(invalid));
     activeError = Boolean(editor.querySelector('[aria-invalid="true"]'));
     event('start');
-    if (invalid) { message('Проверь число ночей, номеров или запас.'); return; }
+    if (invalid) { message(); return; }
     const draft = normalizeDraft(drafts[key(+calcSel.value)]);
     draft[e.target.dataset.draft] = Number(e.target.value);
     drafts[key(+calcSel.value)] = normalizeDraft(draft);
@@ -557,7 +577,7 @@ editor?.addEventListener('input', e => {
   document.getElementById(`error-${id}`).textContent = input.validationMessage;
   activeError = Boolean(editor.querySelector('[aria-invalid="true"]'));
   event('start');
-  if (invalid) { message('Проверь выделенное поле расходов.'); return; }
+  if (invalid) { message(); return; }
   const draft = normalizeDraft(drafts[key(+calcSel.value)]);
   draft.costs[id].amount = value;
   drafts[key(+calcSel.value)] = draft;

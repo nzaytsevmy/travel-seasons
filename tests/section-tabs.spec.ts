@@ -76,12 +76,20 @@ for (const path of ['/', '/countries/', '/seasons/', '/trips/', '/trips/july/', 
     const edges = await page.evaluate(() => {
       const title = document.querySelector('h1')!.getBoundingClientRect();
       const crumbs = document.querySelector('.breadcrumbs');
-      return { title: title.left, crumbs: crumbs ? crumbs.getBoundingClientRect().left + parseFloat(getComputedStyle(crumbs).paddingLeft) : null, footer: parseFloat(getComputedStyle(document.querySelector('.site-footer')!).paddingLeft) };
+      return {
+        title: title.left,
+        logo: document.querySelector('.sw-head .wm')!.getBoundingClientRect().left,
+        crumbs: crumbs ? crumbs.getBoundingClientRect().left + parseFloat(getComputedStyle(crumbs).paddingLeft) : null,
+        footer: parseFloat(getComputedStyle(document.querySelector('.site-footer')!).paddingLeft),
+      };
     });
-    expect(edges.title, path).toBeCloseTo(16, 0);
+    // §3. При ширине 390 px поле clamp(1.1rem, 3vw, 2.6rem) равно 1.1rem.
+    const edge = 1.1 * 16;
+    expect(edges.title, path).toBeCloseTo(edge, 0);
+    expect(edges.logo, path).toBeCloseTo(edge, 0);
     if (['/', '/seasons/', '/calculator/', '/about/', '/legal/privacy/'].includes(path)) expect(edges.crumbs, path).toBeNull();
-    else expect(edges.crumbs, path).toBeCloseTo(16, 0);
-    expect(edges.footer, path).toBeCloseTo(16, 0);
+    else expect(edges.crumbs, path).toBeCloseTo(edge, 0);
+    expect(edges.footer, path).toBeCloseTo(edge, 0);
     if (path === '/hotels/australia/') {
       for (const width of [768, 1280]) {
         await page.setViewportSize({ width, height: 900 });
@@ -149,4 +157,17 @@ test('keyboard skip link stays hidden at doubled text size and reveals on focus'
   await expect.poll(async () => (await skip.boundingBox())!.y).toBeGreaterThanOrEqual(0);
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#main$/);
+});
+
+test('Диапазоны цен не заходят на соседние тарифы при смене числа колонок', async ({page})=>{
+  await page.goto('/antarctica/');
+  await page.evaluate(()=>document.fonts.ready);
+  for(const width of [390, 767, 768, 1023, 1024, 1025, 1100, 1280]){
+    await page.setViewportSize({width,height:844});
+    const prices=page.locator('.pricing-cards .pc-price');
+    await expect(prices).toHaveCount(3);
+    const overflow=await prices.evaluateAll(nodes=>nodes.map(el=>el.scrollWidth-el.clientWidth));
+    expect(Math.max(...overflow),width+'px').toBeLessThanOrEqual(1);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),width+'px').toBeLessThanOrEqual(1);
+  }
 });

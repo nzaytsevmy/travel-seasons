@@ -99,7 +99,6 @@ export default function rehypeTripServices(options={}) {
         element('a',{href:item.href,rel:['sponsored','noopener'],target:'_blank',className:['aff-cta'],
           'data-cta-id':item.ctaId,'data-placement':item.placement,'data-destination':item.destination,
           ...(item.generic ? {'data-generic-fallback':'1'} : {})},[value(item.label)]),
-        value(`. ${item.note}`),
       ]));
       insertions.push({at:end,node:element('aside',{className:['trip-context'],'aria-label':'Для этой поездки','data-trip-context':section.heading},paragraphs)});
     }

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { chromium } from 'playwright';
 import { checkPageStructure, WIDTHS } from './structural-checks.mjs';
+import { isStaticResponse } from './release-static.mjs';
 import { isReleaseQaPath } from './release-qa-paths.mjs';
 
 const allPaths = JSON.parse(process.env.QA_PATHS || '[]');
@@ -38,7 +39,9 @@ let browser;
 try {
   if (!preview) proof.identityBefore = await identity();
   browser = await chromium.launch();
-  for (const path of paths) {
+  for (const [index,path] of paths.entries()) {
+    if (!preview && index > 0 && index % 20 === 0)
+      assert.deepEqual(await identity(), proof.identityBefore, 'Production changed between URL batches');
     const context = await browser.newContext({ serviceWorkers: 'block' });
     try {
       const page = await context.newPage();
@@ -48,6 +51,12 @@ try {
         const row = { path, width, findings: [] };
         try {
           row.findings = await checkPageStructure(page, `${origin}${path}?release_qa=${Date.now()}`, width, { live: !preview });
+          if (isStaticResponse(path)) {
+            row.passed = row.findings.length === 0;
+            proof.rows.push(row);
+            save();
+            continue;
+          }
           const galleries = page.locator('.post-gallery');
           const articleSlug = path.match(/^\/blog\/([a-z0-9-]+)\/$/)?.[1];
           const articleSource = articleSlug && `src/content/blog/${articleSlug}.mdx`;
@@ -119,7 +128,9 @@ try {
                 new Promise(resolve => setTimeout(resolve, 8000))]));
               await page.screenshot({ path: `${prefix}-photo.png` });
             }
-            await page.locator('footer').last().scrollIntoViewIfNeeded();
+            const footer = page.locator('footer.site-footer').last();
+            if (await footer.count()) await footer.scrollIntoViewIfNeeded();
+            await page.evaluate(() => window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
             await page.screenshot({ path: `${prefix}-footer.png` });
           }
         } catch (error) { row.findings.push(String(error)); }

@@ -55,12 +55,16 @@ test('3. ни один раздел не потерялся из навигац�
   }
 });
 
-test('4. у каждого вложенного пункта есть пояснение', async ({ page }) => {
-  await page.goto('/');
-  const без = await page.locator('.sw-head .sub a').evaluateAll((a) =>
-    a.filter((e) => !(e.querySelector('.s-d')?.textContent || '').trim())
-     .map((e) => e.textContent!.trim()));
-  expect(без, 'название без пояснения не даёт понять, что за ним').toEqual([]);
+test('4. единое меню содержит только понятные названия ссылок во всех разделах', async ({ page }) => {
+  for (const route of ['/', '/turkey/', '/countries/', '/seasons/', '/calculator/', '/blog/novyy-god-vietnam-2027/', '/visa/', '/status/']) {
+    await page.goto(route);
+    const links = page.locator('.sw-head .sub a');
+    await expect(links.locator('.s-d')).toHaveCount(0);
+    const names = await links.locator('.s-n').allTextContents();
+    expect(names.length).toBeGreaterThan(0);
+    expect(names).toHaveLength(await links.count());
+    expect(names.every(name=>name.trim().length>0)).toBe(true);
+  }
 });
 
 test('5. все обещанные пункты на месте', async ({ page }) => {
@@ -366,7 +370,7 @@ test('21. меню остаётся у верхнего края при прок
         await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
         await expect.poll(() => head.evaluate(e => Math.round(e.getBoundingClientRect().top)),
           { message: `${path} @${width}: меню уехало за экран при прокрутке до ${y}` }).toBe(0);
-        await expect(head).toHaveCSS('background-color', 'rgb(251, 251, 250)');
+        await expect(head).toHaveCSS('background-color', 'rgb(244, 245, 247)');
         await expect(head.locator('.wm')).toHaveCSS('color', 'rgb(21, 23, 26)');
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       }
@@ -410,8 +414,8 @@ test('22. цвет меню на главной согласован с прок
       return [getComputedStyle(h).backgroundColor, getComputedStyle(h.querySelector('.wm')!).color];
     });
     expect(firstPaint, 'первый кадр после прокрутки читается без бледной фазы перехода')
-      .toEqual(['rgb(251, 251, 250)', 'rgb(21, 23, 26)']);
-    await expect(head).toHaveCSS('background-color', 'rgb(251, 251, 250)');
+      .toEqual(['rgb(244, 245, 247)', 'rgb(21, 23, 26)']);
+    await expect(head).toHaveCSS('background-color', 'rgb(244, 245, 247)');
     await expect(logo).toHaveCSS('color', 'rgb(21, 23, 26)');
     expect(await head.evaluate(e => e.getBoundingClientRect().height), 'цвет не меняет высоту меню').toBe(height);
 
@@ -420,15 +424,17 @@ test('22. цвет меню на главной согласован с прок
       await burger.click();
       await expect(head.locator('.grp summary').first()).toHaveCSS('color', 'rgb(21, 23, 26)');
       await head.locator('.grp summary').first().click();
-      await expect(head.locator('.grp[open] .s-d').first()).toHaveCSS('color', 'rgb(92, 98, 107)');
+      await expect(head.locator('.grp[open] .s-n').first()).toBeVisible();
+      await expect(head.locator('.grp[open] .s-n').first()).toHaveCSS('color', 'rgb(21, 23, 26)');
+      await expect(head.locator('.grp[open] .s-d')).toHaveCount(0);
       await page.keyboard.press('Escape');
       await expect(burger).toHaveAttribute('aria-expanded', 'false');
-      await expect(head).toHaveCSS('background-color', 'rgb(251, 251, 250)');
+      await expect(head).toHaveCSS('background-color', 'rgb(244, 245, 247)');
 
       // Открытое меню остаётся читаемым даже после возврата к фотографии.
       await burger.click();
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-      await expect(head).toHaveCSS('background-color', 'rgb(251, 251, 250)');
+      await expect(head).toHaveCSS('background-color', 'rgb(244, 245, 247)');
       await page.keyboard.press('Escape');
     } else {
       await expect(head.locator('nav > ul > li > a')).toHaveCSS('color', 'rgb(21, 23, 26)');

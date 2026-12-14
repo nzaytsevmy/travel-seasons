@@ -130,3 +130,17 @@ test.describe('Bali crop at Safari DPR 1.75', () => {
     expect(size.selected!).toBeGreaterThanOrEqual(Math.floor(Math.min(size.required, size.largest)));
   });
 });
+
+test.describe('packing cover on a narrow phone',()=>{
+  test.use({viewport:{width:412,height:850},deviceScaleFactor:1.75});
+  test('requests an image sized to the column',async ({page})=>{
+    await page.goto('/packing/abkhazia/');
+    const variant=await page.locator('.pack-hero img').evaluate(async (img:HTMLImageElement)=>{
+      await img.decode();
+      const src=img.srcset.split(',').find(item=>img.currentSrc.endsWith(item.trim().split(' ')[0]));
+      return {width:parseInt(src?.trim().split(' ')[1]||'0',10),displayed:img.getBoundingClientRect().width,scale:devicePixelRatio};
+    });
+    expect(variant.width).toBeGreaterThanOrEqual(variant.displayed*variant.scale);
+    expect(variant.width).toBeLessThanOrEqual(800);
+  });
+});

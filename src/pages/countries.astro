@@ -82,6 +82,7 @@ const ldJson = {
 };
 ---
 <Layout
+  deferBelowFoldPhotos
   title={`Куда поехать в ${brandYear} — 70+ направлений из России`}
   description="Все 70+ направлений в каталоге: виза для россиян, лучший сезон и цена поездки с перелётом. Фильтр по визе, бюджету и сезону."
   canonical={url}
@@ -150,13 +151,15 @@ const ldJson = {
            data-slug={c.slug} data-name={c.nom.toLowerCase()} data-visa={c.visa} data-b={c.btier || ''}
            data-vibe={c.vibe.join(',')} data-r={c.r ? c.r.join('') : ''} data-budget={c.budgetRub ?? ''}>
           <a class="cd-ph" href={`/${c.slug}/`} aria-label={`Путеводитель: ${c.nom}`}>
-            {/* Карточка показывается от 170px на телефоне до 224px на планшете,
-                а файл ехал один и тот же в 600px — вдвое-втрое больше нужного по
-                площади на каждой из 74 карточек. Набор размеров и качество те же,
-                что на главной: обложки там те же самые, поэтому сборка готовит один
-                файл на оба места. Пропорцию держит .cd-ph, картинка её заполняет. */}
+            {/* После фильтрации любая страна может стать первой.
+                Ведущие фото занимают по половине разворота, остальные
+                ленивые кадры подбирают размер по фактической ширине. */}
             {c.photo ? (
-              <Image src={c.photo} alt={c.nom} widths={[128, 256, 448, 720]} sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 224px" formats={['webp']} quality={72} loading={i < 6 ? 'eager' : 'lazy'} />
+              <Image src={c.photo} alt={c.nom} format="webp" quality={72}
+                widths={[160, 256, 320, 448, 640, 800, 960, 1280, 1600]}
+                sizes={i < 2 ? '(max-width: 599px) calc(100vw - 32px), (max-width: 1280px) 48vw, 610px'
+                  : 'auto, (max-width: 599px) 100vw, (max-width: 1280px) 48vw, 610px'}
+                loading="lazy" fetchpriority="low" />
             ) : (
               <span class="cd-emoji" aria-hidden="true">{c.nom}</span>
             )}

@@ -5,6 +5,7 @@ import Footer from '../components/Footer.astro';
 import AviasalesWidget from '../components/post/AviasalesWidget.astro';
 import { data } from '../data/regions.js';
 import { NOUN } from '../data/plural.js';
+import { MONTHS as tripMonths } from '../data/directions.js';
 import { regionMeta } from '../data/regions-meta.js';
 import { regionsRich } from '../data/regions-rich.js';
 import pricesData from '../data/prices-cache.json';
@@ -15,7 +16,9 @@ const VISA_CLASS = { free: 'tag-free', evisa: 'tag-evisa', required: 'tag-visa' 
 const BUDGET_LABEL = { low: '$ Дёшево', mid: '$$ Средне', high: '$$$ Дорого' };
 const BUDGET_CLASS = { low: 'tag-low', mid: 'tag-mid', high: 'tag-high' };
 const CLASSES = { P: 'peak', G: 'good', O: 'ok', B: 'bad', X: 'off' };
-const LABELS  = { P: '●', G: '●', O: '●', B: '●', X: '·' };
+const LABELS = { P: 'Пик', G: 'Хор.', O: 'Норм.', B: 'Слаб.', X: 'Закр.' };
+const SEASON = { P: 'Пик сезона', G: 'Хорошо', O: 'Нормальные условия', B: 'Слабый сезон', X: 'Закрыто' };
+const groupTitle = (name) => name.replace(/^[^\p{L}\p{N}]+/u, '').replaceAll(' & ', ' и ').trim();
 const RANK    = { P: 4, G: 3, O: 2, B: 1, X: 0 };
 
 const MONTH_NAMES = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
@@ -83,6 +86,8 @@ if (destinationRows.some(r => !(r.meta.slug || seasonEntitySlugs[r.region]))) {
   throw new Error('Season destination needs a stable entity slug');
 }
 
+const seasonHelp = 'Выбери месяц, чтобы выделить его в календаре. В ячейках отмечены пик сезона, хорошие, приемлемые и плохие условия, а также закрытые направления. Нажми на ячейку, чтобы узнать о погоде и событиях.';
+const hasPrices = destinationRows.some(row => Object.values(row.prices).some(value => Number(value) > 0));
 // JSON-LD: WebPage + ItemList + все TouristDestination + FAQPage + Breadcrumbs
 const ldJson = {
   "@context": "https://schema.org",
@@ -92,13 +97,13 @@ const ldJson = {
       "@id": "https://traveltribe.ru/seasons/#webpage",
       "url": "https://traveltribe.ru/seasons/",
       "name": `Сезоны для путешествий ${brandYear} — куда и когда из России | TravelTribe`,
-      "description": "Интерактивная таблица: 70+ направлений мира, лучшее время для поездки, виза, бюджет и реальные цены билетов из Москвы. Для путешественников из России.",
+      "description": "Интерактивная таблица: 70+ направлений мира, лучшее время для поездки, виза и бюджет поездки из Москвы. Для путешественников из России.",
       "inLanguage": "ru-RU",
       "isPartOf": { "@id": "https://traveltribe.ru/#website" },
       "mainEntity": { "@id": "https://traveltribe.ru/seasons/#destinations" },
       "speakable": {
         "@type": "SpeakableSpecification",
-        "cssSelector": ["h1", ".seasons-tldr"]
+        "cssSelector": ["h1", ".season-key"]
       }
     },
     {
@@ -145,7 +150,7 @@ const ldJson = {
           "name": "Как пользоваться таблицей сезонов?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Каждая ячейка — оценка месяца для конкретного региона: пик (зелёный), хорошо (синий), нормально (жёлтый), плохо (красный), закрыто (пунктир). Кликните на ячейку — откроется панель с описанием погоды, событиями, личными пометками и ценой билета. Используйте поиск и фильтр по месяцу, чтобы быстро найти направление."
+            "text": seasonHelp
           }
         }
       ]
@@ -162,42 +167,32 @@ const ldJson = {
 ---
 <Layout
   title={`Сезоны для путешествий ${brandYear} — куда и когда из России`}
-  description="Таблица сезонности: 70+ направлений — когда лететь, виза, бюджет и реальные цены билетов из Москвы по месяцам. Кликни месяц для погоды и деталей."
+  description="Сравни сезоны для поездки по 70+ направлениям. Погода и события по месяцам, условия въезда и бюджет с перелётом из Москвы."
   canonical="https://traveltribe.ru/seasons/"
-  ogTitle="Сезоны для путешествий из России — 70+ направлений и цены"
-  ogDescription="Таблица сезонности: где сейчас комфортно, когда лететь дёшево, какие события в каком месяце. Реальные цены Aviasales."
+  ogTitle="Сезоны для путешествий из России — 70+ направлений по месяцам"
+  ogDescription="Погода, события и условия въезда. Выбери месяц и сравни направления в календаре."
   ldJson={ldJson}
   noTransitions
 >
 
   <main id="main">
-  <header>
-    <h1>Сезоны для <em>путешествий</em></h1>
-    <p class="subtitle">{destinationRows.length} {NOUN.direction(destinationRows.length)} · виза, бюджет и цены билетов</p>
+  <header class="season-opening">
+    <div><h1>Сезоны для <em>путешествий</em></h1>
+    <p class="subtitle">{destinationRows.length} {NOUN.direction(destinationRows.length)} · виза и бюджет</p>
     <p class="seasons-byline">
       <a href="/about/" class="byline-author">Никита Зайцев</a> ·
       <a href="https://t.me/traveltriberu" target="_blank" rel="noopener">@traveltriberu</a>
     </p>
-  </header>
-
-  <div class="seasons-tldr">
-    <div class="tldr-box">
-      <p><strong>Когда лучше ехать:</strong> зимой (декабрь–февраль) — Юго-Восточная Азия, Бали, Мальдивы, ОАЭ и Карибы; летом без визы — Грузия, Армения, Турция и Средняя Азия; осенью — Япония (момидзи в ноябре) и Патагония; весной — Узбекистан и цветение сакуры в Японии и Корее.</p>
-      <p>Ниже — таблица по {destinationRows.length} {NOUN.directionDat(destinationRows.length)}: <strong>цвет ячейки</strong> показывает, насколько хорош месяц для поездки, <strong>★</strong> — лучший месяц по строке, <strong>цифра</strong> — цена билета из Москвы. Кликни на месяц — погода, события, личные пометки и ссылка на билет.</p>
     </div>
-  </div>
-
-  <div class="mission">
-    <span class="mission-note">Открытый код · бесплатно навсегда · без воды и рекламы</span>
-    <span style="font-size:0.75rem;color:var(--text-dim)">Кликни на месяц — открой полную карточку</span>
-  </div>
+    <p class="season-key">{seasonHelp}</p>
+  </header>
 
   <div class="controls">
     <input
       id="seasonsSearch"
       type="search"
       class="search-input"
-      placeholder="Поиск страны или города…"
+      placeholder="Страна или город"
       aria-label="Поиск по таблице"
       autocomplete="off"
     />
@@ -218,13 +213,11 @@ const ldJson = {
   </div>
 
   <div class="legend">
-    <div class="legend-item"><div class="dot" style="background:var(--peak)"></div> Пик сезона</div>
-    <div class="legend-item"><div class="dot" style="background:var(--good)"></div> Хорошо</div>
-    <div class="legend-item"><div class="dot" style="background:var(--ok)"></div> Нормально</div>
-    <div class="legend-item"><div class="dot" style="background:var(--bad)"></div> Плохо</div>
-    <div class="legend-item"><div class="dot" style="background:var(--off)"></div> Закрыт</div>
-    <div class="legend-item"><span class="best-mark">★</span> Лучший месяц</div>
-    <div class="legend-item"><span class="worst-mark">✕</span> Худший месяц</div>
+    {Object.entries(SEASON).map(([code, title]) => (
+      <span class="legend-item"><b class={CLASSES[code]}>{LABELS[code]}</b> {title}</span>
+    ))}
+    <span class="legend-item"><i class="legend-best"></i>Лучший месяц</span>
+    <span class="legend-item">× Худший месяц</span>
   </div>
 
   <div class="table-wrap" role="region" aria-label="Таблица сезонности по регионам">
@@ -245,7 +238,7 @@ const ldJson = {
       <tbody id="tbody">
         {enrichedRows.map(row => row.group ? (
           <tr class="group-header">
-            <td colspan="13">{row.group}</td>
+            <td colspan="13">{groupTitle(row.group)}</td>
           </tr>
         ) : (
           <tr data-region={row.region.toLowerCase()} data-sub={row.sub.toLowerCase()} data-slug={row.meta.slug}>
@@ -276,6 +269,7 @@ const ldJson = {
                   data-region={row.region}
                   data-sub={row.sub}
                   data-slug={row.meta.slug}
+                  data-label={MONTH_NAMES[i]}
                   data-text={row.t[i] ?? ''}
                   data-event={row.rich.events[i] ?? ''}
                   data-note={row.rich.notes[i] ?? ''}
@@ -287,12 +281,12 @@ const ldJson = {
                   data-budget={row.budget}
                   tabindex="0"
                   role="button"
-                  aria-label={`${row.region}, ${MONTH_NAMES[i]}: ${row.t[i]}`}
+                  aria-label={`${row.region}, ${MONTH_NAMES[i]}, ${SEASON[code]}${isBest ? ", лучший месяц" : isWorst ? ", худший месяц" : ""}${price ? `, перелёт от ${price} рублей в одну сторону` : ""}: ${row.t[i]}`}
                 >
                   <span class="badge">{LABELS[code]}</span>
                   <span class="cell-mo" aria-hidden="true">{['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'][i]}</span>
-                  {isBest && <span class="best-mark" aria-hidden="true">★</span>}
-                  {isWorst && <span class="worst-mark" aria-hidden="true">✕</span>}
+
+                  {isWorst && <span class="worst-mark" aria-hidden="true">×</span>}
                   {price && <span class="price-mini" aria-hidden="true">{Math.round(price / 1000)}к</span>}
                 </td>
               );
@@ -301,18 +295,28 @@ const ldJson = {
         ))}
       </tbody>
     </table>
-    <p class="empty-state" id="emptyState" hidden>Ничего не найдено. Попробуй другой запрос или сбрось фильтры.</p>
+    <section class="empty-state" id="emptyState" hidden aria-labelledby="emptySeasonTitle">
+      <h2 id="emptySeasonTitle">Ничего не найдено</h2>
+      <p>Проверьте название страны или региона. Если даты уже известны, выберите месяц поездки.</p>
+      <nav class="empty-months" aria-label="Поездки по месяцам">
+        {tripMonths.map((month, i) => {
+          const peak = destinationRows.filter(row => row.r[i] === 'P').length;
+          return <a href={`/trips/${month.slug}/`}>
+            <strong>{MONTH_NAMES[i]}</strong>
+            <span>Пик сезона · {peak} {NOUN.direction(peak)}</span>
+          </a>;
+        })}
+      </nav>
+    </section>
   </div>
 
   <p class="climate-disclaimer">
-    Классические сезоны дождей и муссонов <strong>сдвинулись на 2–3 недели</strong> относительно «учебников» 2010-х. Цены — самые дешёвые билеты в одну сторону из Москвы.
+    Классические сезоны дождей и муссонов <strong>сдвинулись на 2–3 недели</strong> относительно «учебников» 2010-х. {hasPrices && 'Показаны самые дешёвые билеты в одну сторону из Москвы.'}
   </p>
 
   <footer class="table-footer">
-    * Пик = идеальные условия · Хорошо = отлично, меньше толп · Нормально = можно, есть нюансы · Плохо = дожди/жара/холод критичны · Закрыт = инфраструктура не работает<br />
-    * Виза и бюджет — для россиян на 2026 год. eVisa = онлайн без посещения консульства<br />
-    * Бюджет: $ до ~$1500/нед · $$ $1500–3000/нед · $$$ от $3000/нед (перелёт + проживание + еда)<br />
-    * ★ — лучший месяц по строке · ✕ — худший · цены в углу = тысяч рублей за билет в одну сторону из Москвы
+    <p>{hasPrices && 'Цены указаны в тысячах рублей за перелёт из Москвы в одну сторону. '}Бюджет на неделю с перелётом, проживанием и питанием — до 1 500 $ ($), 1 500–3 000 $ ($$), свыше 3 000 $ ($$$).</p>
+    <p>Условия въезда указаны для граждан России. eVisa оформляется онлайн.</p>
   </footer>
 
   <section class="faq" aria-label="Методология">
@@ -335,16 +339,17 @@ const ldJson = {
         <dd>Критичные условия: сезон дождей, экстремальная жара или холод. Не рекомендуется без веской причины.</dd>
       </div>
     </dl>
-    <h2 style="margin-top:2rem">Когда лучше ехать в путешествие из России в 2026?</h2>
+    <p>Зимой для пляжной поездки выбирают Таиланд и Мальдивы, летом — Турцию и Грузию. За цветением сакуры в Японию и Корею едут весной, а за осенней листвой в Японию — в ноябре.</p>
+    <h2>Когда лучше ехать в путешествие из России в 2026?</h2>
     <p>Зависит от направления и того, что ты ищешь. Для <strong>пляжного отдыха зимой</strong> (декабрь–февраль) лучшие варианты — Таиланд, Бали (апрель–октябрь сухой сезон), Доминикана, Мальдивы, ОАЭ, Куба. <strong>Летом без визы</strong> — Грузия, Армения, Турция, Узбекистан, Казахстан, Кыргызстан. <strong>Осенью</strong> — Япония (момидзи в ноябре), Канада (foliage в Квебеке в октябре), Чили (март–апрель в Патагонии). <strong>Весной</strong> — Узбекистан в апреле, цветение сакуры в Японии и Корее.</p>
 
-    <h2 style="margin-top:1.5rem">Куда поехать без визы или с eVisa?</h2>
+    <h2>Куда поехать без визы или с eVisa?</h2>
     <p><strong>Без визы для россиян:</strong> <a href="/turkey/">Турция</a>, <a href="/georgia/">Грузия</a>, <a href="/armenia/">Армения</a>, <a href="/uzbekistan/">Узбекистан</a>, <a href="/kazakhstan/">Казахстан</a>, <a href="/kyrgyzstan/">Кыргызстан</a>, <a href="/uae/">ОАЭ</a>, <a href="/thailand/">Таиланд</a>, <a href="/vietnam/">Вьетнам</a>, <a href="/maldives/">Мальдивы</a>, <a href="/south-africa/">ЮАР</a>, <a href="/morocco/">Марокко</a>, <a href="/cuba/">Куба</a>, <a href="/dominican-republic/">Доминикана</a>, <a href="/mexico/">Мексика</a>, <a href="/chile-patagonia/">Чили</a>, <a href="/switzerland/">Швейцария</a> по Шенгену.<br /><strong>С eVisa онлайн:</strong> <a href="/bali/">Индонезия (Бали)</a>, <a href="/sri-lanka/">Шри-Ланка</a>, <a href="/india-goa/">Индия (Гоа)</a>, <a href="/kenya/">Кения</a>, <a href="/egypt/">Египет</a>, <a href="/south-korea/">Южная Корея</a>, <a href="/tajikistan/">Таджикистан</a>.<br /><strong>Стандартная виза:</strong> <a href="/japan/">Япония</a>, страны Шенгена, <a href="/canada-east/">Канада</a>, <a href="/australia-north/">Австралия</a>.</p>
     <p class="faq-hubs"><a href="/visa/"><strong>Все визовые требования по странам</strong></a> · <a href="/countries/"><strong>Каталог всех 70+ направлений</strong></a></p>
 
     <p class="faq-note">Виза и бюджет актуальны для граждан России на 2026 год. Всегда уточняйте визовые требования на сайте консульства перед покупкой билетов.</p>
 
-    <h2 style="margin-top:1.5rem">Что взять в поездку</h2>
+    <h2>Что взять в поездку</h2>
     <p>Чек-листы по 70+ странам и 12 месяцам — одежда под погоду, документы, аптечка, техника, переходник. <a href="/packing/"><strong>Открыть чек-листы поездок</strong></a></p>
   </section>
 
@@ -352,10 +357,10 @@ const ldJson = {
 
   <div class="footer-contribute">
     <p>
-      <strong>Open Source проект о путешествиях.</strong> Знаешь направление которого здесь нет?<br />
+      <strong>Open Source проект о путешествиях.</strong> Знаешь направление, которого здесь нет?<br />
       Добавь регион, раздел или исправь данные — любой вклад приветствуется.
     </p>
-    <a class="contribute-btn" href="https://github.com/nzaytsevmy/traveltribe-feedback" target="_blank" rel="noopener">Contribute on GitHub</a>
+    <a class="contribute-btn" href="https://github.com/nzaytsevmy/traveltribe-feedback" target="_blank" rel="noopener">Предложить исправление</a>
   </div>
   </main>
 
@@ -402,6 +407,7 @@ const ldJson = {
 </Layout>
 
 <script>
+import { journalTypography } from '../utils/typo.js';
 // Идемпотентная инициализация: на первой загрузке И после каждого SPA-перехода
 // ClientRouter (иначе вся интерактивность таблицы умирала при навигации внутри сайта).
 function _seasonsInit() {
@@ -550,13 +556,13 @@ function openPanel(cell) {
   // Status badge
   const status = document.getElementById('panelStatus');
   let statusText = '';
-  if (cell.classList.contains('peak')) statusText = '● Пик сезона';
-  else if (cell.classList.contains('good')) statusText = '● Хорошо';
-  else if (cell.classList.contains('ok')) statusText = '● Нормально';
-  else if (cell.classList.contains('bad')) statusText = '● Плохо';
-  else if (cell.classList.contains('off')) statusText = '· Закрыт / нет смысла';
-  if (isBest) statusText += ' · ★ Лучший месяц по году';
-  if (isWorst && !isBest) statusText += ' · ✕ Худший месяц по году';
+  if (cell.classList.contains('peak')) statusText = 'Пик сезона';
+  else if (cell.classList.contains('good')) statusText = 'Хорошо';
+  else if (cell.classList.contains('ok')) statusText = 'Нормально';
+  else if (cell.classList.contains('bad')) statusText = 'Плохо';
+  else if (cell.classList.contains('off')) statusText = 'Закрыто';
+  if (isBest) statusText += ' · Лучший месяц года';
+  if (isWorst && !isBest) statusText += ' · Худший месяц года';
   status.textContent = statusText;
   status.className = 'panel-status';
   if (cell.classList.contains('peak')) status.classList.add('s-peak');
@@ -565,7 +571,7 @@ function openPanel(cell) {
   else if (cell.classList.contains('bad')) status.classList.add('s-bad');
   else if (cell.classList.contains('off')) status.classList.add('s-off');
 
-  document.getElementById('panelText').textContent = text;
+  document.getElementById('panelText').textContent = journalTypography(text);
 
   toggleBlock('panelEvent', 'panelEventText', event);
   toggleBlock('panelNote', 'panelNoteText', note);
@@ -585,19 +591,29 @@ function openPanel(cell) {
 
   // Aviasales
   const avBtn = document.getElementById('panelAviasales');
-  if (iata) {
-    const yr = monthIdx >= new Date().getMonth() ? new Date().getFullYear() : new Date().getFullYear() + 1;
+  // Элемент один, маршрут меняется. Трекер должен взять новый базовый URL до клика.
+  delete avBtn.dataset.ctaPrepared;
+  delete avBtn.dataset.attributionHref;
+  delete avBtn.dataset.impressionWatched;
+  avBtn.dataset.destination = slug || '';
+  if (/^[A-Z]{3}$/.test(iata)) {
     const mm = String(monthIdx + 1).padStart(2, '0');
     avBtn.href = atob('aHR0cHM6Ly9hdmlhc2FsZXMudHBrLm14L0pDU1BsQzE3P2VyaWQ9MlZ0enF4a240TEYmc3ViX2lkPXNlYXNvbnNfcGFuZWwmdT0=') + encodeURIComponent(`https://www.aviasales.ru/search/MOW15${mm}${iata}1`);
     // Анкор с выгодой и цифрой вместо бренда: цена уже посчитана выше для
     // блока panelPrice, берём её же — «Найти билет от 18 000 ₽» кликают охотнее,
     // чем «Найти билет на Aviasales».
+    avBtn.classList.toggle("panel-cta-primary", Boolean(price));
     avBtn.textContent = price
       ? `Найти билет от ${parseInt(price, 10).toLocaleString('ru-RU')}\u00A0₽`
       : 'Найти билет на эти даты';
+    avBtn.dataset.ctaId = 'seasons_panel';
+    avBtn.dataset.placement = 'seasons_panel';
     avBtn.removeAttribute('hidden');
+    document.dispatchEvent(new CustomEvent('tt:affiliate-links-updated'));
   } else {
     avBtn.setAttribute('hidden', '');
+    avBtn.setAttribute('href', '#');
+    delete avBtn.dataset.ctaId;
   }
 
   // Ссылка вглубь сайта — хаб страны (визы, сезоны, бюджет, гайды). Есть у всех 70.
@@ -732,234 +748,6 @@ document.addEventListener('astro:page-load', _seasonsInit);
 </script>
 
 <style>
-/* ════════ ТАБЛО ВЫЛЕТОВ — страница-терминал ════════
-   Переопределяем alias-токены в пределах #main и панели на фиксированную
-   тёмную палитру → страница всегда тёмная независимо от темы сайта
-   (Nav/Footer следуют теме). Янтарь = акцент вместо золота. */
-#main, .cell-panel, .panel-overlay {
-  --bg:#fbfbfa; --bg2:#f6f7f6; --bg3:#e9ebec;
-  --line:#d9dbde;
-  --gold:#1d40ae; --gold-dim:#1d40ae; --gold-glow:rgba(29,64,174,.10);
-  --text:#15171a; --text-dim:#52565c; --text-faint:#5c626b;   /* WCAG AA на светлом */
-  /* мягкие тинты вместо насыщенных блоков — элегантнее на десктопе (текст на ячейках тёмный) */
-  --peak:#8fb89c; --good:#9bb4ce; --ok:#dcc089; --bad:#d3a293; --off:#eceadf;
-  /* *-text для тегов/статусов — тёмные, контрастные на светлом (WCAG AA) */
-  --peak-text:#1f6b40; --good-text:#2a5f86; --ok-text:#8a5e1e; --bad-text:#8f3f2e;
-}
-#main {
-  background: var(--bg); color: var(--text);
-  font-family: var(--ff-mono);
-  padding-bottom: 3rem;
-}
-/* длинный текст — обычным шрифтом для читаемости, табло-моно только в «консоли» */
-.faq, .faq *, .climate-disclaimer, .table-footer,
-.footer-contribute, .footer-contribute *,
-.panel-text, .panel-block p { font-family: var(--ff-body); }
-
-.controls {
-  max-width: 1400px; margin: 0 auto 2rem; padding: 0 clamp(1rem, 4vw, 3rem);
-  display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center;
-}
-.search-input {
-  background: var(--bg2); border: 1px solid var(--line); color: var(--text);
-  font-family: var(--ff-body); font-size: 1rem;  /* iOS Safari: ≥16px, иначе zoom при тапе */
-  padding: 0.5rem 0.9rem; border-radius: 3px; min-width: 240px; min-height: 44px;
-  transition: border-color 0.2s;
-}
-.search-input:focus { outline: none; border-color: var(--gold-dim); }
-.search-input::placeholder { color: var(--text-faint); }
-.controls-label { color: var(--gold-dim); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; margin: 0 0.4rem 0 0.8rem; }
-.month-btn, .reset-btn {
-  background: transparent; border: 1px solid var(--line); color: var(--text-dim);
-  font-family: var(--ff-body); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase;
-  padding: 0.45rem 0.9rem; min-height: 44px; display: inline-flex; align-items: center;
-  border-radius: 3px; cursor: pointer; transition: all 0.2s;
-}
-.month-btn:hover, .reset-btn:hover { border-color: var(--gold-dim); color: var(--text); }
-.month-btn.active { background: var(--gold); border-color: var(--gold); color: #fff; font-weight: 500; }
-.reset-btn { margin-left: 0.5rem; }
-
-.legend { max-width: 1400px; margin: 0 auto 1.25rem; padding: 0.7rem clamp(1rem, 4vw, 3rem); display: flex; flex-wrap: wrap; gap: 0.5rem 1.1rem; align-items: center; }
-.legend-item { display: flex; align-items: center; gap: 0.45rem; font-size: 0.72rem; color: var(--text-dim); }
-.legend .dot { width: 14px; height: 14px; border-radius: var(--radius-2); flex-shrink: 0; box-shadow: none; }
-
-.best-mark { color: var(--peak); font-size: 0.85rem; line-height: 1; }
-.worst-mark { color: var(--bad); font-size: 0.85rem; line-height: 1; }
-
-.table-wrap {
-  max-width: 1400px; margin: 0 auto; overflow: auto; max-height: calc(100vh - 220px);
-  border: 1px solid var(--line); border-radius: 4px; background: var(--bg2); position: relative; z-index: 1;
-}
-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; min-width: 900px; }
-
-thead tr:first-child th {
-  position: sticky; top: 0; z-index: 10;
-  background: var(--bg3); border-bottom: 1px solid var(--line);
-  padding: 1rem 0.6rem; font-weight: 400; font-size: 0.65rem;
-  letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint);
-  cursor: default;
-}
-thead tr:first-child th:first-child { text-align: left; padding-left: 1.2rem; min-width: 240px; position: sticky; left: 0; z-index: 11; border-right: 1px solid var(--line); box-shadow: 6px 0 10px -8px rgba(0, 0, 0, 0.10); }
-.month-header { text-align: center; min-width: 56px; border-left: 1px solid color-mix(in oklch, var(--line) 55%, transparent); transition: background 0.15s, color 0.15s; color: var(--text); }
-.month-header.is-current { color: var(--text) !important; background: var(--gold-glow); box-shadow: inset 0 -2px 0 var(--gold); font-weight: 800; }
-.month-header.hover-col { background: rgba(29,64,174,0.10); color: var(--text); }
-
-tbody tr { border-bottom: 1px solid var(--line); transition: background 0.15s; }
-tbody tr:last-child { border-bottom: none; }
-tbody tr:hover { background: rgba(29,64,174,0.03); }
-
-.group-header td {
-  background: var(--bg3); color: var(--text); font-family: var(--ff-mono);
-  font-size: 0.82rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase;
-  padding: 0.7rem 1.2rem; position: sticky; left: 0;
-  border-bottom: 1px solid var(--line); border-top: 1px solid var(--line);
-}
-
-.region-cell {
-  padding: 0.45rem 1rem 0.45rem 1.2rem; color: var(--text); font-weight: 400; line-height: 1.25;
-  min-width: 220px; max-width: 240px; vertical-align: middle; position: sticky; left: 0;
-  background: var(--bg2); z-index: 2; border-right: 1px solid var(--line);
-  box-shadow: 6px 0 10px -8px rgba(0, 0, 0, 0.10);   /* приподнимаем липкий столбец */
-}
-.region-link { color: var(--text); border-bottom: 1px dashed rgba(29,64,174,0.4); transition: color 0.2s, border-color 0.2s; }
-.region-link:hover { color: var(--gold); border-color: var(--gold); }
-.region-sub { color: var(--text-faint); font-size: 0.68rem; display: block; margin-top: 0.08rem; }
-.tags { display: flex; gap: 0.3rem; margin-top: 0.3rem; flex-wrap: wrap; }
-
-.cell {
-  text-align: center; vertical-align: middle; padding: 0;
-  height: 38px; box-sizing: border-box;
-  position: relative; cursor: pointer;
-  border: 2px solid var(--bg);            /* зазор между плитками = фон страницы */
-  border-radius: 3px; background-clip: padding-box;
-  transition: filter 0.15s var(--ease-out);
-}
-.cell:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; z-index: 3; }
-
-/* Плоские плитки статуса (брендбук: без градиентов/глянца) */
-.cell.peak { background: var(--peak); }
-.cell.good { background: var(--good); }
-.cell.ok   { background: var(--ok); }
-.cell.bad  { background: var(--bad); }
-.cell.off  { background: var(--off); }
-
-/* точка-глиф не нужна — тайл и есть сигнал (контекст — в aria-label/панели) */
-.cell .badge { display: none; }
-.cell-mo { display: none; }   /* инициал месяца — только на мобайле (десктоп-шапка несёт месяцы) */
-
-.cell:hover { filter: brightness(1.18) saturate(1.1); z-index: 2; }
-
-/* Лучший месяц — золотое кольцо */
-.cell.is-best { box-shadow: inset 0 0 0 2px var(--gold); z-index: 1; }
-/* Худший месяц — приглушённый ✕ */
-.cell.is-worst::after {
-  content: "✕"; position: absolute; top: 1px; right: 3px;
-  font-size: 0.55rem; line-height: 1; color: rgba(27,25,20,.55); pointer-events: none;
-}
-.cell .best-mark, .cell .worst-mark { display: none; }
-
-/* Гайд текущего месяца убран 2026-05-23: на мобиле (ячейки в столбик) превращался
-   в разбросанные золотые полосы. Текущий месяц виден по активной кнопке-месяцу. */
-
-/* Цена — на лучшей ячейке всегда, на остальных при hover/focus */
-.cell .price-mini {
-  position: absolute; bottom: 2px; left: 0; right: 0; text-align: center;
-  font-family: var(--ff-mono); font-size: 0.56rem; font-weight: 700; letter-spacing: -0.02em;
-  color: var(--text);
-  pointer-events: none; opacity: 0; transition: opacity 0.15s; z-index: 1;
-}
-.cell.is-best .price-mini,
-.cell:hover .price-mini,
-.cell:focus-visible .price-mini { opacity: 1; }
-/* «Не сезон» — светлая плитка → тёмный текст/значки */
-.cell.off .price-mini { color: var(--text-dim); }
-.cell.off.is-worst::after { color: var(--text-dim); }
-
-.cell.col-highlight { filter: brightness(1.14); }
-.month-header.col-highlight { background: var(--gold-glow); color: var(--gold) !important; }
-tbody tr td.cell.dimmed { opacity: 0.28; }
-
-.empty-state { padding: 3rem 1.5rem; text-align: center; color: var(--text-faint); font-size: 0.85rem; }
-
-.climate-disclaimer {
-  max-width: 1400px; margin: 1.5rem auto 0; padding: 1rem clamp(1rem, 4vw, 3rem);
-  font-size: 0.78rem; color: var(--text-dim); line-height: 1.7;
-  border-left: 2px solid var(--gold-dim); background: rgba(29,64,174,0.04);
-}
-.climate-disclaimer strong { color: var(--text); font-weight: 700; }
-
-.table-footer {
-  max-width: 1400px; margin: 1.5rem auto 0; padding: 0 clamp(1rem, 4vw, 3rem);
-  color: var(--text-faint); font-size: 0.75rem; line-height: 1.8;
-}
-
-/* ─── FAQ ─── */
-.faq { max-width: 1400px; margin: 0 auto; padding: 3rem clamp(1rem, 4vw, 3rem); border-top: 1px solid var(--line); }
-.faq h2 { font-family: var(--ff-display); font-size: 1.6rem; font-weight: 300; color: var(--text); margin-bottom: 1.5rem; }
-.faq dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.2rem; margin-bottom: 1.5rem; }
-.faq dl > div { background: var(--bg2); padding: 1rem 1.2rem; border-radius: 3px; }
-.faq dt { font-size: 0.82rem; font-weight: 500; margin-bottom: 0.4rem; display: flex; align-items: center; gap: 0.5rem; }
-.faq dd { color: var(--text-dim); font-size: 0.78rem; line-height: 1.6; margin: 0; }
-.faq p { color: var(--text-dim); font-size: 0.85rem; line-height: 1.7; margin-bottom: 1rem; }
-.faq p strong { color: var(--text); font-weight: 500; }
-.dot-peak { color: #22c55e; }
-.dot-good { color: #4a9eff; }
-.dot-ok   { color: #f59e0b; }
-.dot-bad  { color: #ef4444; }
-.faq-note { font-size: 0.75rem; color: var(--text-faint); line-height: 1.6; }
-.faq a { color: var(--gold); text-decoration: underline; text-decoration-color: var(--gold-dim); text-underline-offset: 2px; }
-.faq a:hover { color: var(--gold-dim); }
-.faq-hubs { margin-top: 0.4rem; }
-
-header {
-  max-width: 1400px; margin: 0 auto 2rem; padding: 2.4rem clamp(1rem, 4vw, 3rem) 0;
-  display: flex; flex-direction: column; gap: 0.5rem;
-}
-h1 {
-  /* ⛔ Антиква, а не моноширинный. Весь #main здесь набран моноширинным ради
-     таблицы месяцев — и заголовок утащило туда же: он выглядел строкой из
-     терминала, а не заголовком дневника. Таблицу не трогаем, она так и
-     задумана; поправлен только заголовок. */
-  font-family: var(--ff-head, var(--ff-display)); font-size: clamp(2rem, 6vw, 4.6rem); font-weight: 700;
-  letter-spacing: -0.03em; line-height: 0.94; text-transform: uppercase;
-}
-h1 em { color: var(--gold); font-style: normal; }
-.subtitle { color: var(--gold-dim); font-size: 0.82rem; margin-top: 0.7rem; }
-.seasons-byline { font-size: 0.76rem; color: var(--text-faint); margin-top: 0.6rem; letter-spacing: 0.01em; }
-.seasons-byline a { color: var(--text-dim); text-decoration: underline; text-decoration-color: rgba(86,82,74,0.5); text-underline-offset: 2px; }
-.seasons-byline a.byline-author { color: var(--gold); text-decoration: underline; text-decoration-color: rgba(29,64,174,0.5); text-underline-offset:.22em; }
-.seasons-byline .byline-fresh { color: var(--text-faint); }
-
-/* Answer-first TL;DR — прямой ответ + как читать таблицу (критичный контент в начале) */
-.seasons-tldr { max-width: 1400px; margin: 0 auto 1.5rem; padding: 0 clamp(1rem, 4vw, 3rem); }
-.tldr-box {
-  border-left: 3px solid var(--gold); background: rgba(245,166,35,0.05);
-  padding: 0.9rem 1.15rem; border-radius: 0 var(--radius-3, 6px) var(--radius-3, 6px) 0;
-}
-.tldr-box p { font-family: var(--ff-body); color: var(--text-dim); font-size: 0.92rem; line-height: 1.6; margin: 0; }
-.tldr-box p + p { margin-top: 0.5rem; }
-.tldr-box strong { color: var(--text); font-weight: 600; }
-
-.mission { max-width: 1400px; margin: 0 auto 1.5rem; padding: 0 clamp(1rem, 4vw, 3rem); display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
-.mission-note { font-size: 0.78rem; color: var(--text-dim); font-weight: 500; }
-.mission-sep { color: var(--gold-dim); font-size: 0.8rem; }
-
-.footer-contribute {
-  max-width: 1400px; margin: 3rem auto 0; padding: 2rem 2.5rem;
-  background: var(--bg2); border: 1px solid var(--line); border-radius: 4px;
-  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1.5rem;
-  position: relative; overflow: hidden;
-}
-.footer-contribute::before { content: ""; position: absolute; top: -1px; left: 0; right: 0; height: 1px; background: var(--gold); }
-.footer-contribute p { font-size: 0.85rem; color: var(--text-dim); line-height: 1.6; max-width: 600px; }
-.footer-contribute p strong { color: var(--text); font-weight: 400; font-family: var(--ff-display); font-size: 1.4rem; display: block; margin-bottom: 0.3rem; }
-.contribute-btn {
-  font-size: 0.78rem; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--gold); border: 1px solid rgba(29,64,174,0.35); background: rgba(29,64,174,0.08);
-  padding: 10px 20px; border-radius: 3px; white-space: nowrap; transition: background 0.2s, box-shadow 0.2s;
-}
-.contribute-btn:hover { background: var(--gold-glow); border-color: var(--gold); }
-
 /* ─── Side-panel (desktop) / Bottom-sheet (mobile) ─── */
 .panel-overlay {
   position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 998;
@@ -971,7 +759,7 @@ h1 em { color: var(--gold); font-style: normal; }
 .cell-panel {
   position: fixed; top: 0; right: 0; bottom: 0; width: clamp(360px, 36vw, 480px);
   background: var(--bg2); border-left: 1px solid var(--line); z-index: 999;
-  transform: translateX(100%); transition: transform 0.25s ease;
+  transform: translateX(100%); transition: transform 180ms ease-out;
   display: flex; flex-direction: column; overflow: hidden;
 }
 .cell-panel.is-open { transform: translateX(0); }
@@ -988,14 +776,14 @@ h1 em { color: var(--gold); font-style: normal; }
   flex-shrink: 0;
 }
 .panel-header h2 {
-  font-family: var(--ff-mono); font-size: 1.15rem; font-weight: 600;
-  letter-spacing: -0.01em; text-transform: uppercase;
+  font-family: var(--ff-display); font-size: 1.65rem; font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--text); line-height: 1.2; margin: 0;
 }
 .panel-header p { color: var(--text-faint); font-size: 0.78rem; margin: 0; }
 .panel-close {
   background: transparent; border: 1px solid var(--line); color: var(--text-dim);
-  width: 44px; height: 44px; border-radius: 3px; cursor: pointer;
+  width: 44px; height: 44px; border-radius: 0; cursor: pointer;
   font-size: 1.4rem; line-height: 1; padding: 0; transition: all 0.2s;
 }
 .panel-close:hover { border-color: var(--gold-dim); color: var(--text); }
@@ -1007,13 +795,9 @@ h1 em { color: var(--gold); font-style: normal; }
 .panel-status {
   display: inline-block; align-self: flex-start;
   font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase;
-  padding: 0.3rem 0.7rem; border-radius: 20px; border: 1px solid;
+  padding: 0.3rem 0.7rem; border-radius: 0; border: 1px solid;
 }
-.s-peak { color: var(--peak); border-color: rgba(34,197,94,0.4); background: rgba(34,197,94,0.08); }
-.s-good { color: var(--good); border-color: rgba(74,158,255,0.4); background: rgba(74,158,255,0.08); }
-.s-ok   { color: var(--ok);   border-color: rgba(245,158,11,0.4); background: rgba(245,158,11,0.08); }
-.s-bad  { color: var(--bad);  border-color: rgba(239,68,68,0.4);  background: rgba(239,68,68,0.08); }
-.s-off  { color: var(--off);  border-color: var(--line); }
+.panel-status { color:var(--ink); font-family:var(--ff-mono); border-radius:0; }
 
 .panel-text { color: var(--text); font-size: 0.92rem; line-height: 1.6; margin: 0; }
 
@@ -1025,11 +809,11 @@ h1 em { color: var(--gold); font-style: normal; }
 .panel-block-label { font-size: 0.65rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-faint); }
 .panel-block p { color: var(--text-dim); font-size: 0.85rem; line-height: 1.55; margin: 0; }
 .panel-block p strong { color: var(--text); font-weight: 500; }
-.panel-event { border-left-color: var(--good); }
+.panel-event { border-left-color: var(--ink); }
 .panel-note { border-left-color: var(--gold); }
 .panel-note p { color: var(--text); font-style: italic; }
-.panel-negative { border-left-color: var(--bad); }
-.panel-price { border-left-color: var(--peak); }
+.panel-negative { border-left-color: var(--ink); }
+.panel-price { border-left-color: var(--ink); }
 
 .panel-footer {
   flex-shrink: 0;
@@ -1039,7 +823,7 @@ h1 em { color: var(--gold); font-style: normal; }
 .panel-cta-row { display: flex; gap: 0.5rem; }
 .panel-cta {
   display: flex; align-items: center; justify-content: center;
-  text-align: center; padding: 0.75rem 1rem; border-radius: 3px;
+  text-align: center; padding: 0.75rem 1rem; border-radius: 0;
   font-size: 0.85rem; letter-spacing: 0.04em; text-decoration: none;
   transition: all 0.2s; cursor: pointer; font-family: var(--ff-body); border: 1px solid;
 }
@@ -1053,77 +837,9 @@ h1 em { color: var(--gold); font-style: normal; }
 }
 .panel-cta-secondary:hover { color: var(--text); border-color: var(--gold-dim); }
 
-@media (max-width: 700px) {
-  #main { overflow-wrap: anywhere; }
-
-  .controls {
-    position: sticky; top: 64px; z-index: 80; background: var(--bg);
-    border-bottom: 1px solid var(--line); margin-bottom: 0;
-    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
-    padding: 0.5rem 1rem; gap: 0.35rem;
-  }
-  .controls::-webkit-scrollbar { display: none; }
-  .controls-label, .month-btn, .reset-btn { flex-shrink: 0; }
-  .search-input { min-width: 140px; max-width: 200px; flex-shrink: 0; }
-  .legend { margin-top: 1rem; gap: 0.7rem; }
-
-  /* ─── Web design 2026: таблица → карточки регионов. Card pattern вместо
-     горизонтального скролла (UX Movement 2026), вертикальный скролл, тач ≥44px. ─── */
-  .table-wrap { margin: 0; border: none; border-radius: 0; max-height: none; overflow: visible; }
-  #mainTable { min-width: 0; width: 100%; display: block; }
-  #mainTable thead { display: none; }              /* десктоп-шапка месяцев не нужна — инициалы на тайлах */
-  #mainTable tbody { display: block; }
-  .group-header td { position: static; display: block; padding: 0.75rem clamp(0.85rem, 4vw, 1.1rem); }
-
-  /* строка региона → карточка-грид: инфо сверху, ниже тайлы месяцев 6×2 */
-  #tbody tr:not(.group-header) {
-    display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 5px;
-    padding: 0.85rem clamp(0.85rem, 4vw, 1.1rem) 1.05rem;
-    border-bottom: 1px solid var(--line);
-  }
-  .region-cell {
-    grid-column: 1 / -1;
-    position: static; min-width: 0; max-width: none;
-    background: transparent; box-shadow: none; border: none;
-    padding: 0 0 0.6rem; margin: 0;
-    display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.55rem;
-    font-size: 1rem;
-  }
-  .region-cell .region-sub { display: inline; margin: 0; font-size: 0.78rem; }
-  .region-cell .tags { flex-basis: 100%; margin: 0.2rem 0 0; gap: 0.3rem; }
-  /* поиск/фильтр прячут строки через [hidden]; display:grid выше перебивал бы
-     UA-правило [hidden]{display:none} → возвращаем приоритет скрытию */
-  #mainTable tr[hidden] { display: none !important; }
-  /* .tag — берётся глобальный mobile override (0.78rem ≈ 12.5px) для Yandex Mobile-Friendly */
-  .month-btn { padding: 0.5rem 0.7rem; font-size: 0.82rem; min-height: 44px; }
-  .footer-contribute { margin-top: 2rem; padding: 1.5rem; }
-
-  /* Mobile: bottom-sheet */
-  .cell-panel {
-    top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-height: 82vh;
-    border-left: none; border-top: 1px solid var(--line);
-    border-radius: 12px 12px 0 0;
-    transform: translateY(100%);
-  }
-  .cell-panel.is-open { transform: translateY(0); }
-  .panel-header { padding: 1rem 1rem 0.8rem; gap: 0.2rem 0.6rem; }
-  .panel-header h2 { font-size: 1.15rem; }
-  .panel-body { padding: 0.9rem 1rem; gap: 0.6rem; }
-  .panel-footer { padding: 0.8rem 1rem 1.2rem; }
-
-  /* квадратные тач-тайлы (~55px ≥44px на 360–430px), инициал месяца сверху */
-  #tbody tr:not(.group-header) .cell {
-    min-width: 0; height: auto; aspect-ratio: 1; border-width: 1px; border-radius: 8px;
-  }
-  .cell-mo {
-    display: block; position: absolute; top: 4px; left: 0; right: 0; text-align: center;
-    font-family: var(--ff-mono); font-size: 0.6rem; letter-spacing: 0.02em;
-    color: rgba(27,25,20,.78); pointer-events: none;
-  }
-  .cell .price-mini { bottom: 4px; font-size: 0.62rem; }
-  .cell.is-best::after, .cell.is-worst::after { top: 3px; right: 4px; font-size: 0.62rem; }
-  .empty-state { padding: 2rem 1rem; }
+@media (max-width: 760px) {
+  .cell-panel { top:auto; left:0; width:100%; max-height:82svh; border-left:none; border-top:1px solid var(--ink); transform:translateY(100%); }
+  .cell-panel.is-open { transform:translateY(0); }
+  .panel-header,.panel-body,.panel-footer { padding:1rem; }
 }
 </style>

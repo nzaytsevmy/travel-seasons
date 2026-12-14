@@ -59,39 +59,41 @@ test('2. шапка видна поверх кадра, а не под ним', 
 });
 
 test('3. текст поверх кадра читается по контрасту', async ({ page }) => {
-  // ⛔ Со слабой вуалью белый заголовок на светлом небе давал 2,35 к 1 при
-  //    норме 3,0 для крупного текста, а подпись — 3,90 при норме 4,5.
-  //    Средний цвет фона тут врёт: хватает светлого пятна размером в слово.
+  await page.addInitScript(() => localStorage.setItem('tt_consent', 'denied'));
   await page.goto('/');
-  await page.waitForTimeout(600);
-
-  const цели = [
-    { имя: 'заголовок', с: '.h1',  норма: 3.0 },
-    { имя: 'подпись',   с: '.sub', норма: 4.5 },
-    { имя: 'разделы',   с: '.vi-l', норма: 4.5 },
-  ];
-
-  for (const ц of цели) {
-    const узел = page.locator(ц.с).first();
-    if (!(await узел.count())) continue;
-    const цвет = await узел.evaluate((e) => getComputedStyle(e).color);
-    expect(цвет, `${ц.имя}: цвет поверх кадра обязан быть задан явно`).toMatch(/rgb/);
-
-    const кор = await узел.boundingBox();
-    if (!кор || кор.width < 4 || кор.height < 4) continue;
-
-    // Снимаем фон под текстом, спрятав сам текст.
-    await узел.evaluate((e) => { (e as HTMLElement).style.visibility = 'hidden'; });
-    const снимок = await page.screenshot({
-      clip: { x: Math.max(0, кор.x), y: Math.max(0, кор.y),
-              width: Math.min(кор.width, 400), height: Math.min(кор.height, 50) },
-    });
-    await узел.evaluate((e) => { (e as HTMLElement).style.visibility = ''; });
-
-    const к = await худшийКонтраст(снимок, цвет);
-    expect(к, `${ц.имя}: контраст к самому светлому месту кадра под ним`)
-      .toBeGreaterThanOrEqual(ц.норма);
-  }
+  await page.locator('.manifest .hero-ph').evaluate((img: HTMLImageElement) => img.decode());
+  await page.evaluate(() => document.fonts.ready);
+  // Считаем фон каждой строки, без ограничения площади первого элемента.
+  const selector = '.sw-head .wm, .sw-head #navmenu > ul > li > a, .sw-head #navmenu > ul > li > details > summary, .manifest .h1, .manifest .sub, .manifest .vi-l';
+  const geometry = await page.locator(selector).evaluateAll(nodes => nodes.flatMap(node => {
+    if (!node.getClientRects().length) return [];
+    const result = [];
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const text = walker.currentNode;
+      if (!text.textContent?.trim()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const color = getComputedStyle(text.parentElement!).color;
+      for (const rect of range.getClientRects()) {
+        if (rect.width && rect.height) result.push({ x: rect.x, y: rect.y,
+          width: rect.width, height: rect.height, color, label: text.textContent });
+      }
+    }
+    return result;
+  }));
+  expect(geometry.length).toBeGreaterThanOrEqual(10);
+  const hidden = await page.addStyleTag({ content: selector + ' { visibility:hidden!important }' });
+  try {
+    const shot = await page.screenshot({ scale: 'css', animations: 'disabled' });
+    for (const line of geometry) {
+      const left = Math.max(0, Math.floor(line.x));
+      const top = Math.max(0, Math.floor(line.y));
+      const area = { left, top, width: Math.ceil(line.x + line.width) - left, height: Math.ceil(line.y + line.height) - top };
+      const sample = await sharp(shot).extract(area).png().toBuffer();
+      expect(await худшийКонтраст(sample, line.color), line.label).toBeGreaterThanOrEqual(4.5);
+    }
+  } finally { await hidden.evaluate(el => el.remove()); }
 });
 
 test('4. первый экран не даёт сдвига разметки', async ({ page }) => {
@@ -128,7 +130,7 @@ async function худшийКонтраст(png: Buffer, цветТекста: s
   const к = info.channels;
   const текст = яркость(разобратьЦвет(цветТекста));
   let худший = 21;
-  for (let i = 0; i + к <= data.length; i += к * 4) {
+  for (let i = 0; i + к <= data.length; i += к) {
     const c = контраст(яркость([data[i], data[i + 1], data[i + 2]]), текст);
     if (c < худший) худший = c;
   }

@@ -1,0 +1,5 @@
+---
+interface Props { active: boolean; class: string }
+const { active, class: name } = Astro.props;
+---
+{active ? <div class={name}><slot /></div> : <slot />}

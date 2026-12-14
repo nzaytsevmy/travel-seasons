@@ -1,0 +1,68 @@
+/* Въезд и сравнения. На первом плане условия, срок и действие. */
+html[data-journal] #main {width:100%;max-width:1280px;margin:0 auto;padding:clamp(1.45rem,3vw,2.7rem) var(--edge)}
+html[data-journal] #main :is(.va-doc-head,.bv-head,.cards-hero,.cp-hero,.cmpg-manifest,.prep-opening) {
+  text-align:left;padding:0 0 1.4rem;margin:0 0 1.55rem;max-width:none;border-bottom:1px solid var(--ink);background:none;
+}
+html[data-journal] #main :is(.va-doc-head,.bv-head,.cards-hero,.cp-hero,.cmpg-manifest,.prep-opening) h1 {
+  font-size:clamp(2.35rem,5.25vw,4.7rem);line-height:1.04;margin:0 0 .85rem;
+}
+html[data-journal] #main .bv-head h1 {max-width:15em}
+html[data-journal] #main :is(.cp-lede,.bv-lede,.cmpg-tldr,.va-lead,.cards-hero__lede,.visa-list li,.bv-answer,.visa-block p,.bank-block p,.quick-tldr p,.prep-lead,.visa-prep-lead) {
+  font:400 clamp(1.0625rem,1.4vw,1.125rem)/1.56 var(--ff-body);text-align:left;color:var(--ink);max-width:calc(67 * var(--golos-ch));
+}
+/* Ширина строк не зависит от того, успела ли загрузиться цифра 0 из Golos. */
+html[data-journal] #main .bv-head .bv-lede {max-width:calc(68 * var(--golos-ch))}
+html[data-journal] #main .bv-section .bv-note {max-width:calc(62 * var(--golos-ch))}
+html[data-journal] #main :is(.visa-block,.bv-section,.va-section,.cards-banks,.cards-rules,.cards-faq,.cp-section,.cmpg-section,.visa-prep,.faq-block,.va-faq) {
+  max-width:none;background:none;border:0;border-top:1px solid var(--hair);margin:1.65rem 0 0;padding:1.35rem 0 0;
+}
+html[data-journal] #main :is(.quick-tldr,.visa-facts,.va-tool,.cp-picker,.cards-controls,.bank-block) {
+  max-width:none;background:var(--card);border:0;border-top:2px solid var(--ink);padding:clamp(.85rem,1.8vw,1.45rem);margin-block:1.25rem;
+}
+html[data-journal] #main :is(.chip,.va-mode button,.va-search-field,.visa-month,.cp-select,.va-extra summary,.va-card-link,.ccard__head,.cards-faq summary) {
+  min-height:44px;font:500 1rem/1.35 var(--ff-body);letter-spacing:0;text-transform:none;
+}
+html[data-journal] #main :is(.chip,.va-mode button) {background:none;border:0;color:var(--ink)}
+html[data-journal] #main :is(.chip.is-active,.chip:hover,.va-mode button[aria-pressed=true],.va-mode button:hover) {color:var(--gold);text-decoration:underline;text-underline-offset:.36em}
+html[data-journal] #main :is(.ccard,.va-card,.visa-month) {background:none;color:var(--ink);border:0;border-top:1px solid var(--hair);text-align:left;min-width:0}
+html[data-journal] #main :is(.ccard__name,.va-card-link) {font:700 1.42rem/1.2 var(--ff-display);color:var(--ink)}
+html[data-journal] #main :is(.status,.ccard__region,.va-card-mode,.cmp-tag,.vm-status,.bv-season) {background:none;color:var(--mid);padding:0;font:400 .9rem/1.4 var(--ff-body);text-transform:none;letter-spacing:0;box-shadow:none}
+html[data-journal] #main :is(.cards-legend,.ccard,.visa-month) .dot,html[data-journal] #main .vm-dot {display:none}
+html[data-journal] #main :is(.cmpg-meta,.cmp-cell--label,.va-card-stay,.vm-name,.visa-facts dt) {font:400 .86rem/1.45 var(--ff-mono);text-transform:none;letter-spacing:0;color:var(--ink)}
+html[data-journal] #main :is(.bv-aff,.cmpg-aff-link,.cmpg-link,.bank-block-aff,.va-money-row a) {font:500 1rem/1.4 var(--ff-body);color:var(--gold);background:none;text-decoration:underline;text-underline-offset:.2em;letter-spacing:0;text-transform:none}
+html[data-journal] #main :is(.cards-grid,.banks-grid,.va-grid,.visa-months,.cp-pairs) {gap:var(--gutter);background:none;border:0}
+html[data-journal] #main .cards-hero .cards-hero__lede {margin-inline:0}
+html[data-journal] #main .visa-tag {font:400 .78rem/1.35 var(--ff-mono);letter-spacing:.07em;color:var(--gold);background:none;border:3px double currentColor}
+html[data-journal] #main .cmp-cell {min-width:0;text-align:left;overflow-wrap:anywhere;white-space:normal}
+html[data-journal] #main .cmp-row {border-bottom:1px solid var(--hair)}
+html[data-journal] #main .cmp-good {color:var(--gold);font-weight:600;background:none}
+@media(min-width:901px){
+  html[data-journal] #main .va-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  html[data-journal] #main .cards-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+  html[data-journal] #main :is(.visa-list,.visa-prep-list) {columns:2;column-gap:calc(1.6 * var(--gutter));max-width:none}
+  html[data-journal] #main :is(.visa-list,.visa-prep-list) li {break-inside:avoid}
+}
+@media(max-width:767px){
+  html[data-journal] #main :is(.cards-grid,.banks-grid,.cp-picker) {grid-template-columns:minmax(0,1fr)}
+  html[data-journal] #main :is(.visa-months) {grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem}
+  html[data-journal] #main :is(.va-card-link,.ccard__name) {font-size:1.18rem;overflow-wrap:anywhere}
+  html[data-journal] #main .cmp-row {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-areas:"label label" "a b";
+    gap:.3rem 0;
+  }
+  html[data-journal] #main .cmp-row--head {grid-template-areas:"a b"}
+  html[data-journal] #main .cmp-row--head .cmp-cell--label {display:none}
+  html[data-journal] #main .cmp-cell {padding:.4rem 0}
+  html[data-journal] #main .cmp-cell--a {padding-right:.65rem}
+  html[data-journal] #main .cmp-cell--b {padding-left:.65rem;border-left:1px solid var(--hair)}
+}
+
+html[data-journal] #main .va-card-body {overflow-wrap:anywhere;min-width:0}
+html[data-journal] #main .va-card {align-items:start;gap:1rem}
+html[data-journal] #main .va-card .va-card-link {display:inline-flex;align-items:center;color:var(--gold);font:500 1rem/1.35 var(--ff-body)}
+@media(max-width:767px){
+  html[data-journal] #main .va-grid {grid-template-columns:minmax(0,1fr)}
+  html[data-journal] #main .va-card {grid-template-columns:min(30%,132px) minmax(0,1fr)}
+}

@@ -188,11 +188,20 @@ const ldJson = {
         </p>
       </header>
 
-      <p class="legend">
-        <b>Виза:</b> <span class="visa free">Безвиз</span> — без визы для россиян · <span class="visa evisa">e-Visa</span> — онлайн · <span class="visa visa">Виза</span> — консульство.
-        <b>Бюджет на день:</b> <b class="bsym">$</b> до $80 · <b class="bsym">$$</b> $80–250 · <b class="bsym">$$$</b> от $250.
-        <b>Перелёт</b> — ориентир в одну сторону из Москвы; «найти» открывает Aviasales. 
-      </p>
+      <dl class="legend">
+        <div>
+          <dt>Въезд для россиян</dt>
+          <dd>Безвиз — виза не нужна. e-Visa оформляется онлайн, обычная виза — в консульстве.</dd>
+        </div>
+        <div>
+          <dt>Бюджет на день</dt>
+          <dd class="tiers"><span><b>$</b> до $80</span> <span><b>$$</b> $80–250</span> <span><b>$$$</b> от $250</span></dd>
+        </div>
+        <div>
+          <dt>Перелёт</dt>
+          <dd>Указана примерная цена билета из Москвы в одну сторону.</dd>
+        </div>
+      </dl>
 
       {SECTIONS.map((s, si) => (
         <section class="sec">
@@ -217,7 +226,7 @@ const ldJson = {
                   <span class={`visa ${VISA_CLS[d.visa]}`}>{VISA_LABEL[d.visa]}</span>
                   <span class="bud" title={BUDGET_WORD[d.budget]}><span aria-hidden="true">{BUDGET_SYM[d.budget]}</span><span class="vh">{BUDGET_WORD[d.budget]}</span></span>
                   {d.flight && d.iata
-                    ? <a class="find" href={aviasalesRoute('MOW', d.iata, `trips_${month.replaceAll('-', '_')}`, monthIdx)} rel="sponsored noopener" target="_blank" aria-label={`Найти перелёт Москва — ${d.region} на Aviasales`}>от ${d.flight} · найти билет</a>
+                    ? <a class="find" href={aviasalesRoute('MOW', d.iata, `trips_${month.replaceAll('-', '_')}`, monthIdx)} rel="sponsored noopener" target="_blank" aria-label={`от $${d.flight} · найти билет Москва — ${d.region} на Aviasales`}>от ${d.flight} · найти билет</a>
                     : (d.flight ? <span class="fprice">от ${d.flight}</span> : <span class="fdash" aria-hidden="true">—</span>)}
                 </div>
               </li>
@@ -236,12 +245,11 @@ const ldJson = {
                 <li>
                   <span class="pk-n">{d.region}</span>
                   {d.iata
-                    ? <a class="find" href={aviasalesRoute('MOW', d.iata, `trips_${month.replaceAll('-', '_')}`, monthIdx)} rel="sponsored noopener" target="_blank" aria-label={`Найти перелёт Москва — ${d.region} на Aviasales`}>от ${d.flight} · найти билет</a>
+                    ? <a class="find" href={aviasalesRoute('MOW', d.iata, `trips_${month.replaceAll('-', '_')}`, monthIdx)} rel="sponsored noopener" target="_blank" aria-label={`от $${d.flight} · найти билет Москва — ${d.region} на Aviasales`}>от ${d.flight} · найти билет</a>
                     : <span class="fprice">от ${d.flight}</span>}
                 </li>
               ))}
             </ul>
-            <p class="adm-row">цены через Aviasales</p>
             <p class="pk-extra">Полис берут вместе с билетом: цену считают по датам поездки — <a href={cherehapaTravel(`trips_${month.replaceAll('-', '_')}`)} rel="sponsored noopener" target="_blank">подобрать страховку на эти даты</a>. Для прогулок с гидом на месте — <a href={sputnik8Explore(`trips_${month.replaceAll('-', '_')}`)} rel="sponsored noopener" target="_blank">экскурсии на Sputnik8</a>.</p>
           </div>
           <div class="pick">
@@ -297,11 +305,11 @@ const ldJson = {
 </Layout>
 
 <style is:global>
-  body { background: #fbfbfa; }
+  body { background: #f4f5f7; }
 </style>
 
 <style>
-.sw{--paper:#fbfbfa;--ink:#15171a;--mid:#5c626b;--line:#15171a;--hair:#d9dbde;--gold:#1d40ae;
+.sw{--paper:#f4f5f7;--ink:#15171a;--mid:#555b64;--line:#15171a;--hair:#d5d8dd;--gold:#1d40ae;
   --ff:'Golos Text Variable','Golos Text',Helvetica,Arial,sans-serif;--edge:var(--page-edge);
   background:var(--paper);color:var(--ink);font-family:var(--ff);font-weight:400;line-height:1.4;
   font-variant-numeric:tabular-nums lining-nums;-webkit-font-smoothing:antialiased;padding-bottom:clamp(3rem,6vw,5rem)}
@@ -323,11 +331,13 @@ const ldJson = {
 .byl .byl-a{color:var(--gold);text-decoration:underline 1px var(--gold);text-underline-offset:.22em}
 
 /* Легенда */
-.legend{margin-top:.5rem;padding:.8rem 0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);font-size:.8rem;color:var(--mid);line-height:1.7;max-width:96ch}
-.legend b{color:var(--ink);font-weight:600}
-.legend .bsym{color:var(--ink);font-weight:700;letter-spacing:.03em}
-.legend .visa{margin:0 .1rem}
-.adm{font-size:.6rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--mid)}
+.legend{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:.8rem var(--gutter);margin:0;padding:1rem 0 0;font-size:.9rem;color:var(--mid);line-height:1.45}
+.legend dt{margin:0 0 .25rem;color:var(--ink);font-weight:600}
+.legend dd{margin:0}
+.legend .tiers{display:flex;flex-wrap:wrap;gap:.2rem .85rem}
+.legend .tiers span{white-space:nowrap}
+.legend .tiers b{font:400 1em var(--ff-mono);color:var(--ink)}
+@media(max-width:899px){.legend{grid-template-columns:minmax(0,1fr)}}
 
 .sec{padding:clamp(2rem,4vw,3rem) 0 0}
 .shead{display:flex;align-items:center;justify-content:space-between;gap:1rem;border-top:1px solid var(--line);padding-top:.8rem;margin-bottom:.5rem}
@@ -362,7 +372,6 @@ const ldJson = {
 .pk-l{text-decoration:underline 1px var(--gold);text-underline-offset:.22em}
 .pk-l:hover{color:var(--gold)}
 .pk-s{color:var(--mid);font-size:.8rem}
-.adm-row{margin-top:.5rem;font-size:.66rem;color:var(--mid)}
 .vl.wide li{justify-content:flex-start}
 .vl.wide a{font-weight:600;font-size:1.02rem;color:var(--ink);text-decoration:underline 1px var(--gold);text-underline-offset:.22em}
 .vl.wide a:hover{color:var(--gold)}

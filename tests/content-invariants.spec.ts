@@ -118,7 +118,14 @@ test('Редакционные статьи честно показывают а
     if (['novyy-god-tailand-2027', 'novyy-god-vietnam-2027'].includes(slug)) {
       for (const scope of [page.locator('.trip-context').first(), page.locator('[data-trip-planning]')]) {
         await expect(scope.getByText('Найти авиабилеты')).toBeVisible();
-        await expect(scope).toContainText('Выберите город вылета, направление и свои даты');
+        const flight = scope.getByRole('link', {name:'Найти авиабилеты', exact:true});
+        // После инициализации /go/ восстановлен в партнёрский адрес, data-go снят.
+        await expect(flight).toHaveAttribute('data-cta-id', /.+/);
+        const destination = new URL((await flight.getAttribute('href'))!);
+        expect(destination.origin).toBe('https://aviasales.tpk.mx');
+        expect(destination.searchParams.get('sub_id')).toBe(await flight.getAttribute('data-cta-id'));
+        expect(destination.searchParams.get('erid')).toBeTruthy();
+        await expect(scope).not.toContainText('Выберите город вылета, направление и свои даты');
       }
     }
   }
@@ -1684,28 +1691,13 @@ test('Вид: ни машинных шрифтов, ни палитры из т�
   expect(bad, bad.join('\n')).toEqual([]);
 });
 
-test('Типографика: заголовки на всех типах страниц набраны антиквой', async ({ page }) => {
-  // ⛔ Переход на язык дневника прошёл наполовину и этого никто не заметил.
-  //    Замер 28.08.2026: у «Сезонов» заголовок был набран моноширинным (весь
-  //    блок там моно ради таблицы, и заголовок утащило туда же), у всех страниц
-  //    «По месяцам» — наборным, а у статей блога, сезонных страниц, хаба виз,
-  //    калькулятора и страницы карт наборными были и подзаголовки. Причина
-  //    одна: общее правило `h1,h2,h3` весит меньше правил страниц и молча им
-  //    проигрывало.
-  //
-  // ⛔ Пиксельный прогон это НЕ ловит: «Сезоны» и «По месяцам» помечены как
-  //    изменчивые и не снимаются вовсе, а на длинной статье заголовок занимает
-  //    доли процента площади при допуске в два процента.
-  //
-  // ⛔ Меряем ВЫЧИСЛЕННЫЙ шрифт настоящих заголовков, а не имена классов в
-  //    стилях. Заход по именам дал две ложные тревоги подряд: «подзаголовок»
-  //    оказался абзацем, «имя» — подписью ссылки. Заход по всем 2476 собранным
-  //    страницам занимал 27 минут — такие гейты обходят. Здесь по одной
-  //    странице на каждый тип: правило компонента одно на все его страницы.
+test('Типографика дневника. H1 и H2 набраны Old Standard TT, H3 — Golos Text', async ({ page }) => {
+  // Брендбук v3, раздел о шрифтах. Проверяем вычисленный шрифт каждого
+  // видимого заголовка на страницах разных типов, включая шапку и подвал.
   const ТИПЫ = ['/', '/countries/', '/visa/', '/visa/brazil/', '/seasons/',
     '/seasons/egypt/may/', '/trips/', '/trips/july/', '/trips/july/turkey/',
     '/calculator/', '/packing/', '/packing/kenya/', '/compare/',
-    '/compare/turkey-vs-egypt/', '/blog/', '/blog/tutu-ru-2026/', '/novosti/',
+    '/compare/turkey-vs-egypt/', '/blog/', '/blog/tag/2026/', '/blog/tutu-ru-2026/', '/novosti/',
     '/about/', '/events/', '/kenya/', '/cards/', '/my/'];
   const bad: string[] = [];
   for (const u of ТИПЫ) {
@@ -1715,7 +1707,7 @@ test('Типографика: заголовки на всех типах стр
       .filter((e) => (e as HTMLElement).innerText.trim())
       .map((e) => ({ т: e.tagName, ш: getComputedStyle(e).fontFamily.split(',')[0].replace(/["']/g, ''),
                      txt: (e as HTMLElement).innerText.trim().slice(0, 24) }))
-      .filter((x) => x.ш !== 'Old Standard TT'));
+      .filter((x) => x.ш !== (x.т === 'H3' ? 'Golos Text Variable' : 'Old Standard TT')));
     for (const c of чужие) bad.push(`${u}: ${c.т} «${c.txt}» набран «${c.ш}»`);
   }
   expect(bad, bad.join('\n')).toEqual([]);

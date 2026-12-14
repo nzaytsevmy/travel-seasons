@@ -1,0 +1,124 @@
+/* Смета */
+html[data-journal] .tc .tc-hero {padding-block:clamp(1.6rem,4vw,3.8rem) 1.8rem}
+html[data-journal] .tc #tcForm {border:none;padding:1.2rem;background:var(--card)}
+html[data-journal] .tc .tc-container {padding-inline:var(--edge)}
+html[data-journal] .tc .tc-workbench .tc-container {padding:0}
+html[data-journal] .tc .tc-input,
+html[data-journal] .tc .tc-stepper,
+html[data-journal] .tc .tc-add-country,
+html[data-journal] .tc .tc-expense input:not([type=checkbox]),
+html[data-journal] .tc .tc-personal-section input[type=number] {
+  border:1px solid var(--mid);background-color:var(--card);box-shadow:none;
+}
+html[data-journal] #main.tc :is(.tc-add-country,.tc-input) {min-height:48px}
+html[data-journal] .tc .tc-field-label {font:600 .85rem/1.35 var(--ff-body);color:var(--mid)}
+html[data-journal] .tc .tc-seg {background:transparent;border:0;border-bottom:1px solid var(--hair);gap:0}
+html[data-journal] .tc .tc-seg-btn {color:var(--mid);border:0;padding-inline:.15rem;background:none}
+html[data-journal] .tc .tc-seg-btn.active {background:transparent;color:var(--gold);font-weight:600;text-decoration:underline 2px var(--gold);text-underline-offset:.26em}
+html[data-journal] .tc .tc-result-section {position:static}
+html[data-journal] .tc .tc-result-tag {font-family:var(--ff-mono);font-size:1.1rem;font-weight:400}
+html[data-journal] .tc .tc-hero-amount {font-weight:400;font-variant-numeric:tabular-nums}
+html[data-journal] .tc .tc-hero-total {border-top:1px dashed var(--mid);margin-top:1rem}
+html[data-journal] .tc .tc-result :is(.tc-expense,.tc-cat,.tc-cats,.tc-utility) {border-color:var(--hair)}
+html[data-journal] .tc .tc-result :is(.tc-meta-pill,.tc-season-pill,.tc-visa-pill) {background:transparent;border:0;padding:0;color:var(--mid);border-radius:0}
+html[data-journal] .tc .tc-result .tc-visa-pill {color:var(--gold)}
+html[data-journal] .tc .tc-result-pills {align-items:center}
+html[data-journal] .tc .tc-finances > div {border-bottom:0;gap:.45rem}
+html[data-journal] .tc .tc-finances dd {min-width:5.5ch}
+html[data-journal] .tc .tc-finances-remaining {border-top:1px solid var(--ink)}
+html[data-journal] .tc .tc-nudge-icon {display:none}
+html[data-journal] .tc .tc-cta-block {border-top:1px dashed var(--mid);padding-top:.75rem}
+html[data-journal] .tc .tc-cta-block :is(.tc-cta-primary,.tc-cta-side) {min-height:44px;background:transparent;color:var(--gold);text-decoration:underline 1px #1d40ae66;text-underline-offset:.22em;padding-inline:0;border:none;text-align:left;justify-content:start}
+html[data-journal] .tc .tc-error-message {line-height:1.55;margin-bottom:1rem}
+html[data-journal] .tc .error-tag {color:var(--ink);transform:none;border:1px solid var(--ink);border-radius:0;margin-right:.5rem}
+html[data-journal] .tc .tc-personal-section input[aria-invalid=true] {border:2px solid var(--ink);background:var(--card);outline-color:var(--gold)}
+html[data-journal] .tc .tc-expense {border-color:var(--hair)}
+html[data-journal] .tc .tc-section {background:transparent}
+html[data-journal] .tc :is(p,li,.tc-byline,.tc-result,.tc-faq) a {
+  text-decoration:underline 1px currentColor;text-underline-offset:.24em
+}
+.tc .tc-example-table {width:100%;margin:1.75rem 0;border-collapse:collapse;line-height:1.4;border-top:1.5px solid var(--line);border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.tc .tc-example-table :is(th,td) {padding:1rem .7rem;text-align:left;border-bottom:1px solid var(--hair);vertical-align:baseline}
+.tc .tc-example-table th {font:500 .94rem/1.35 var(--ff-body)}
+.tc .tc-example-table th:first-child {padding-left:0}
+.tc .tc-example-table :is(th,td):last-child {padding-right:0}
+.tc .tc-example-table thead th {vertical-align:bottom;border-bottom-color:var(--ink)}
+.tc .tc-example-table td [data-cost],.tc .tc-example-table td [data-example-total] {font:400 1rem/1.45 var(--ff-mono);white-space:nowrap}
+.tc .tc-example-table .tc-example-total {color:var(--gold)}
+.tc .tc-example-table th a {display:inline-flex;align-items:center;min-height:44px;color:var(--gold);font:700 1.33rem/1.2 var(--ff-display);text-decoration:underline 1px;text-underline-offset:.2em}
+.tc .tc-example-table .tc-example-label {display:none}
+@media(max-width:1023px) {
+  .tc .tc-example-table,.tc .tc-example-table :is(tbody,tr,th) {display:block}
+  .tc .tc-example-table thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .tc .tc-example-table tbody th {padding:.6rem 0 .4rem}
+  .tc .tc-example-table td {display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:.65rem 0}
+  .tc .tc-example-table .tc-example-label {display:block;text-align:left;font:400 .94rem/1.4 var(--ff-body)}
+  .tc .tc-example-table .tc-example-date {border-color:var(--ink);padding-bottom:1rem}
+}
+@media(max-width:560px){
+  html[data-journal] .tc .tc-seg {gap:.4rem}
+  html[data-journal] .tc .tc-seg-btn {font-size:.93rem}
+  html[data-journal] .tc .tc-workbench {gap:1.4rem}
+  html[data-journal] .tc .tc-form-extra {flex-wrap:wrap}
+  html[data-journal] .tc .tc-add-country {flex-basis:100%}
+}
+
+@media screen and (min-width:901px) {
+  html[data-journal] .tc .tc-hero {padding-block:2rem 1.35rem}
+  html[data-journal] #main .tc-hero h1 {font-size:clamp(2.85rem,5vw,4.1rem)}
+  html[data-journal] .tc #tcForm {padding:1.35rem}
+  html[data-journal] .tc .tc-form-grid {row-gap:.75rem}
+  html[data-journal] .tc .tc-expense {padding:.48rem 0}
+  html[data-journal] .tc .tc-expense-actions {margin-top:0}
+  html[data-journal] .tc .tc-section {padding-block:1.15rem}
+  html[data-journal] .tc .tc-example-table {margin-block:1.25rem}
+  html[data-journal] .tc .tc-example-table :is(td,th) {padding-block:.65rem}
+  html[data-journal] .tc .tc-sources .tc-container {columns:2;column-gap:calc(var(--gutter)*1.5)}
+  html[data-journal] .tc .tc-sources h2 {column-span:all}
+  html[data-journal] .tc .tc-sources h3 {break-after:avoid}
+  html[data-journal] .tc .tc-sources p {margin-block:0 .7rem;orphans:2;widows:2}
+  html[data-journal] .tc .tc-faq .tc-container {display:grid;grid-template-columns:4fr 8fr;gap:var(--gutter)}
+  html[data-journal] .tc .tc-faq-list {margin:0;min-width:0}
+}
+@media screen and (min-width:1150px) {
+  html[data-journal] .tc .tc-expense {
+    display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);
+    gap:0 1.25rem;align-items:center;
+  }
+  html[data-journal] .tc .tc-expense-main {grid-area:1/1}
+  html[data-journal] .tc .tc-expense-actions {
+    grid-area:1/2;display:grid;grid-template-columns:auto 1fr;
+    column-gap:.65rem;row-gap:0;align-items:center;
+  }
+  html[data-journal] .tc .tc-expense-actions > span {grid-column:1/-1;margin:0 0 .3rem}
+  html[data-journal] .tc .tc-expense-actions button {grid-column:1/-1;justify-self:start}
+  html[data-journal] .tc .tc-field-error {grid-column:1/-1}
+}
+
+html[data-journal] .tc .tc-result-section.boarding-pass {border:0;border-top:3px solid var(--gold)}
+html[data-journal] .tc .tc-result .tc-hero-amount {color:var(--gold);font-size:clamp(2rem,3.8vw,3rem)}
+html[data-journal] .tc .tc-result .tc-hero-total {padding-top:1.15rem}
+html[data-journal] .tc .tc-seg-btn {font-size:.96rem}
+html[data-journal] .tc .tc-personal-section {margin-top:1.2rem;padding:1.25rem;background:var(--card)}
+html[data-journal] .tc .tc-personal-heading {margin-top:0}
+html[data-journal] .tc .tc-field-label {font-size:.93rem;color:var(--ink)}
+html[data-journal] .tc .tc-add-country {border-color:var(--hair);text-align:left}
+html[data-journal] .tc .tc-example-table thead th {color:var(--mid);border-color:var(--hair)}
+html[data-journal] .tc .tc-example-table .tc-example-total {background:var(--row-hover)}
+html[data-journal] .tc .tc-faq-list {background:var(--card);padding-inline:1.2rem}
+html[data-journal] .tc .tc-faq-list details {border-color:var(--hair)}
+@media(max-width:1023px) {
+  html[data-journal] .tc .tc-example-table tbody tr {padding-inline:0}
+}
+@media(max-width:699px) {
+  html[data-journal] .tc :is(#tcForm,.tc-personal-section,.tc-faq-list) {padding:1rem .85rem}
+  html[data-journal] .tc .tc-hero {padding-block:1rem}
+  html[data-journal] .tc .tc-workbench {row-gap:.8rem}
+  html[data-journal] .tc .tc-result-section .ticket-title {margin:0;padding-bottom:.6rem}
+  html[data-journal] .tc .tc-single {padding-block:.8rem}
+}
+@media(max-width:520px) {
+  /* В одной колонке сразу под выбором параметров показываем сумму, затем детали. */
+  html[data-journal] .tc .tc-single {display:flex;flex-direction:column}
+  html[data-journal] .tc .tc-result .tc-hero-total {order:-1;border:0;margin:0;padding-top:0}
+}

@@ -385,3 +385,16 @@ test('flight delay claim guidance has no purchase intent; general insurance keep
   assert.equal(classifyPage('/blog/strahovka-ot-zaderzhki-reysa/?from=news#dokumenty').intent,'none');
   assert.equal(classifyPage('/blog/strahovka-dlya-puteshestviy-2026/').intent,'high');
 });
+
+test('Aviasales отличает страницу конкретного маршрута от общей формы и чужих доменов', () => {
+  const generic = target => isGenericAffiliateUrl('https://aviasales.tpk.mx/JCSPlC17?u=' + encodeURIComponent(target), 'aviasales');
+  assert.equal(generic('https://www.aviasales.ru/routes/mow/tyo'), false);
+  assert.equal(generic('https://www.aviasales.ru/search/MOW1509TYO1'), false);
+  for (const target of ['https://www.aviasales.ru/', 'https://www.aviasales.ru/routes/mow',
+    'https://www.aviasales.ru/routes/mow/tyo/other', 'https://www.aviasales.ru.example.org/routes/mow/tyo',
+    'https://www.aviasales.ru.example.org/search/MOW1509TYO1', 'https://other.example/search/MOW1509TYO1',
+    'https://www.aviasales.ru/search/', 'https://www.aviasales.ru/other/search/MOW1509TYO1',
+    'https://www.aviasales.ru@other.example/routes/mow/tyo', 'http://www.aviasales.ru/routes/mow/tyo']) {
+    assert.equal(generic(target), true, target);
+  }
+});

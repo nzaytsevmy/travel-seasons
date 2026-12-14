@@ -173,6 +173,8 @@ test('visa catalogue prioritises country search without decorative counters', as
   await expect(page.locator('.va-card:visible')).toHaveCount(4);
   await search.fill('несуществующая страна');
   await expect(page.locator('#visaEmpty')).toBeVisible();
+  await expect(page.locator('#visaEmpty nav a')).toHaveCount(3);
+  await expect(page.locator('#visaEmpty a[href="/bezviz/"]')).toBeVisible();
   await expect(page.locator('.va-money-row')).toBeHidden();
   await expect(page.locator('.va-card:visible')).toHaveCount(0);
   await page.getByRole('button', { name: 'Сбросить', exact: true }).click();

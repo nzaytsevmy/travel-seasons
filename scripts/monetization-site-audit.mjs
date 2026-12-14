@@ -3,7 +3,7 @@
 import { unshieldHtml } from './affiliate-shield.mjs';
 import { readFileSync, readdirSync, statSync, writeFileSync, existsSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { classifyPage, classifyPartner, isGenericAffiliateUrl, expensiveDestinationSlug, EXPENSIVE_FIRST_OFFERS } from '../src/data/monetization.js';
+import { classifyPage, classifyPartner, isAviasalesRoute, isGenericAffiliateUrl, expensiveDestinationSlug, EXPENSIVE_FIRST_OFFERS } from '../src/data/monetization.js';
 import { destinationAffiliateUrl } from '../src/data/affiliate.js';
 import { auditArticlePlacement, placementProblems } from './article-affiliate-placement.mjs';
 import { auditTripServices } from './trip-service-audit.mjs';
@@ -52,7 +52,7 @@ function isGenericBuiltHref(href, partner) {
   let targetUrl = null;
   try { targetUrl = target ? new URL(target) : null; } catch { return true; }
   const path = targetUrl?.pathname.replace(/\/+$/, '') ?? '';
-  if (partner === 'aviasales') return !targetUrl || !targetUrl.pathname.includes('/search/');
+  if (partner === 'aviasales') return !isAviasalesRoute(targetUrl);
   if (partner === 'cherehapa') return !targetUrl || !(targetUrl.searchParams.get('countries[0]') || targetUrl.searchParams.get('countryGroups[0]'));
   if (partner === 'ostrovok') return !targetUrl || path === '' || path === '/hotel';
   if (partner === 'yandex_travel') return !targetUrl || path === '' || path === '/hotels';
@@ -90,7 +90,16 @@ export function auditMonetization(dist, articleCoverage = coverage) {
   for (const file of walk(dist)) {
     const path = pagePath(dist, file);
     const info = classifyPage(path);
-    const html = unshieldHtml(readFileSync(file, 'utf8'));
+    const rendered = readFileSync(file, 'utf8');
+    // Скрипт переходов ставит href через setAttribute. В таком адресе &#x26;
+    // становится началом фрагмента, даже когда разбор HTML нашёл sub_id и u.
+    for (const [, encoded] of rendered.matchAll(/\bdata-go=\\?"([A-Za-z0-9+/=]+)\\?"/g)) {
+      const url = Buffer.from(encoded, 'base64').toString('utf8');
+      if (/&(?:amp|AMP|#0*38|#[xX]0*26);[a-z0-9_-]+=/i.test(url)) {
+        errors.push(`${path}: в data-go остался HTML-разделитель параметров ссылки`);
+      }
+    }
+    const html = unshieldHtml(rendered);
     const redirectTarget=SEASON_COUNTRY_REDIRECTS[path.replace(/\/$/, '')];
     const isRedirect=Boolean(redirectTarget && validSeasonRedirect(html,redirectTarget,dist));
     if (redirectTarget && !isRedirect) errors.push(`${path}: некорректная переадресация на ${redirectTarget}`);

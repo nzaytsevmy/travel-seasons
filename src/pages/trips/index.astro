@@ -56,7 +56,7 @@ const визовыеГруппы = [
   const список = DIRECTIONS.filter(г.test);
   const сФото = список.find(d => фотоНаправления(d.slug));
   return { ...г, count: список.length, examples: список.slice(0, 4).map(d => d.cases.nom),
-           photo: сФото ? фотоНаправления(сФото.slug) : null };
+           photo: сФото ? фотоНаправления(сФото.slug) : null, photoName: сФото?.cases.nom };
 });
 
 const бюджетныеГруппы = [
@@ -67,7 +67,7 @@ const бюджетныеГруппы = [
   const список = DIRECTIONS.filter(d => d.budget === г.key);
   const сФото = список.find(d => фотоНаправления(d.slug));
   return { ...г, count: список.length, examples: список.slice(0, 4).map(d => d.cases.nom),
-           photo: сФото ? фотоНаправления(сФото.slug) : null };
+           photo: сФото ? фотоНаправления(сФото.slug) : null, photoName: сФото?.cases.nom };
 });
 
 const группыСвета = [...new Set(DIRECTIONS.map(d => d.group))]
@@ -207,7 +207,7 @@ const ldJson = {
         <ul class="wgrid">
           {визовыеГруппы.map(г => (
             <li class="wc">
-              {г.photo && <div class="wc-ph"><Image src={г.photo} alt="" widths={[220]} sizes="112px"
+              {г.photo && <div class="wc-ph"><Image src={г.photo} alt={г.photoName ?? г.name} widths={[220]} sizes="112px"
                             formats={['webp']} quality={70} loading="lazy" decoding="async" /></div>}
               <div class="wc-body">
                 <h3 class="wc-name"><a href={г.href}>{г.name}</a></h3>
@@ -225,7 +225,7 @@ const ldJson = {
         <ul class="wgrid">
           {бюджетныеГруппы.map(г => (
             <li class="wc">
-              {г.photo && <div class="wc-ph"><Image src={г.photo} alt="" widths={[220]} sizes="112px"
+              {г.photo && <div class="wc-ph"><Image src={г.photo} alt={г.photoName ?? г.name} widths={[220]} sizes="112px"
                             formats={['webp']} quality={70} loading="lazy" decoding="async" /></div>}
               <div class="wc-body">
                 <h3 class="wc-name"><a href={г.href}>{г.name}</a></h3>
@@ -278,11 +278,11 @@ const ldJson = {
 
 <style is:global>
   /* Swiss-страница: тёплый фон только на этом маршруте */
-  body { background: #fbfbfa; }
+  body { background: #f4f5f7; }
 </style>
 
 <style>
-.sw{--paper:#fbfbfa;--ink:#15171a;--mid:#5c626b;--line:#15171a;--hair:#d9dbde;--gold:#1d40ae;
+.sw{--paper:#f4f5f7;--ink:#15171a;--mid:#555b64;--line:#15171a;--hair:#d5d8dd;--gold:#1d40ae;
   --ff:'Golos Text Variable','Golos Text',Helvetica,Arial,sans-serif;--edge:var(--page-edge);
   background:var(--paper);color:var(--ink);font-family:var(--ff);font-weight:400;line-height:1.4;
   font-variant-numeric:tabular-nums lining-nums;-webkit-font-smoothing:antialiased;padding-bottom:clamp(3rem,6vw,5rem)}
@@ -337,11 +337,6 @@ const ldJson = {
 .mc-peak li b{color:var(--gold);font-weight:700;font-size:.74rem;min-width:1.1em;padding-top:.14em}
 .mc-go{font-size:.8rem;font-weight:600;color:var(--gold);margin-top:auto}
 .mc-go::after{content:' →'}
-/* текущий месяц — вчетверо крупнее: он и есть ответ на «куда сейчас» */
-.mc-now{grid-column:span 2;grid-row:span 2}
-.mc-now .mc-ph{aspect-ratio:auto;flex:1 1 auto;min-height:20rem}
-.mc-now .mc-body{flex:0 0 auto;padding:1rem 1.1rem 1.1rem;gap:.7rem}
-.mc-now .mc-name{font-size:1.55rem}
 .mc-now .mc-name a{color:var(--gold)}
 .mc-now .mc-peak li{font-size:.97rem}
 
@@ -396,9 +391,6 @@ const ldJson = {
   .h1,.sub,.byl{grid-column:1/-1;grid-row:auto}
   .h1{margin-top:1.1rem}
   .mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .mc-now{grid-column:span 2;grid-row:auto}
-  .mc-now .mc-ph{aspect-ratio:445/280;min-height:0}
-  .mc-now .mc-name{font-size:1.2rem}
   .wgrid{grid-template-columns:1fr}
   .gcols{columns:2}
 }
@@ -407,7 +399,6 @@ const ldJson = {
   .mc-name{font-size:.95rem}
   .mc-peak li{font-size:.8rem}
   .mc-body{padding:.65rem .7rem .7rem}
-  .mc-now .mc-name{font-size:1.02rem}
   .gcols{columns:1}
 }
 </style>

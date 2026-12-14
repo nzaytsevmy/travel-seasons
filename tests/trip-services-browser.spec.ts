@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import {test,expect} from './browser-fixture';
 
 for(const path of ['/', '/blog/madrid-gde-ostanovitsya/', '/blog/tutu-vozvrat-bileta-na-poezd-2026/', '/novosti/2026-10-11-madrid-thyssen-free-day/', '/trips/december/georgia/', '/packing/turkey/january/', '/visa/japan/', '/calculator/']) {
@@ -105,4 +106,29 @@ test('insurance purchase guidance retains its relevant main offer',async({page})
   await expect(page.locator('.sticky-cta')).toHaveCount(0);
   await expect(page.locator('[data-trip-planning] a[href*="cherehapa"]')).toHaveCount(1);
   await expect(page.locator('[data-trip-planning]')).toHaveCount(1);
+});
+
+test('редакционные ссылки в статьях о Японии сохраняют маршрут и метки после загрузки', async ({page}) => {
+  for (const [slug, count] of [['japan-guide-2026', 3], ['japan-visa-2026', 1]] as const) {
+    const source = readFileSync(new URL('../src/content/blog/' + slug + '.md', import.meta.url), 'utf8');
+    const original = [...source.matchAll(/https:\/\/aviasales\.tpk\.mx\/[^\s"<>)]*/g)].map(m => new URL(m[0]));
+    expect(original).toHaveLength(count);
+    await page.goto('/blog/' + slug + '/');
+    const links = page.locator('a[data-partner="aviasales"]:not([data-trip-planning] a)');
+    await expect(links).toHaveCount(count);
+    for (const [index, before] of original.entries()) {
+      const link = links.nth(index);
+      await expect(link).toHaveAttribute('data-cta-prepared', '1');
+      await expect(link).toHaveAttribute('data-cta-id', /^[a-z0-9_]{5,64}$/);
+      const after = new URL((await link.getAttribute('href'))!);
+      expect(after.origin + after.pathname).toBe(before.origin + before.pathname);
+      expect(after.hash).toBe('');
+      for (const param of ['erid','u']) {
+        const value = before.searchParams.get(param);
+        expect(value).toBeTruthy();
+        expect(after.searchParams.getAll(param)).toEqual([value]);
+      }
+      expect(after.searchParams.getAll('sub_id')).toEqual([await link.getAttribute('data-cta-id')]);
+    }
+  }
 });

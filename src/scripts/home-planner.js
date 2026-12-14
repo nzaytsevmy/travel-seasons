@@ -1,19 +1,20 @@
 import { formatRecommendationCount, homeCollections, readSelection, normalizeSelection, moscowMonth, MONTHS_PREP, VISA_LABELS, catalogHref, selectionParams  } from '../utils/destination-selection.js';
-import { allocateHomePhotos } from '../data/home-journal.js';
+import { allocateHomePhotos, homeCardLayout } from '../data/home-journal.js';
 import { destinationStay } from '../utils/destination-stay.js';
 
 const initialized = new WeakSet();
 const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const budgetFormat = new Intl.NumberFormat('ru-RU');
 const fmt = n => budgetFormat.format(n);
-function card(row, placement, lodging, lead = false) {
+function card(row, placement, lodging, index, count) {
+  const { columns, sizes } = homeCardLayout(placement, index, count, row.photo);
   const p = row.photo;
   const stay = destinationStay(row.slug, `home_${placement}_${row.slug}`);
-  return `<article class="home-card" data-destination="${esc(row.slug)}" data-budget="${row.budget ?? ''}" data-photo-file="${esc(p.key)}">
-    <a class="home-card-photo" href="/${esc(row.slug)}/" data-home-action="guide" aria-label="Гид: ${esc(row.nom)}"><img src="${esc(p.src)}" srcset="${esc(p.srcset)}" sizes="${lead ? '(max-width:767px) 92vw, (max-width:1023px) 62vw, 760px' : '(max-width:767px) 46vw, (max-width:1023px) 30vw, 360px'}" width="${p.width}" height="${p.height}" alt="${esc(p.alt)}" loading="lazy" decoding="async" style="--focal:${esc(p.position)};--focal-mobile:${esc(p.mobilePosition || p.position)}"></a>
+  return `<article class="home-card" data-columns="${columns}" data-destination="${esc(row.slug)}" data-budget="${row.budget ?? ''}" data-photo-file="${esc(p.key)}">
+    <a class="home-card-photo" href="/${esc(row.slug)}/" data-home-action="guide" aria-label="Гид: ${esc(row.nom)}"><img src="${esc(p.src)}" srcset="${esc(p.srcset)}" sizes="${sizes}" width="${p.width}" height="${p.height}" alt="${esc(p.alt)}" loading="lazy" decoding="async" style="--focal:${esc(p.position)};--focal-mobile:${esc(p.mobilePosition || p.position)}"></a>
     <div class="home-card-text"><h3><a href="/${esc(row.slug)}/" data-home-action="guide">${esc(row.nom)}</a></h3><p class="home-season">${esc(row.seasonReason)}</p>
     <a class="home-budget pprice" href="${esc(row.calcUrl)}" data-home-action="budget">≈ ${fmt(row.budget ?? row.knownBudget)} ₽ ${row.budget === null ? 'без ' + esc(row.budgetExclusions) : '/ неделя'}</a>
-    <a class="home-entry" href="/visa/${esc(row.slug)}/">${VISA_LABELS[row.visa]}</a>
+    <a class="home-entry" href="/visa/${esc(row.slug)}/">${placement === 'visa_free' ? 'Правила въезда' : VISA_LABELS[row.visa]}</a>
     ${lodging ? `<a class="home-stay" href="${esc(stay.href)}" data-destination="${esc(row.slug)}" data-intent="high" data-placement="${placement}" data-cta-id="home_${row.slug.replace(/-/g, '_')}_stay_${placement}" rel="noopener sponsored" target="_blank">Посмотреть жильё</a>` : ''}</div></article>`;
 }
 function init() {
@@ -70,9 +71,9 @@ function init() {
     error.hidden = true;
     if (!reuseServerCards) {
     const c = allocateHomePhotos(homeCollections(rows, state), pools, reserved, state.m);
-    document.getElementById('homeRecommendations').innerHTML = c.recommendations.map((r, i) => card(r, 'recommendation', true, i === 0)).join('');
-    document.getElementById('homeFree').innerHTML = c.free.map(r => card(r, 'visa_free', false)).join('');
-    document.getElementById('homeCheap').innerHTML = c.cheap.map(r => card(r, 'budget', true)).join('');
+    document.getElementById('homeRecommendations').innerHTML = c.recommendations.map((r, i, rows) => card(r, 'recommendation', true, i, rows.length)).join('');
+    document.getElementById('homeFree').innerHTML = c.free.map((r, i, rows) => card(r, 'visa_free', false, i, rows.length)).join('');
+    document.getElementById('homeCheap').innerHTML = c.cheap.map((r, i, rows) => card(r, 'budget', true, i, rows.length)).join('');
     document.getElementById('homeResultCount').textContent = `${formatRecommendationCount(c.recommendations.length)}${state.vibe ? ' под выбранный отдых' : ''} · хороший или пиковый сезон`;
     document.getElementById('homeEmpty').hidden = c.recommendations.length > 0;
     document.querySelectorAll('[data-home-month]').forEach(e => { e.textContent = MONTHS_PREP[state.m]; });

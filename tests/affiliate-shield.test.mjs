@@ -53,3 +53,31 @@ test('ссылка внутри JSON-строки (FAQ в JSON-LD) тоже пр
   assert.ok(out.includes('href=\\"/go/\\" data-go=\\"'));
   assert.equal(unshieldHtml(out).includes('href=\\"https://cherehapa.tpk.mx/fkM7suze?erid=2VtzquZTwb5&sub_id=turkey_guide_2026\\"'), true);
 });
+
+test('HTML-разделители из Markdown не превращают маршрут в якорь и сохраняют атрибуцию', () => {
+  const target = 'https://www.aviasales.ru/routes/mow/tyo?x=1&y=2#flights';
+  const original = 'https://aviasales.tpk.mx/JCSPlC17?erid=test&sub_id=guide_top&u=' + encodeURIComponent(target);
+  for (const entity of ['&#x26;', '&#X026;', '&#38;', '&amp;', '&AMP;', '&']) {
+    const href = original.replaceAll('&', entity);
+    for (const html of ['<a href="' + href + '">Билеты</a>', JSON.stringify({text:'<a href="' + href + '">Билеты</a>'})]) {
+      const sealed = shieldHtml(html, '/blog/japan-guide-2026/');
+      assert.equal(sealed.links, 1);
+      assert.equal(sealed.injected, 0);
+      assert.ok(!sealed.html.includes('erid='));
+      const restored = unshieldHtml(sealed.html);
+      assert.ok(restored.includes(original), entity);
+      const url = new URL(restored.match(/https:[^"\\]+/)[0]);
+      assert.equal(url.hash, '');
+      assert.deepEqual(url.searchParams.getAll('sub_id'), ['guide_top']);
+      assert.equal(url.searchParams.get('u'), target);
+    }
+  }
+});
+
+test('без двойной обработки и изменений посторонних адресов', () => {
+  const untouched = '<a href="https://example.org/?x=1&#x26;y=2">Не партнёр</a>';
+  const protectedUrl = TPK + '%3Ftext%3D%2526amp%253B%26same%3D1&amp;foo=one&amp;amp;two';
+  const output = shieldHtml(untouched + '<a href="' + protectedUrl + '">Перейти</a>', '/blog/test/');
+  assert.ok(output.html.includes(untouched));
+  assert.ok(unshieldHtml(output.html).includes('%3Ftext%3D%2526amp%253B%26same%3D1&foo=one&amp;two'));
+});

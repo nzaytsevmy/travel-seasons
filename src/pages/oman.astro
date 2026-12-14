@@ -160,6 +160,7 @@ const ldJson = {
   canonical={url}
   ogType="article"
   ogImage={`https://traveltribe.ru${hero.src}`}
+  ogImageWidth={hero.width} ogImageHeight={hero.height}
   ogImageAlt="Фьорды Мусандама у Хасаба, Оман"
   preloadImageSrcset={heroPreload.srcSet?.attribute}
   preloadImageSizes="100vw"
@@ -169,42 +170,41 @@ const ldJson = {
   <main id="main" class="om">
     <Breadcrumbs crumbs={[{ label: 'Страны', href: '/countries/' }, { label: 'Оман' }]} />
 
-    <figure class="om-hero">
-      <Image src={hero} alt="Фьорды Мусандама: скальные стены уходят в спокойную воду залива" widths={[800, 1280, 1920]} sizes="100vw" format="webp" quality={82} loading="eager" fetchpriority="high" />
-      <figcaption>{typo('Фьорды Мусандама у Хасаба: скалы уходят в воду почти вертикально.')}</figcaption>
-    </figure>
+    <div class="guide-opening">
+      <figure class="om-hero">
+        <Image src={hero} alt="Фьорды Мусандама: скальные стены уходят в спокойную воду залива" widths={[800, 1280, 1920]} sizes="100vw" format="webp" quality={82} loading="eager" fetchpriority="high" />
+      </figure>
 
-    <header class="om-top">
-      <div class="om-title">
-        <h1>Оман <span class="om-yr">{yr}</span></h1>
-        <p class="om-lead">{typo('Страна, где север и юг живут по разным календарям — и летом на юге прохладнее, чем на севере.')}</p>
-      </div>
-      <div class="om-answer">
-        <dl class="om-facts">
-          <div><dt>Виза россиянам</dt><dd>{typo(`не нужна, до ${vd.duration.split(' (')[0]}`)}</dd></div>
-          <div><dt>Лучшие месяцы</dt><dd>{bestMonths.map((m) => m.nom).join(', ')}</dd></div>
-          <div><dt>Летом</dt><dd>{typo(`только Салала: ${Math.round(cc.cities[1].tMax[7])} °C под муссоном`)}</dd></div>
-          <div><dt>Перелёт из Москвы</dt><dd>от ${flightFrom}</dd></div>
-          <div><dt>Неделя на одного</dt><dd>от ${weekTotal}</dd></div>
-        </dl>
-        <a class="om-btn" href={билеты} rel="sponsored nofollow noopener" target="_blank">Билеты Москва — Маскат от ${flightFrom}</a>
-      </div>
-      <div class="om-byline">
-        <Image src={author} fit="cover" alt="Никита Зайцев" width={52} height={64} format="webp" quality={80} />
-        <p><a href="/about/">Никита Зайцев</a>, автор traveltribe.ru{visited ? '. Был в Омане сам' : ''}.</p>
-      </div>
-    </header>
+      <header class="om-top">
+        <div class="om-title">
+          <h1>Оман <span class="om-yr">{yr}</span></h1>
+          <p class="om-lead">{typo('Страна, где север и юг живут по разным календарям — и летом на юге прохладнее, чем на севере.')}</p>
+        </div>
+        <div class="om-answer">
+          <dl class="om-facts">
+            <div><dt>Виза россиянам</dt><dd>{typo(`не нужна, до ${vd.duration.split(' (')[0]}`)}</dd></div>
+            <div><dt>Лучшие месяцы</dt><dd>{bestMonths.map((m) => m.nom).join(', ')}</dd></div>
+            <div><dt>Летом</dt><dd>{typo(`только Салала: ${Math.round(cc.cities[1].tMax[7])} °C под муссоном`)}</dd></div>
+            <div><dt>Перелёт из Москвы</dt><dd>от ${flightFrom}</dd></div>
+            <div><dt>Неделя на одного</dt><dd>от ${weekTotal}</dd></div>
+          </dl>
+          <a class="om-btn" href={билеты} rel="sponsored nofollow noopener" target="_blank">Билеты Москва — Маскат от ${flightFrom}</a>
+        </div>
+        <div class="om-byline">
+          <Image src={author} fit="cover" alt="Никита Зайцев" width={52} height={64} format="webp" quality={80} />
+          <p><a href="/about/">Никита Зайцев</a>, автор traveltribe.ru{visited ? '. Был в Омане сам' : ''}.</p>
+        </div>
+      </header>
+    </div>
 
     <section class="om-sec">
       <h2>Одно и то же место: август и ноябрь</h2>
       <div class="om-pair">
         <figure>
           <Image src={darbatKhareef} alt="Вади-Дарбат в сезон харифа: зелёная долина, озеро и облака на гребне" widths={[400, 592, 900]} sizes="(max-width: 900px) 100vw, 592px" format="webp" quality={82} loading="lazy" />
-          <figcaption>{typo('Вади-Дарбат в августе, разгар харифа: склоны зелёные, облака лежат на гребне.')}</figcaption>
         </figure>
         <figure>
           <Image src={darbatDry} alt="Вади-Дарбат в ноябре: выгоревшая трава и голые деревья у той же воды" widths={[400, 592, 900]} sizes="(max-width: 900px) 100vw, 592px" format="webp" quality={82} loading="lazy" />
-          <figcaption>{typo('Тот же Вади-Дарбат в ноябре: трава выгорела, деревья голые, вода осталась.')}</figcaption>
         </figure>
       </div>
       <p class="om-body">{thesis}</p>
@@ -237,7 +237,6 @@ const ldJson = {
 
     <figure class="om-wide">
       <Image src={wahiba} alt="Гребни дюн песков Вахибы" widths={[800, 1200, 1800]} sizes="100vw" format="webp" quality={82} loading="lazy" />
-      <figcaption>{typo('Пески Вахибы — вторая причина ехать зимой: летом здесь за сорок.')}</figcaption>
     </figure>
 
     <BestHotels destination="oman" />
@@ -297,16 +296,13 @@ const ldJson = {
       <div class="om-practice">
         <figure class="om-tall">
           <div class="om-fill"><Image src={mosque} alt="Купол и минарет Большой мечети султана Кабуса в Маскате" widths={[400, 592, 900]} sizes="(max-width: 900px) 100vw, 592px" format="webp" quality={82} loading="lazy" /></div>
-          <figcaption>{typo('Большая мечеть султана Кабуса в Маскате.')}</figcaption>
         </figure>
         <div>
           <figure class="om-inline">
             <Image src={canyon} alt="Слоистые стены каньона Джебель-Шамс" widths={[400, 592, 900]} sizes="(max-width: 900px) 100vw, 592px" format="webp" quality={82} loading="lazy" />
-            <figcaption>{typo('Каньон Джебель-Шамс — самая высокая точка страны.')}</figcaption>
           </figure>
           <figure class="om-inline">
             <Image src={nizwa} alt="Круглая башня форта Низвы" widths={[400, 592, 900]} sizes="(max-width: 900px) 100vw, 592px" format="webp" quality={82} loading="lazy" />
-            <figcaption>{typo('Форт Низвы, старая столица имамата.')}</figcaption>
           </figure>
           <p class="om-body om-linkline"><a href="/blog/fort-nizva/">Билеты, часы и план осмотра форта Низва</a></p>
         </div>

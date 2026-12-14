@@ -68,7 +68,7 @@ const coverPreload = cover ? await getImage({
 }) : null;
 
 // Крупный дериват — для карточки в соцсетях и для поиска, в страницу не идёт.
-const wide = cover ? await getImage({ src: cover, width: 1600, format: 'webp' }) : null;
+const wide = cover ? await getImage({ src: cover, width: 1600, format: 'jpeg', quality: 82 }) : null;
 const wideUrl = wide ? new URL(wide.src, 'https://traveltribe.ru').href : null;
 
 const title = clipTitle(d.title);
@@ -106,7 +106,7 @@ const ldJson = {
 };
 ---
 <Layout title={title} description={description} canonical={url} ldJson={ldJson}
-        ogType="article" ogImage={wideUrl} ogImageAlt={d.imageAlt ?? d.title}
+        ogType="article" ogImage={wideUrl ?? undefined} ogImageWidth={wide?.attributes.width} ogImageHeight={wide?.attributes.height} ogImageAlt={d.imageAlt || coverNote || d.title}
         preloadImageSrcset={coverPreload?.srcSet.attribute} preloadImageSizes={coverSizes}
         destinationFontProfile="full">
   <Breadcrumbs crumbs={[{ label: 'Новости', href: '/novosti/' }, { label: d.title }]} />
@@ -132,14 +132,9 @@ const ldJson = {
 
       {cover && (
         <figure class="nvp-fig">
-          <Image src={cover} alt={d.imageAlt ?? d.title} widths={coverWidths}
+          <Image src={cover} alt={d.imageAlt || coverNote || d.title} widths={coverWidths}
                  sizes={coverSizes} loading="eager" fetchpriority="high"
                  format="webp" quality={coverQuality} />
-          {coverNote && (
-            <figcaption>
-              {coverNote}
-            </figcaption>
-          )}
         </figure>
       )}
 

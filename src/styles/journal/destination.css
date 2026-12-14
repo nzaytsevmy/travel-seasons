@@ -1,0 +1,175 @@
+/* Направление */
+html[data-journal] .om {padding-inline:var(--edge)}
+html[data-journal] #main .om-hero {margin:0}
+html[data-journal] #main .om-hero img {height:clamp(220px,32vw,420px);object-position:center 45%}
+html[data-journal] .om .om-top {padding-block:clamp(1.4rem,3vw,2.8rem);column-gap:var(--gutter)}
+html[data-journal] .om .om-title h1 .om-yr {color:var(--mid);font-style:italic;font-weight:400;letter-spacing:-.012em}
+html[data-journal] .om .om-lead {font:400 clamp(1.06rem,1.48vw,1.15rem)/1.6 var(--ff-body); max-width:58ch; margin:1.1rem 0}
+html[data-journal] .om .om-facts>div {border-top:0;border-bottom:1px solid var(--hair);font:400 .86rem/1.45 var(--ff-mono);gap:8px;align-items:center}
+html[data-journal] .om .om-facts>div:first-child {padding-top:0}
+html[data-journal] .om .om-facts>div:last-child {border-bottom:1px dashed var(--mid);padding-bottom:1rem}
+html[data-journal] .om .om-facts :is(dd,dt) {font-weight:400;white-space:normal;min-width:0}
+html[data-journal] .om .om-facts dt {flex:1}
+html[data-journal] .om .om-byline {font-size:.9rem;border:0;padding:0;align-items:center}
+html[data-journal] .om .om-byline img {width:42px;height:50px}
+html[data-journal] .om .om-btn {font-family:var(--ff-body);border-radius:0}
+html[data-journal] .om .om-sec {border-top:1px solid var(--hair);padding-block:clamp(1.7rem,3vw,2.4rem)}
+html[data-journal] .om :is(.om-toc, .om-next) a {text-decoration:underline 1px #1d40ae66;text-underline-offset:.23em}
+html[data-journal] .om .om-wide {margin-inline:0}
+html[data-journal] .om .om-wide img {height:auto;max-height:520px;aspect-ratio: 2/1}
+@media(min-width:901px){
+  html[data-journal] .om-opening {
+    display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1.35rem var(--gutter);
+    align-items:center;margin:.75rem 0 1.65rem;--split:9
+  }
+  html[data-journal] .om-opening .om-top {display:contents}
+  html[data-journal] .om-opening .om-title {grid-area:1/1/2/var(--split)}
+  html[data-journal] #main .om-opening h1 {font-size:clamp(3rem,5.25vw,4.3rem)}
+  html[data-journal] .om-opening .om-byline {grid-area:1/var(--split)/2/-1;align-self:end;margin-bottom:.75rem}
+  html[data-journal] .om-opening .om-hero {grid-area:2/1/3/var(--split);position:relative;align-self:stretch}
+  html[data-journal] #main .om-opening .om-hero img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  html[data-journal] .om-opening .om-answer {grid-area:2/var(--split)/3/-1;padding-block:1.25rem}
+  html[data-journal] .om .om-pair > :first-child {grid-column:span 7}
+  html[data-journal] .om .om-pair > :last-child {grid-column:span 5}
+  html[data-journal] .om .om-pair img {height:clamp(240px,32vw,414px)}
+}
+@media(min-width:901px) and (max-width:1090px){
+  html[data-journal] .om .om-opening {--split:8}
+}
+@media(max-width:900px){
+  html[data-journal] .om .om-top {display:flex;flex-direction:column;gap:1.35rem;align-items:stretch}
+  html[data-journal] .om .om-lead {margin-bottom:0}
+}
+
+html[data-journal] .om #mesta .cm {padding-top:1.4rem;border-top:1px solid var(--hair)}
+html[data-journal] .cm-map .leaflet-control-attribution {background:var(--card);color:var(--ink)}
+html[data-journal] .cm-map .leaflet-control-attribution a {color:var(--gold);text-decoration:underline;text-underline-offset:.15em}
+html[data-journal] .cm-frame {position:relative;isolation:isolate;border-block:1px solid var(--ink)}
+html[data-journal] .cm-map .leaflet-tile-pane img.leaflet-tile {filter:grayscale(1) contrast(1.06)}
+html[data-journal] .cm-map .cm-pin-n {font:400 .85rem/1 var(--ff-mono);background:var(--gold);border:2px solid white}
+html[data-journal] .cm-map :is(.leaflet-popup-content-wrapper,.leaflet-popup-tip) {background:var(--card);font-family:var(--ff-body)}
+html[data-journal] .cm-map :is(.leaflet-bar,.leaflet-bar a) {box-shadow:none;border-radius:0}
+html[data-journal] .cm-map .leaflet-bar a {width:44px;height:44px;line-height:44px}
+html[data-journal] #main .cm-tile-status {
+  position:absolute;z-index:500;bottom:1.55rem;left:.7rem;right:.7rem;margin:0;
+  padding:.55rem .75rem;background:var(--card);color:var(--ink);font:400 .9rem/1.45 var(--ff-body);
+  border-left:2px solid var(--ink);pointer-events:none
+}
+
+@media screen and (min-width:901px) {
+  html[data-journal] .om {--section-space:clamp(1.75rem,2.7vw,2.3rem);padding-bottom:1rem}
+  html[data-journal] .om :is(.om-sec,.me,.ec,.cm) {padding-block:var(--section-space)}
+  html[data-journal] .om .om-sec > :last-child {margin-bottom:0}
+  html[data-journal] .om .om-lead {margin-block:.75rem}
+  html[data-journal] .om .om-facts > div {padding-block:.55rem}
+  html[data-journal] .om .om-toc {padding-block:.8rem}
+  html[data-journal] .om .om-toc-h {margin-bottom:.4rem}
+  html[data-journal] .om .om-toc ol {line-height:1.6}
+  html[data-journal] .om #zachem > .om-body:first-of-type,
+  html[data-journal] .om #doroga > .om-body:first-of-type {
+    columns:2;column-gap:calc(var(--gutter)*1.5);max-width:none;orphans:2;widows:2;
+  }
+  html[data-journal] .om :is(.om-list,.om-months,#gaidy .om-related,.me-list) {
+    display:block;columns:2;column-gap:calc(var(--gutter)*1.5);max-width:none;
+  }
+  html[data-journal] .om :is(.om-list,.om-months,#gaidy .om-related) li {break-inside:avoid}
+  html[data-journal] .om .om-list li {padding-block:.5rem}
+  html[data-journal] .om .om-months {columns:3;padding:0;list-style:none}
+  html[data-journal] .om .om-months li {margin:0;padding:.48rem 0;border-top:1px solid var(--hair)}
+  html[data-journal] .om .me-month {
+    break-inside:avoid;grid-template-columns:6rem minmax(0,1fr);column-gap:.8rem;
+    padding:.8rem 0
+  }
+  html[data-journal] .om .me-evs {gap:.6rem}
+  html[data-journal] .om .me-more {margin-top:.65rem}
+  html[data-journal] .om .om-itinerary {
+    display:grid;grid-template-columns:5fr 7fr;gap:var(--gutter);align-items:center;
+    padding-block:var(--section-space);border-top:1px solid var(--hair)
+  }
+  html[data-journal] .om-itinerary .om-wide img {aspect-ratio:4/3;min-height:320px}
+  html[data-journal] .om .om-itinerary #marshrut {border:0;padding:0}
+  html[data-journal] .om .om-steps li {padding-block:.4rem}
+  /* Если после рядов по три остаётся один кадр, последний ряд вмещает четыре. */
+  html[data-journal] .om .cm-list {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1.65rem var(--gutter)}
+  html[data-journal] .om .cm-item {grid-column:span 4;align-content:start}
+  html[data-journal] .om .cm-list:has(> :last-child:nth-child(3n+4)) .cm-item:nth-last-child(-n+4) {
+    grid-column:span 3;
+  }
+  html[data-journal] .om .cm-item:last-child:nth-child(3n+2),
+  html[data-journal] .om .cm-item:nth-last-child(2):nth-child(3n+1) {grid-column:span 6}
+  html[data-journal] .om .cm-ph {aspect-ratio:3/2}
+  html[data-journal] .om .cm-item .cm-foot {flex-wrap:wrap}
+  html[data-journal] .om .om-visa {max-width:none}
+  html[data-journal] .om .om-money + .om-money {margin-top:1.55rem;padding-top:1.55rem}
+  html[data-journal] .om .om-rules .om-prow {padding-block:.75rem}
+  html[data-journal] #main .om-rules .om-prow > span {padding:0;text-wrap:wrap}
+  html[data-journal] #viza .om-rules .om-prow {grid-template-columns:6.25rem minmax(0,1fr);padding-block:.6rem}
+  html[data-journal] .om .om-rules {margin-top:0}
+  html[data-journal] .om #dengi .om-rules {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--gutter)}
+  html[data-journal] .om #dengi .om-rules .om-prow {border-top:1px solid var(--hair);border-bottom:0}
+  html[data-journal] .om #viza {display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:calc(var(--gutter)*1.4);align-content:start}
+  html[data-journal] .om #viza > :is(h2,h3) {grid-row:1;margin:0 0 1.15rem}
+  html[data-journal] #main #viza > h3 {grid-column:2}
+  html[data-journal] .om #viza > :is(.om-visa,.om-body) {grid-column:1;align-self:start;margin-bottom:1rem}
+  html[data-journal] .om #viza > .om-rules {grid-area:2/2/4/3}
+  html[data-journal] .om #viza > .om-rules + .om-linkline {grid-column:2;grid-row:4}
+  html[data-journal] .om #viza .om-practice {grid-column:1/-1;margin-top:.75rem}
+  html[data-journal] .om .om-rules .om-prow {display:grid;grid-template-columns:minmax(5.5rem,1fr) minmax(0,3fr);align-items:start;gap:.8rem}
+  html[data-journal] .om .om-rules .om-prow > :last-child {max-width:none;text-align:left}
+  html[data-journal] .om .ec {display:grid;grid-template-columns:4fr 8fr;column-gap:var(--gutter)}
+  html[data-journal] .om .ec > * {grid-column:1/-1}
+  html[data-journal] .om .ec-section:has(.ec-dash) {grid-column:1}
+  html[data-journal] .om .ec-section:has(.ec-dash) + .ec-section:has(.ec-cus) {grid-column:2}
+  html[data-journal] .om .ec .ec-th {margin-top:0}
+  html[data-journal] .om :is(#gid,#sbory) {display:grid;grid-template-columns:4fr 8fr;column-gap:var(--gutter);align-items:baseline}
+  html[data-journal] .om :is(#gid,#sbory) h2 {grid-row:span 2;margin-bottom:0}
+  html[data-journal] .om :is(#gid,#sbory) p {margin-block:0;grid-column:2}
+  html[data-journal] .om .om-faq {display:grid;grid-template-columns:4fr 8fr;column-gap:var(--gutter);max-width:none}
+  html[data-journal] .om .om-faq :is(dt,dd) {margin:0;padding-block:1rem;border-top:1px solid var(--hair)}
+  html[data-journal] .om .om-foot {margin-top:0}
+}
+
+/* Номер места соответствует метке на карте. Фотографии внутри ряда
+   начинаются на одной высоте, ссылки на карты стоят у нижней кромки. */
+html[data-journal] .om :is(.om-toc,.best-hotels-head,.ec,.me) {border-block-color:var(--hair);border-width:1px}
+html[data-journal] .om .om-toc {background:var(--card);border:0;padding:1.15rem clamp(1rem,2vw,1.55rem);margin-bottom:1.5rem}
+html[data-journal] .om .om-toc-h {font:600 1.12rem/1.3 var(--ff-body)}
+html[data-journal] .om .om-toc ol {line-height:1.95}
+html[data-journal] .om .om-toc a {font-size:.92rem;text-decoration:none}
+html[data-journal] .om :is(.om-toc,.cm-foot) a:hover {text-decoration:underline}
+html[data-journal] .om .cm-list {gap:clamp(1rem,1.55vw,1.3rem)}
+html[data-journal] .om .cm-item {
+  display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr;align-content:stretch;
+  gap:0;background:var(--card);align-items:stretch;min-width:0
+}
+html[data-journal] .om .cm-ph {grid-area:1/1;aspect-ratio:1.55}
+html[data-journal] .om .cm-no {
+  grid-area:1/1;align-self:start;justify-self:start;position:relative;
+  margin:.85rem;padding:.45rem;background:var(--gold);color:white;font:400 .9rem/1 var(--ff-mono)
+}
+html[data-journal] .om .cm-body {padding:1rem 1rem .5rem;gap:.45rem}
+html[data-journal] .om .cm-name {font:600 1.22rem/1.15 var(--ff-body)}
+html[data-journal] .om .cm-note {color:var(--mid);line-height:1.4}
+html[data-journal] .om .cm-foot {margin-top:auto;gap:.3rem .85rem}
+html[data-journal] .om .cm-foot a {display:inline-flex;min-height:44px;align-items:center;text-decoration:none;font-weight:500}
+html[data-journal] .om .cm-type {font-size:.82rem;color:var(--mid)}
+html[data-journal] .om .best-hotels {padding-top:0}
+html[data-journal] .om .best-hotels-grid {gap:clamp(1rem,1.55vw,1.3rem)}
+html[data-journal] .om .best-hotel {grid-row:auto;background:var(--card)}
+html[data-journal] .om .best-hotel .best-hotel-photo {aspect-ratio:1.55}
+html[data-journal] .om .best-hotel-copy {padding:1rem 1.15rem 1.25rem}
+html[data-journal] .om .best-hotel-copy p {line-height:1.45;color:var(--mid)}
+html[data-journal] .om .best-hotel-location {font-size:.85rem}
+@media(min-width:768px) {
+  html[data-journal] .om .best-hotels-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(min-width:768px) and (max-width:900px) {
+  html[data-journal] .om .cm-item:first-child:nth-last-child(odd) {grid-column:span 2}
+  html[data-journal] .om .cm-item:first-child:nth-last-child(odd) .cm-ph {aspect-ratio:2}
+}
+@media(max-width:767px) {
+  html[data-journal] .om .cm-list {grid-template-columns:1fr}
+  html[data-journal] .om .om-toc {padding:.6rem 1rem}
+  html[data-journal] .om .om-toc-h {min-height:44px;align-content:center}
+  html[data-journal] .om .om-toc a {display:inline-flex;align-items:center;min-height:44px}
+}

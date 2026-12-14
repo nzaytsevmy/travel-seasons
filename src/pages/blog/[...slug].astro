@@ -1,4 +1,5 @@
 ---
+import JournalSection from '../../components/JournalSection.astro';
 import { splitCompounds } from '../../utils/nobr.js';
 // Обзоры турфирм, у которых своя оговорка «покупка не совершалась» — её видно под строкой автора.
 const ОГОВОРКА_ОБЗОРА = new Set(['sletat-ru-2026', 'alean-2026']);
@@ -25,13 +26,14 @@ export async function getStaticPaths() {
 }
 
 const { post } = Astro.props;
+const titleParts = post.data.title.split(/(?<=:)\s+/);
 const { Content, headings } = await post.render();
 const url = `https://traveltribe.ru/blog/${post.slug}/`;
 const coverUrl = typeof post.data.coverImage === 'string' ? post.data.coverImage : `https://traveltribe.ru${post.data.coverImage.src}`;
 const coverQuality = post.data.coverQuality;
 const coverMeta = typeof post.data.coverImage === 'string' ? null : post.data.coverImage;
 const { widths: coverWidths, sizes: coverSizes } = coverMeta
-  ? blogHeroSizing(coverMeta.width, coverMeta.height)
+  ? blogHeroSizing(coverMeta.width, coverMeta.height, true)
   : { widths: [640, 960, 1280], sizes: '(max-width: 720px) calc(100vw - 2.8rem), 675px' };
 
 // Preload hero cover для LCP <2.5s: АДАПТИВНЫЙ srcset, точно совпадающий с <Picture>
@@ -46,15 +48,7 @@ const heroWebp = typeof post.data.coverImage === 'string' ? null : await getImag
   format: 'webp',
   quality: coverQuality,
 });
-// AVIF is opt-in after visual review of an individual image. WebP/JPEG remain
-// available to browsers without AVIF; only the supported format is preloaded.
-const heroAvif = coverMeta && post.data.coverAvifQuality ? await getImage({
-  src: coverMeta, widths: coverWidths, format: 'avif', quality: post.data.coverAvifQuality,
-}) : null;
-const heroJpeg = heroAvif && coverMeta ? await getImage({
-  src: coverMeta, widths: coverWidths, format: 'jpg', quality: coverQuality,
-}) : null;
-const heroPreload = heroAvif ?? heroWebp;
+const heroPreload = heroWebp;
 const ogImageUrl = `https://traveltribe.ru/og/${post.slug}.png`;
 const wordCount = [post.data.lead, post.body].filter(Boolean).join(' ').trim().split(/\s+/).length;
 
@@ -309,9 +303,10 @@ if (faqs.length >= 2) {
   ldJson={ldJson}
   destinationFontProfile={optimizedArticleFonts ? 'full' : undefined}
   deprioritizeSecondaryFonts={optimizedArticleFonts}
+  deferSupplementaryFonts={optimizedArticleFonts}
   preloadImageSrcset={heroPreload?.srcSet.attribute}
   preloadImageSizes={coverSizes}
-  preloadImageType={heroAvif ? 'image/avif' : undefined}
+  preloadImageType="image/webp"
   monetizationDestination={monetizationDestination}
 >
   <script is:inline>document.body.classList.add('post-page')</script>
@@ -319,6 +314,8 @@ if (faqs.length >= 2) {
   <main id="main" class="post-page">
 
     <article class="post-content">
+      <JournalSection active class="post-masthead">
+      <JournalSection active class="post-opening">
       <div class="post-meta-top">
         <div class="post-tags">
           {post.data.tags.map(t => <a href={`/blog/tag/${t}/`} class="ptag">{t}</a>)}
@@ -332,7 +329,10 @@ if (faqs.length >= 2) {
         </span>
       </div>
 
-      <h1>{splitCompounds(post.data.title).map((p) => (p.nobr ? <span class="nobr">{p.t}</span> : p.t))}</h1>
+      <h1>{titleParts.map((part, i) => {
+        const words = splitCompounds(part).map((p) => (p.nobr ? <span class="nobr">{p.t}</span> : p.t));
+        return <>{i > 0 && ' '}<span class="title-part">{words}</span></>;
+      })}</h1>
       <p class="post-author">
         <a href={editorialAuthor ? '/' : '/about/'} class="author-link">
           {!editorialAuthor && <Image src={authorPhoto} fit="cover" alt="Никита Зайцев" width={28} height={28} format="webp" quality={75} class="author-mini" />}
@@ -350,14 +350,10 @@ if (faqs.length >= 2) {
 
       {post.data.lead && <p class="post-lead">{post.data.lead}</p>}
 
+      </JournalSection>
+
     <figure class="post-cover">
-      {heroAvif && heroWebp && heroJpeg && coverMeta ? <picture style="display:block;">
-        <source type="image/avif" srcset={heroAvif.srcSet.attribute} sizes={coverSizes} />
-        <source type="image/webp" srcset={heroWebp.srcSet.attribute} sizes={coverSizes} />
-        <img src={heroJpeg.src} srcset={heroJpeg.srcSet.attribute} sizes={coverSizes}
-          alt={post.data.coverAlt ?? post.data.title} width={coverMeta.width} height={coverMeta.height}
-          loading="eager" fetchpriority="high" decoding="async" style={`object-position: ${post.data.coverPosition};`} />
-      </picture> : <Picture
+      <Picture
         src={post.data.coverImage}
         alt={post.data.coverAlt ?? post.data.title}
         widths={coverWidths}
@@ -369,9 +365,9 @@ if (faqs.length >= 2) {
         fetchpriority="high"
         pictureAttributes={{ style: `display:block;` }}
         style={`object-position: ${post.data.coverPosition};`}
-      />}
-      {post.data.coverCaption && <figcaption class="post-cover-caption">{post.data.coverCaption}</figcaption>}
+      />
     </figure>
+      </JournalSection>
 
       {/* Плашки «Как написан этот пост» здесь нет и не будет: это текст «откуда взято и когда сверено»,
           который Никита запретил (08–10.09.2026). До 11.09.2026 она сама включалась у каждой статьи-обзора —
@@ -388,11 +384,13 @@ if (faqs.length >= 2) {
         </p>
       )}
 
+      <JournalSection active class="article-spread">
       <TableOfContents headings={headings} />
 
       <div class="prose" data-prep-inline-target={inlineRouteHref}>
         <Content />
       </div>
+      </JournalSection>
 
       {/* Подписка на канал. Ставится СРАЗУ после текста — в точке, где читатель
           получил обещанное и решает, уходить ли. Выше её ставить нельзя: она
@@ -424,7 +422,7 @@ if (faqs.length >= 2) {
         <h2 class="post-next-title">{primaryDir ? `Спланировать поездку ${planVP}` : 'Куда дальше'}</h2>
         <ul class="post-next-grid">
           {nextLinks.map(({ href, title, note, tracked }) => (
-            <li><a href={href} data-prep-route={tracked ? 'blog_after_article' : undefined}><b>{title}</b><span>{note}</span></a></li>
+            <li><a href={href} data-prep-route={tracked ? 'blog_after_article' : undefined}><b>{title}</b></a></li>
           ))}
         </ul>
         {siblingPosts.length > 0 && (
@@ -570,23 +568,7 @@ if (faqs.length >= 2) {
     padding-right: 0.5rem;
   }
 }
-/* Признак продолжения справа — чистым CSS, без скрипта. Два слоя фона: белые
-   «заглушки» приклеены к краям (background-attachment: local, едут вместе с
-   содержимым), тени приклеены к самой обёртке (scroll — стоят на месте). Пока
-   прокручивать нечего, заглушка закрывает тень; появилась прокрутка — тень
-   выходит из-под неё. Приём известен как CSS-only scroll shadows.
-   ⛔ Работает только при непрозрачном фоне: значение --bg должно совпадать
-   с фоном страницы, иначе по краям таблицы появится светлая полоса. */
-.prose :global(.table-wrap.table-wide) {
-  background:
-    linear-gradient(to right, var(--bg) 30%, rgba(0, 0, 0, 0)) left center,
-    linear-gradient(to left, var(--bg) 30%, rgba(0, 0, 0, 0)) right center,
-    radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0)) left center,
-    radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0)) right center;
-  background-repeat: no-repeat;
-  background-size: 40px 100%, 40px 100%, 14px 100%, 14px 100%;
-  background-attachment: local, local, scroll, scroll;
-}
+.prose :global(.table-wrap.table-wide) { background:none; }
 @media (max-width: 720px) {
   /* Editorial stacked pattern (как FlightRoutes): первая колонка = серифный
      заголовок Newsreader, остальные колонки — compact rows с тонким uppercase

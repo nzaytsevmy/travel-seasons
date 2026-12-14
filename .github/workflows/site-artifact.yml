@@ -9,6 +9,8 @@ on:
     outputs:
       digest:
         value: ${{ jobs.artifact.outputs.digest }}
+      zip_digest:
+        value: ${{ jobs.artifact.outputs.zip_digest }}
       artifact_name:
         value: ${{ jobs.artifact.outputs.artifact_name }}
       producer_attempt:
@@ -26,6 +28,7 @@ jobs:
     timeout-minutes: 40
     outputs:
       digest: ${{ steps.pack.outputs.digest }}
+      zip_digest: ${{ steps.upload.outputs.artifact-digest }}
       artifact_name: ${{ steps.pack.outputs.artifact_name }}
       producer_attempt: ${{ steps.pack.outputs.producer_attempt }}
     steps:
@@ -43,7 +46,7 @@ jobs:
           path: node_modules/.astro
           # New widths/quality and WebP originals must produce a writable cache
           # entry even when the JPEG/PNG originals were staged in an earlier PR.
-          key: astro-assets-v2-${{ runner.os }}-${{ hashFiles('src/**/*.jpg', 'src/**/*.jpeg', 'src/**/*.png', 'src/**/*.webp', 'src/**/*.astro', 'package-lock.json', 'astro.config.mjs') }}
+          key: astro-assets-v2-${{ runner.os }}-${{ hashFiles('src/**/*.jpg', 'src/**/*.jpeg', 'src/**/*.png', 'src/**/*.webp', 'src/**/*.avif', 'src/**/*.astro', 'package-lock.json', 'astro.config.mjs') }}
           restore-keys: |
             astro-assets-v2-${{ runner.os }}-
             astro-assets-${{ runner.os }}-
@@ -58,6 +61,7 @@ jobs:
         id: pack
         run: node scripts/build-artifact.mjs pack
       - uses: actions/upload-artifact@v4
+        id: upload
         with:
           name: site-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: .build-artifact/

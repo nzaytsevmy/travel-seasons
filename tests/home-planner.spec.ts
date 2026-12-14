@@ -23,7 +23,7 @@ test('сезонные подписи обновляются вместе с м�
 test('главная объясняет основу бюджета и не обещает неработающий поиск в разметке', async ({ page }) => {
   await page.goto('/?m=10');
   await expect(page.locator('[data-home-month]').first()).toHaveText('октябре');
-  await expect(page.locator('.budget-basis')).toContainText('на одного человека из Москвы');
+  await expect(page.locator('.budget-basis')).toHaveText('Цены за неделю на одного с перелётом из Москвы.');
   await expect(page.locator('.home-season').first()).not.toContainText('AFL');
   const websites = await page.locator('script[type="application/ld+json"]').evaluateAll(scripts =>
     scripts.flatMap(script => {
@@ -38,23 +38,38 @@ test('главная объясняет основу бюджета и не об
 test('форматы кадров соответствуют роли и не растягиваются высотой соседних карточек', async ({ page }) => {
   await page.goto('/?m=10');
   await expect(page.locator('[data-home-month]').first()).toHaveText('октябре');
+  // The month changes before first paint. Only the reserved frame has dimensions
+  // until the browser reveals its image. The pending layout is tested separately.
+  await expect(page.locator('html')).not.toHaveClass(/home-photo-pending/);
   for (const width of [360, 402, 768, 1024, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    const mobile = width < 768;
-    for (const [selector, ratio] of [
-      ['.seasonal-grid .home-card-photo', mobile ? 1 : 4 / 3],
-      ['.free-grid .home-card-photo', mobile ? 1 : 4 / 5],
-      ['.cheap-grid .home-card-photo', mobile ? 1 : 4 / 3],
-      ['.feature-photo', mobile ? 4 / 3 : 2],
-    ] as const) {
-      const photos = await page.locator(selector).evaluateAll(elements => elements.map(element => {
-        const r = element.getBoundingClientRect();
-        return r.width / r.height;
-      }));
-      for (let i = 0; i < photos.length; i++) {
-        const expected = selector.startsWith('.seasonal-grid') && i === 0 ? 4 / 3 : ratio;
-        expect(Math.abs(photos[i] - expected), `${width}: ${selector}, ${i}`).toBeLessThan(0.02);
+    const frames = await page.locator('.home-card-photo, .feature-photo').evaluateAll(nodes => nodes.map(e => {
+      const photo = e.getBoundingClientRect();
+      const image = e.querySelector('img')!;
+      const r = image.getBoundingClientRect();
+      const card = e.closest('.home-card')?.getBoundingClientRect();
+      return {
+        role: e.closest('.home-cards')?.id || 'kenya', width: photo.width, height: photo.height,
+        cardHeight: card?.height, cardWidth: card?.width, fit: getComputedStyle(image).objectFit,
+        imageWidth: r.width, imageHeight: r.height
+      };
+    }));
+    expect(frames).toHaveLength(17);
+    for (const [i, f] of frames.entries()) {
+      const label = [width, f.role, i].join(' / ');
+      expect(f.fit, label).toBe('cover');
+      expect(Math.abs(f.imageWidth - f.width), label).toBeLessThan(1);
+      expect(Math.abs(f.imageHeight - f.height), label).toBeLessThan(1);
+      const side = (f.role === 'homeCheap' && width >= 700) || (f.role === 'homeFree' && width < 700);
+      if (side) {
+        expect(Math.abs(f.height - f.cardHeight!), label).toBeLessThan(1);
+        expect(f.width / f.cardWidth!, label).toBeCloseTo(f.role === 'homeCheap' ? .3 : .33, 2);
+        continue;
       }
+      const ratio = f.role === 'kenya' ? (width < 768 ? 1.6 : width < 1024 ? 1.25 : 1.8)
+        : f.role === 'homeCheap' ? 1
+        : width < 700 ? 1.85 : width < 1024 ? 1.75 : i < 2 ? 2.2 : 1.5;
+      expect(Math.abs(f.width / f.height - ratio), label).toBeLessThan(.02);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
   }
@@ -76,7 +91,78 @@ test('название страны набирается с пробелом, о
   await expect(page.locator('#catN')).toHaveText(count);
 });
 
-test('четыре фотографии настроения сохраняют одинаковые пропорции на всех ширинах', async ({ page }) => {
+test('сезонная карточка меняет высоту вместе с экраном до загрузки фотографий', async ({ page }) => {
+  // Отдельно проверяем разметку до снятия home-photo-pending. На медленной машине
+  // двухсекундный резервный таймер не должен сработать во время измерения.
+  const now = Date.now();
+  await page.clock.install({time: now - 60_000});
+  await page.clock.pauseAt(now);
+  await page.setViewportSize({ width: 390, height: 900 });
+  let release!: () => void;
+  const images = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/*', async route => {
+    if (route.request().resourceType() === 'image') await images;
+    await route.continue();
+  });
+
+  const readCards = () => page.locator('.seasonal-grid .home-card').evaluateAll(cards =>
+    cards.map(card => {
+      const rect = (s: string) => card.querySelector(s)!.getBoundingClientRect();
+      const photo = rect('.home-card-photo');
+      const title = rect('h3 a');
+      return {
+        country: card.getAttribute('data-destination'),
+        width: photo.width,
+        height: photo.height,
+        inset: photo.bottom - title.bottom,
+        labelGap: title.top - rect('.home-entry').bottom,
+        textGap: rect('.home-season').top - photo.bottom,
+      };
+    }));
+  let frames;
+  try {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const initial = await readCards();
+    expect(initial.length).toBeGreaterThan(0);
+    await page.setViewportSize({ width: 360, height: 900 });
+    frames = await readCards();
+    expect(await page.locator('html').evaluate(el => el.classList.contains('home-photo-pending'))).toBe(true);
+    expect(frames).toHaveLength(initial.length);
+    for (const [i, card] of frames.entries()) {
+      expect(card.width).toBeLessThan(initial[i].width);
+      expect(Math.abs(card.height - card.width / 1.85)).toBeLessThan(1);
+      expect(card.inset, card.country || '').toBeGreaterThanOrEqual(0);
+      expect(Math.abs(card.inset - initial[i].inset)).toBeLessThan(1);
+      expect(card.labelGap).toBeGreaterThanOrEqual(0);
+      expect(card.textGap).toBeGreaterThanOrEqual(-1);
+    }
+  } finally {
+    release();
+    await page.clock.resume();
+  }
+
+  await page.waitForLoadState('load');
+  await expect(page.locator('html')).not.toHaveClass(/home-photo-pending/);
+  const photos = await page.locator('.seasonal-grid .home-card-photo img').all();
+  expect(photos).toHaveLength(frames.length);
+  for (const photo of photos) {
+    await photo.scrollIntoViewIfNeeded();
+    await photo.evaluate(async (image: HTMLImageElement) => { await image.decode(); });
+    await expect(photo).toBeVisible();
+    expect(await photo.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+  }
+  const after = await readCards();
+  expect(after).toHaveLength(frames.length);
+  for (const [i, card] of after.entries()) {
+    expect(card.country).toBe(frames[i].country);
+    for (const key of ['height', 'inset', 'textGap'] as const) {
+      expect(Math.abs(card[key] - frames[i][key]), key).toBeLessThan(1);
+    }
+  }
+});
+
+
+test('четыре фотографии настроения сохраняют заданные форматы кадра и загружаются полностью', async ({ page }) => {
   await page.goto('/');
   for (const width of [360, 402, 768, 1024, 1280]) {
     await page.setViewportSize({ width, height: 900 });
@@ -86,20 +172,25 @@ test('четыре фотографии настроения сохраняют 
         return { width: box.width, height: box.height };
       }));
     expect(photos).toHaveLength(4);
-    const ratio = width < 768 ? 1 : 0.8;
     for (const photo of photos) {
+      const ratio = width < 768 ? 1 : 1.16;
       expect(photo.width).toBeGreaterThan(0);
       expect(Math.abs(photo.height - photo.width / ratio)).toBeLessThan(2);
     }
-    await expect.poll(() => page.locator('.seasonal-grid .home-card').first().evaluate(card => {
-      const caption = card.querySelector('.home-card-text')!;
-      const cardBox = card.getBoundingClientRect();
-      const captionBox = caption.getBoundingClientRect();
-      // Desktop lead is an editorial image beside vertically centred answers.
-      return innerWidth < 768
-        ? cardBox.bottom - caption.lastElementChild!.getBoundingClientRect().bottom
-        : Math.abs((cardBox.top + cardBox.bottom) / 2 - (captionBox.top + captionBox.bottom) / 2);
-    })).toBeLessThanOrEqual(16);
+    const slots = await page.locator('.seasonal-grid .home-card').evaluateAll(cards => cards.map(card => {
+      const rect = (selector: string) => card.querySelector(selector)!.getBoundingClientRect();
+      const photo = rect('.home-card-photo');
+      return {
+        inset: card.getBoundingClientRect().bottom - rect('.home-stay').bottom,
+        title: rect('h3 a').bottom <= photo.bottom && rect('h3 a').top >= rect('.home-entry').bottom,
+        text: rect('.home-season').top >= photo.bottom - 1
+      };
+    }));
+    for (const slot of slots) {
+      expect(slot.inset).toBeGreaterThanOrEqual(0);
+      expect(slot.inset).toBeLessThanOrEqual(16);
+      expect(slot.title && slot.text).toBe(true);
+    }
   }
   for (const width of [402, 1280]) {
     await page.setViewportSize({ width, height: 900 });
@@ -363,4 +454,77 @@ test('неизвестный въезд не превращает стоимос
   await expect(page.locator('#homeLoadError a')).toHaveAttribute('href', '/countries/?m=7&max_budget=100000&visa=free_evisa');
   await expect(page.locator('#homeRecommendations .home-card')).toHaveCount(6);
   await expect(page.locator('#homeRecommendations h3 a').first()).toBeVisible();
+});
+
+test('один ряд рекомендаций объединяет сопоставимые цены и фотографии', async ({page}) => {
+  await page.goto('/?m=10');
+  await expect(page.locator('[data-home-month]').first()).toHaveText('октябре');
+  await expect(page.locator('#homeRecommendations .home-card')).toHaveCount(6);
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [402, 768, 1024, 1280, 1440]) {
+    await page.setViewportSize({width, height:900});
+    const rows = await page.locator('#homeRecommendations .home-card').evaluateAll(cards => {
+      const byTop = new Map<number, number[][]>();
+      for (const card of cards) {
+        const {top, bottom, width} = card.getBoundingClientRect();
+        const rect = (s:string) => card.querySelector(s)!.getBoundingClientRect();
+        const values = [width, bottom, rect('.home-card-photo').bottom, rect('.home-budget').top, rect('.home-entry').top, rect('.home-stay').bottom];
+        byTop.set(top, [...(byTop.get(top) || []), values]);
+      }
+      return [...byTop.values()];
+    });
+    expect(rows.map(r => r.length), String(width)).toEqual(width < 700 ? [1,1,1,1,1,1] : width < 1024 ? [2,2,2] : [2,4]);
+    for (const row of rows) {
+      for (const card of row) card.forEach((v,i) => expect(Math.abs(v - row[0][i]), String(width)).toBeLessThan(1));
+    }
+  }
+});
+
+test('пояснение к неполной стоимости не сдвигает соседние цены в летних подборках', async ({page}) => {
+  for (const month of [6, 8]) {
+    await page.goto('/?m=' + month);
+    await expect(page.locator('[data-home-month]').first()).toHaveText(month === 6 ? 'июне' : 'августе');
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [1024, 1280]) {
+      await page.setViewportSize({width, height: 900});
+      const prices = await page.locator('#homeRecommendations .home-budget').evaluateAll(nodes =>
+        nodes.slice(2).map(node => {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          return range.getClientRects()[0].top;
+        }));
+      expect(prices).toHaveLength(4);
+      expect(Math.max(...prices) - Math.min(...prices)).toBeLessThan(1);
+    }
+  }
+});
+
+test('сравнение недели ставит цену рядом с кадром и не увеличивает мелкий файл по высоте', async ({page}) => {
+  for (const width of [402, 1280]) {
+    await page.setViewportSize({width,height:900});
+    await page.goto('/?m=12');
+    const cards = page.locator('#homeCheap .home-card');
+    await expect(cards).toHaveCount(6);
+    await page.evaluate(() => document.fonts.ready);
+    for (const card of await cards.all()) {
+      await card.scrollIntoViewIfNeeded();
+      const info = await card.evaluate(async c => {
+        const image = c.querySelector('img')!;
+        await image.decode();
+        const original = new Image();
+        original.src = image.currentSrc;
+        await original.decode();
+        const frame = image.getBoundingClientRect();
+        const price = c.querySelector('.home-budget')!.getBoundingClientRect();
+        const copy = c.querySelector('.home-season')!.getBoundingClientRect();
+        return {
+          slug:c.getAttribute('data-destination'), scaled:original.naturalHeight + 1 < frame.height ||
+            original.naturalWidth + 1 < frame.width,
+          beside: price.top < frame.bottom && price.left >= frame.right && price.bottom <= copy.top + 1
+        };
+      });
+      if (width === 402) expect.soft(info.beside, String(info.slug)).toBe(true);
+      else expect.soft(info.scaled, String(info.slug)).toBe(false);
+    }
+  }
 });

@@ -122,17 +122,17 @@ const ldJson = {
         autocomplete="off"
         spellcheck="false"
       />
-      <div class="cards-filters" role="tablist" aria-label="Фильтр по региону">
-        <button class="chip is-active" data-region="all" type="button">Все</button>
+      <div class="cards-filters" role="group" aria-label="Фильтр по региону">
+        <button class="chip is-active" data-region="all" type="button" aria-pressed="true">Все</button>
         {Object.entries(regionLabels).map(([key, label]) => (
-          <button class="chip" data-region={key} type="button">{label}</button>
+          <button class="chip" data-region={key} type="button" aria-pressed="false">{label}</button>
         ))}
       </div>
-      <div class="cards-filters cards-filters--system" aria-label="Фильтр по системе">
-        <button class="chip chip--sys" data-system="all" type="button">Любая</button>
-        <button class="chip chip--sys" data-system="mir" type="button">МИР</button>
-        <button class="chip chip--sys" data-system="unionpay" type="button">UnionPay</button>
-        <button class="chip chip--sys" data-system="foreign" type="button">Visa/MC</button>
+      <div class="cards-filters cards-filters--system" role="group" aria-label="Фильтр по системе">
+        <button class="chip chip--sys" data-system="all" type="button" aria-pressed="true">Любая</button>
+        <button class="chip chip--sys" data-system="mir" type="button" aria-pressed="false">МИР</button>
+        <button class="chip chip--sys" data-system="unionpay" type="button" aria-pressed="false">UnionPay</button>
+        <button class="chip chip--sys" data-system="foreign" type="button" aria-pressed="false">Visa/MC</button>
       </div>
     </section>
 
@@ -149,7 +149,6 @@ const ldJson = {
           <details>
             <summary>
               <div class="ccard__head">
-                <span class="ccard__flag" aria-hidden="true">{c.flag}</span>
                 <h2 class="ccard__name">{c.name}</h2>
                 <span class="ccard__region">{regionLabels[c.region]}</span>
                 <span class="ccard__chev" aria-hidden="true">⌃</span>
@@ -316,8 +315,9 @@ function _initCards() {
 
   regionChips.forEach(function (chip) {
     chip.addEventListener('click', function () {
-      regionChips.forEach(function (c) { c.classList.remove('is-active'); });
+      regionChips.forEach(function (c) { c.classList.remove('is-active'); c.setAttribute('aria-pressed','false'); });
       chip.classList.add('is-active');
+      chip.setAttribute('aria-pressed','true');
       state.region = chip.getAttribute('data-region');
       apply();
     });
@@ -325,8 +325,9 @@ function _initCards() {
 
   sysChips.forEach(function (chip) {
     chip.addEventListener('click', function () {
-      sysChips.forEach(function (c) { c.classList.remove('is-active'); });
+      sysChips.forEach(function (c) { c.classList.remove('is-active'); c.setAttribute('aria-pressed','false'); });
       chip.classList.add('is-active');
+      chip.setAttribute('aria-pressed','true');
       state.system = chip.getAttribute('data-system');
       apply();
     });
@@ -336,6 +337,7 @@ function _initCards() {
   if (sysChips[0]) sysChips[0].classList.add('is-active');
 }
 if (document.readyState !== 'loading') _initCards();
+else document.addEventListener('DOMContentLoaded', _initCards, { once: true });
 document.addEventListener('astro:page-load', _initCards);
 </script>
 
@@ -376,7 +378,7 @@ document.addEventListener('astro:page-load', _initCards);
   .cards-faq { max-width: 760px; margin: 3rem auto 0; }
   .cards-faq h2 { font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 1.1rem; color: var(--text); }
   .cards-faq-list { display: flex; flex-direction: column; gap: 0.6rem; }
-  .cards-faq-item { background: var(--bg2); border-radius: 4px; overflow: hidden; }
+  .cards-faq-item { background: var(--bg2); border-radius:0; overflow: hidden; }
   .cards-faq-item summary { font-weight: 500; color: var(--text); padding: 0.95rem 1.2rem; cursor: pointer; font-size: 0.95rem; line-height: 1.5; list-style: none; position: relative; }
   .cards-faq-item summary::-webkit-details-marker { display: none; }
   .cards-faq-item summary::after { content: '+'; position: absolute; right: 1.2rem; top: 50%; transform: translateY(-50%); color: var(--gold); font-size: 1.2rem; transition: transform 0.2s; }
@@ -403,9 +405,9 @@ document.addEventListener('astro:page-load', _initCards);
     border-radius: 50%;
     flex: 0 0 auto;
   }
-  .dot-yes     { background: var(--green); box-shadow: 0 0 8px rgba(34, 197, 94, 0.5); }
+  .dot-yes     { background: var(--green); }
   .dot-partial { background: var(--yellow); }
-  .dot-limited { background: #e87a3a; }
+  .dot-limited { background: var(--mid); }
   .dot-no      { background: var(--red); opacity: 0.7; }
 
   /* ── Controls ── */
@@ -420,7 +422,7 @@ document.addEventListener('astro:page-load', _initCards);
     padding: 0.85rem 1.1rem;
     background: var(--bg2);
     border: 1px solid var(--line);
-    border-radius: 4px;
+    border-radius:0;
     color: var(--text);
     font-family: var(--ff-body);
     font-size: 0.95rem;
@@ -447,7 +449,7 @@ document.addEventListener('astro:page-load', _initCards);
     min-height: 44px;
     display: inline-flex;
     align-items: center;
-    border-radius: 99px;
+    border-radius:0;
     font-family: var(--ff-body);
     font-size: 0.78rem;
     letter-spacing: 0.04em;
@@ -490,7 +492,7 @@ document.addEventListener('astro:page-load', _initCards);
   .ccard {
     background: var(--bg2);
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius:0;
     overflow: hidden;
     transition: border-color 0.15s ease, transform 0.15s ease;
   }
@@ -515,12 +517,6 @@ document.addEventListener('astro:page-load', _initCards);
     align-items: center;
     gap: 0.7rem;
   }
-  .ccard__flag {
-    font-size: 1.6rem;
-    line-height: 1;
-    flex: 0 0 auto;
-    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
-  }
   .ccard__name {
     font-family: var(--ff-head, var(--ff-display));
     font-size: 1.05rem;
@@ -538,7 +534,7 @@ document.addEventListener('astro:page-load', _initCards);
     color: var(--text-faint);
     border: 1px solid var(--line);
     padding: 0.2rem 0.45rem;
-    border-radius: 2px;
+    border-radius:0;
     flex: 0 0 auto;
   }
   .ccard__chev {
@@ -580,8 +576,8 @@ document.addEventListener('astro:page-load', _initCards);
   .status-yes .dot { background: var(--green); }
   .status-partial { color: var(--ok-text); }
   .status-partial .dot { background: var(--yellow); }
-  .status-limited { color: #a8431a; }
-  .status-limited .dot { background: #e87a3a; }
+  .status-limited { color: var(--mid); }
+  .status-limited .dot { background: var(--mid); }
   .status-no      { color: var(--text-faint); }
   .status-no .dot { background: var(--red); opacity: 0.55; }
 
@@ -640,7 +636,7 @@ document.addEventListener('astro:page-load', _initCards);
   .bank-block {
     background: var(--bg2);
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius:0;
     padding: 1.2rem;
   }
   .bank-block h3 {
@@ -691,7 +687,7 @@ document.addEventListener('astro:page-load', _initCards);
     background: var(--bg2);
     border: 1px solid var(--line);
     border-left: 2px solid var(--gold);
-    border-radius: 4px;
+    border-radius:0;
     padding: 1rem 1.2rem 1rem 3rem;
     position: relative;
     font-size: 0.92rem;

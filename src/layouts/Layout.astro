@@ -1,11 +1,25 @@
 ---
 import '../styles/global.css';
+import homeStyles from '../styles/journal/home.css?inline';
+import destinationStyles from '../styles/journal/destination.css?inline';
+import articleStyles from '../styles/journal/article.css?inline';
+import calculatorStyles from '../styles/journal/calculator.css?inline';
+import seasonsStyles from '../styles/journal/seasons.css?inline';
+import directoryStyles from '../styles/journal/directory.css?inline';
+import readerStyles from '../styles/journal/reader.css?inline';
+import guideStyles from '../styles/journal/guide.css?inline';
+import calendarStyles from '../styles/journal/calendar.css?inline';
+import documentsStyles from '../styles/journal/documents.css?inline';
+import serviceStyles from '../styles/journal/service.css?inline';
+import tables from '../styles/journal/tables.css?inline';
+import journalSheet from '../styles/journal.css?inline';
+import { journalPage } from '../utils/journal.js';
 import SwissHeader from '../components/SwissHeader.astro';
 import CookieConsent from '../components/CookieConsent.astro';
 import { classifyPage, MONETIZATION_EXPERIMENT } from '../data/monetization.js';
 
 // Golos Text (variable, единственный гротеск бренда) — self-hosted @font-face
-// с font-display:optional (ниже, в <head>). Vite отдаёт хешированные URL
+// с режимом загрузки по редакции (ниже, в <head>). Vite отдаёт хешированные URL
 // (immutable-кэш). Заменяет прежний импорт @fontsource-variable/.../index.css
 // (font-display:swap → FOUT → CLS). preload только cyrillic (основной язык RU).
 import golosCyr from '@fontsource-variable/golos-text/files/golos-text-cyrillic-wght-normal.woff2';
@@ -34,6 +48,7 @@ import destinationYear from '../assets/fonts/destinations/year-italic.woff2';
 import neuchaCyr from '@fontsource/neucha/files/neucha-cyrillic-400-normal.woff2';
 import neuchaLat from '@fontsource/neucha/files/neucha-latin-400-normal.woff2';
 import ptMonoCyr from '@fontsource/pt-mono/files/pt-mono-cyrillic-400-normal.woff2';
+import ptMonoLatExt from '@fontsource/pt-mono/files/pt-mono-latin-ext-400-normal.woff2';
 import ptMonoLat from '@fontsource/pt-mono/files/pt-mono-latin-400-normal.woff2';
 
 interface Props {
@@ -45,9 +60,13 @@ interface Props {
   ogType?: string;
   ogImage?: string;
   ogImageAlt?: string;
+  ogImageWidth?: number;
+  ogImageHeight?: number;
   ldJson?: object;
   structuredDataAtEnd?: boolean;
-  deferHomePhotos?: boolean;
+  heroOverlay?: boolean;
+  deferBelowFoldPhotos?: boolean;
+  deferSupplementaryFonts?: boolean;
   preloadJournalFonts?: boolean;
   destinationFontProfile?: 'full' | 'year';
   deprioritizeSecondaryFonts?: boolean;
@@ -69,13 +88,17 @@ const {
   ogDescription = description,
   ogType = 'website',
   ogImage,
+  ogImageWidth = 1200,
+  ogImageHeight = 630,
   ogImageAlt = ogImage ? title : 'TravelTribe — куда поехать и когда: сезоны, визы и бюджет. Гергети, Грузия',
   ldJson,
-  structuredDataAtEnd = false,
-  deferHomePhotos = false,
+  structuredDataAtEnd = true,
+  heroOverlay = false,
+  deferBelowFoldPhotos = false,
+  deferSupplementaryFonts = false,
   preloadJournalFonts = false,
   destinationFontProfile,
-  deprioritizeSecondaryFonts = false,
+  deprioritizeSecondaryFonts = true,
   preloadImageMedia,
   preloadImage,
   preloadImageSrcset,
@@ -85,7 +108,17 @@ const {
   noTransitions = false,
   monetizationDestination,
 } = Astro.props;
-const useJournalFonts = preloadJournalFonts || Boolean(destinationFontProfile);
+const edition = journalPage(Astro.url.pathname);
+const sheet = {
+  home: homeStyles, article: articleStyles, seasons: seasonsStyles,
+  destination: destinationStyles, calculator: calculatorStyles,
+  archive: directoryStyles, catalog: directoryStyles, hotels: directoryStyles,
+  dispatch: readerStyles, news: readerStyles, guide: guideStyles,
+  documents: documentsStyles, calendar: calendarStyles, packing: calendarStyles,
+  service: serviceStyles,
+};
+const golosDisplay = 'swap';
+const useJournalFonts = preloadJournalFonts || Boolean(destinationFontProfile) || edition === 'calculator';
 
 const monetizationPage = classifyPage(Astro.url.pathname);
 const monetizationContext = {
@@ -97,17 +130,15 @@ const monetizationContext = {
 
 const OG_IMAGE = ogImage ?? 'https://traveltribe.ru/og-traveltribe-v3.png';
 
-// @font-face Golos с font-display:optional — swap не происходит, поэтому подмена
-// шрифта не двигает вёрстку (CLS 0). unicode-range сохранён из fontsource:
-// браузер тянет только нужный сабсет. При недогрузе на медленном первом заходе —
-// fallback Helvetica без сдвига; на повторных страницах Golos уже в кэше.
-const golosFontFace = [
+// Загружаем локальные начертания, сохраняя системный шрифт при медленном соединении.
+const golosSources = [
   ['cyrillic-ext', golosCyrExt, 'U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F'],
   ['cyrillic', golosCyr, 'U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116'],
   ['latin-ext', golosLatExt, 'U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF'],
   ['latin', golosLat, 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD'],
-].map(([, url, range]) =>
-  `@font-face{font-family:'Golos Text Variable';font-style:normal;font-display:optional;font-weight:400 900;src:url(${url}) format('woff2-variations');unicode-range:${range}}`
+];
+const golosRules = (sources: string[][]) => sources.map(([, url, range]) =>
+  `@font-face{font-family:'Golos Text Variable';font-style:normal;font-display:${golosDisplay};font-weight:400 900;src:url(${url}) format('woff2-variations');unicode-range:${range}}`
 ).join('');
 
 // Кириллица и латиница врозь: браузер тянет только нужный сабсет. Заголовки и
@@ -128,15 +159,37 @@ const journalFontFace = [
 // Complete original faces above remain available for characters outside these ranges.
 const HOME_LAT_R = 'U+0020-007E,U+00A0-00BF,U+00D7,U+00F7,U+2000-206F,U+20AC,U+20BD,U+2116,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD';
 const DEST_LAT_R = 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD';
-const homeFontFace = useJournalFonts ?
-  `@font-face{font-family:'Golos Text Variable';font-style:normal;font-display:optional;font-weight:400 900;src:url(${destinationFontProfile ? destinationLatin : homeGolosLat}) format('woff2-variations');unicode-range:${destinationFontProfile ? DEST_LAT_R : HOME_LAT_R}}` +
-  [['Old Standard TT', 400, homeOst], ['Old Standard TT', 700, homeOstB], ['PT Mono', 400, homeMono]].map(([family, weight, url]) =>
+// Keep proactive requests scoped to the first screen. Other pages can still
+// use the merged local faces and avoid a second request for digits and units.
+const mergedFonts = (useJournalFonts || edition) ? [
+  ['Old Standard TT', 400, homeOst], ['Old Standard TT', 700, homeOstB], ['PT Mono', 400, homeMono],
+] : [];
+const mergedLatin = (useJournalFonts || edition) ?
+  `@font-face{font-family:'Golos Text Variable';font-style:normal;font-display:${golosDisplay};font-weight:400 900;src:url(${destinationFontProfile ? destinationLatin : homeGolosLat}) format('woff2-variations');unicode-range:${destinationFontProfile ? DEST_LAT_R : HOME_LAT_R}}` : '';
+const mergedRules = (sources: (string | number)[][]) => sources.map(([family, weight, url]) =>
     `@font-face{font-family:'${family}';font-style:normal;font-display:swap;font-weight:${weight};src:url(${url}) format('woff2');unicode-range:${CYR_R},${HOME_LAT_R}}`
-  ).join('') : '';
+  ).join('');
 // Keep the original outlines while avoiding extra complete fonts for ₽ or í.
+// PT Mono хранит ₽ в latin-ext. Только цифры с рублями требуют этого набора.
+const monoRubleFace = edition ?
+  `@font-face{font-family:'PT Mono';font-style:normal;font-display:swap;font-weight:400;src:url(${ptMonoLatExt}) format('woff2');unicode-range:U+20BD}` : '';
+const rubleFace = (destinationFontProfile || edition) ?
+  `@font-face{font-family:'Golos Text Variable';font-style:normal;font-display:${golosDisplay};font-weight:400 900;src:url(${destinationRuble}) format('woff2-variations');unicode-range:U+20BD}` : '';
 const destinationFontFace = destinationFontProfile ?
-  `@font-face{font-family:'Golos Text Variable';font-style:normal;font-display:optional;font-weight:400 900;src:url(${destinationRuble}) format('woff2-variations');unicode-range:U+20BD}` +
   `@font-face{font-family:'Old Standard TT';font-style:italic;font-display:swap;font-weight:400;src:url(${destinationFontProfile === 'year' ? destinationYear : destinationItalic}) format('woff2');unicode-range:${destinationFontProfile === 'year' ? 'U+0030-0039' : `${CYR_R},${LAT_R}`}}` : '';
+
+// У страниц с обложкой в первую очередь нужны три предзагруженных начертания.
+// На длинной странице авторских прав в начале запрашивается только кириллица.
+// Сохраняем приоритет объединённых начертаний и отдельного символа ₽.
+const splitJournalFonts = deferSupplementaryFonts && useJournalFonts;
+const isPrimaryBody = ([, url]: string[]) => deferSupplementaryFonts && url === golosCyr;
+const isPrimaryJournal = ([, , url]: (string | number)[]) =>
+  splitJournalFonts && (url === homeOstB || url === homeMono);
+const primaryFonts = golosRules(golosSources.filter(isPrimaryBody)) +
+  mergedRules(mergedFonts.filter(isPrimaryJournal)) + (splitJournalFonts ? monoRubleFace : '');
+const secondaryFonts = golosRules(golosSources.filter(item => !isPrimaryBody(item))) +
+  journalFontFace + mergedLatin + mergedRules(mergedFonts.filter(item => !isPrimaryJournal(item))) +
+  (splitJournalFonts ? '' : monoRubleFace) + rubleFace + destinationFontFace;
 
 // Baseline entity graph — Organization + WebSite эмитятся на КАЖДОЙ
 // странице, чтобы site-wide ссылки isPartOf:#website / publisher:#org
@@ -197,7 +250,7 @@ const finalLd = {
 };
 ---
 <!DOCTYPE html>
-<html lang="ru" prefix="og: https://ogp.me/ns#">
+<html lang="ru" data-journal={edition} prefix="og: https://ogp.me/ns#">
 <head>
   <meta charset="UTF-8" />
   {Astro.url.pathname.replace(/\/$/, '') === '/calculator' && <script is:inline id="calculatorPrivacy">
@@ -218,7 +271,7 @@ const finalLd = {
     })();
   </script>}
 
-  <!-- Тёмная тема убрана 2026-05-23 — сайт только светлый (брендбук Swiss). -->
+  <!-- Тёмная тема убрана 2026-05-23 — сайт только светлый («Дорожный дневник»). -->
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <!-- Подтверждение площадки для партнёрской сети (takprodam), 07.09.2026. Не снимать: сети перепроверяют владение. -->
@@ -226,6 +279,9 @@ const finalLd = {
   <meta name="color-scheme" content="light" />
   <meta name="format-detection" content="telephone=no" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
+  {/* Discover the LCP image before metadata, icons and secondary fonts. */}
+  <slot name="preloadPhotos" />
+  {preloadImageSrcset && <link media={preloadImageMedia} rel="preload" as="image" type={preloadImageType} href={preloadImageSrcset.split(' ')[0]} imagesrcset={preloadImageSrcset} imagesizes={preloadImageSizes} fetchpriority="high" />}
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
@@ -247,9 +303,9 @@ const finalLd = {
   <meta property="og:description" content={ogDescription} />
   <meta property="og:image" content={OG_IMAGE} />
   <meta property="og:image:secure_url" content={OG_IMAGE} />
-  <meta property="og:image:type" content="image/png" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
+  <meta property="og:image:type" content={/\.jpe?g(?:\?|$)/i.test(OG_IMAGE) ? 'image/jpeg' : 'image/png'} />
+  <meta property="og:image:width" content={String(ogImageWidth)} />
+  <meta property="og:image:height" content={String(ogImageHeight)} />
   <meta property="og:image:alt" content={ogImageAlt} />
 
   <meta name="twitter:card" content="summary_large_image" />
@@ -259,7 +315,7 @@ const finalLd = {
   <meta name="twitter:description" content={ogDescription} />
   <meta name="twitter:image" content={OG_IMAGE} />
   <meta name="twitter:image:alt" content={ogImageAlt} />
-  <meta name="theme-color" content="#fbfbfa" />
+  <meta name="theme-color" content="#f4f5f7" />
 
   <!-- Только dns-prefetch для аналитики (грузится поздно). preconnect убран:
        PageSpeed флагует «unused preconnect» — eager-соединение крало канал у
@@ -267,21 +323,10 @@ const finalLd = {
   <link rel="dns-prefetch" href="https://mc.yandex.ru" />
   <link rel="dns-prefetch" href="https://analytics.ahrefs.com" />
 
-  {/* Start the homepage image before the font preload queue. */}
-  {useJournalFonts && preloadImageSrcset && <link media={preloadImageMedia} rel="preload" as="image" type={preloadImageType} href={preloadImageSrcset.split(' ')[0]} imagesrcset={preloadImageSrcset} imagesizes={preloadImageSizes} fetchpriority="high" />}
-  {destinationFontProfile && [homeOst, destinationFontProfile === 'year' ? destinationYear : destinationItalic, destinationRuble].map(href =>
-    <link rel="preload" as="font" type="font/woff2" href={href} crossorigin="anonymous" />)}
-
-  <!-- Шрифты: один гротеск Golos Text (variable). @font-face с font-display:optional
-       объявлен здесь (не через fontsource index.css со swap → это и давало CLS).
-       preload cyrillic + latin — двух сабсетов, что реально используются на любой странице
-       (кириллица + цифры/латиница). Под optional браузер применяет шрифт, только если тот
-       готов в окно ~100мс; без preload на длинных страницах часть текста рендерилась в
-       fallback → разъезд высоты (blog-japan). cyrillic-ext/latin-ext (редкие глифы) не
-       преложены намеренно. Newsreader/Onest убраны 2026-05-23. JetBrains Mono — в global.css. -->
+  <!-- Сначала кириллица и основной кадр. Остальные подмножества
+       браузер подбирает по символам, которые есть на странице. -->
   <link rel="preload" as="font" type="font/woff2" href={golosCyr} crossorigin="anonymous" />
-  <link rel="preload" as="font" type="font/woff2" href={useJournalFonts ? (destinationFontProfile ? destinationLatin : homeGolosLat) : golosLat} crossorigin="anonymous" />
-  {deferHomePhotos && <script is:inline>
+  {deferBelowFoldPhotos && <script is:inline>
     (() => {
       const root = document.documentElement;
       root.classList.add('home-photo-pending');
@@ -308,10 +353,24 @@ const finalLd = {
       fallbackTimer = setTimeout(reveal, 2000); // Restore photos even if an unrelated resource stalls.
     })();
   </script>}
-  {/* Discover the three combined journal fonts before the first layout. */}
-  {useJournalFonts && (destinationFontProfile === 'year' ? [] : destinationFontProfile ? [homeOstB, homeMono] : [homeOstB, homeOst, homeMono]).map(href =>
+  {useJournalFonts && (destinationFontProfile === 'year' ? [homeOst] : [homeOstB, homeMono]).map(href =>
     <link rel="preload" as="font" type="font/woff2" href={href} crossorigin="anonymous" fetchpriority={deprioritizeSecondaryFonts ? 'low' : undefined} />)}
-  <style set:html={golosFontFace + journalFontFace + homeFontFace + destinationFontFace}></style>
+  {deferSupplementaryFonts ? <>
+    <style id="supplementary-fonts" set:html={secondaryFonts}></style>
+    <style set:html={primaryFonts}></style>
+    <script is:inline>
+      // Без JavaScript обе таблицы стилей активны. На медленном соединении
+      // возвращаем дополнительные шрифты и при незавершённом разборе HTML.
+      (() => {
+        const fonts = document.getElementById('supplementary-fonts');
+        if (!fonts || document.readyState !== 'loading') return;
+        const show = () => { fonts.media = 'all'; clearTimeout(timer); };
+        const timer = setTimeout(show, 1500);
+        document.addEventListener('DOMContentLoaded', show, {once:true});
+        fonts.media = 'print';
+      })();
+    </script>
+  </> : <style set:html={secondaryFonts}></style>}
 
   {!structuredDataAtEnd && <script type="application/ld+json" set:html={JSON.stringify(finalLd)} />}
 
@@ -323,7 +382,6 @@ const finalLd = {
       Браузеры с поддержкой imagesrcset (все современные) href игнорируют и
       берут вариант из набора, так что двойной загрузки нет; href — самый
       лёгкий вариант, запас для странного клиента. */}
-  {!useJournalFonts && preloadImageSrcset && <link media={preloadImageMedia} rel="preload" as="image" type={preloadImageType} href={preloadImageSrcset.split(' ')[0]} imagesrcset={preloadImageSrcset} imagesizes={preloadImageSizes} fetchpriority="high" />}
 
   <!-- Аналитика: базовая Яндекс.Метрика (обезличенная статистика + ПФ) и Ahrefs (cookieless)
        грузятся на production-домене для работы/улучшения Сайта (тот же законный интерес, что
@@ -391,6 +449,7 @@ const finalLd = {
        bfcache на back/forward). Сайт статичный — нативные полные загрузки надёжнее,
        кастомных transition-анимаций не было. Все скрипты инициализируются на каждой
        полной загрузке (прямые вызовы init), astro:page-load-листенеры стали no-op. -->
+  <style is:inline data-diary set:html={journalSheet + tables + sheet[edition]}></style>
 </head>
 <body
   data-page-type={monetizationContext.type}
@@ -449,7 +508,8 @@ const finalLd = {
   <a href="#main" class="skip-link">Перейти к контенту</a>
 
   <!-- Единое верхнее меню (Swiss) на всём сайте -->
-  <SwissHeader />
+  <div class="paper-grain" aria-hidden="true"></div>
+  <SwissHeader heroOverlay={heroOverlay} />
 
   <slot />
 

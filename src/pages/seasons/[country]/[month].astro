@@ -11,6 +11,9 @@ export function getStaticPaths() {
 
 const { country, monthKey, monthMeta, data } = Astro.props;
 const yr = yearForMonth(monthMeta.num);
+// В узкой сводке пояснения должны переноситься отдельно от цены и сезона.
+const [season, seasonNote] = data.seasonLevel.split(/\s+(?=\([^()]+\)$)/);
+const [flight, flightNote] = data.flight.split(/\s+(?=\([^()]+\)$)/);
 const P = country.prep ?? 'в';  // предлог направления: 'на' для островов (Бали, Куба, Мальдивы)
 
 const url = `https://traveltribe.ru/seasons/${country.slug}/${monthKey}/`;
@@ -134,7 +137,7 @@ const otherMonths = seasonMonthKeys(country).filter(m => m !== monthKey);
       </div>
       <div class="fact">
         <div class="fact-label">Сезон</div>
-        <div class="fact-value">{data.seasonLevel}</div>
+        <div class="fact-value">{season}{seasonNote && <span class="fact-note"> {seasonNote}</span>}</div>
       </div>
       <div class="fact">
         <div class="fact-label">Бюджет от</div>
@@ -142,7 +145,7 @@ const otherMonths = seasonMonthKeys(country).filter(m => m !== monthKey);
       </div>
       <div class="fact">
         <div class="fact-label">Перелёт</div>
-        <div class="fact-value">{data.flight}</div>
+        <div class="fact-value">{flight}{flightNote && <span class="fact-note"> {flightNote}</span>}</div>
       </div>
     </section>
 
@@ -282,7 +285,7 @@ const otherMonths = seasonMonthKeys(country).filter(m => m !== monthKey);
 .seasons-tldr {
   font-size: 1.04rem; line-height: 1.7; color: var(--text-dim);
   padding: 1rem 1.2rem; border-left: 3px solid var(--gold);
-  background: var(--bg2); border-radius: 4px;
+  background: var(--bg2); border-radius:0;
   margin: 0;
 }
 .seasons-byline { font-size: 0.76rem; color: var(--text-faint); margin: 0.7rem 0 0; letter-spacing: 0.01em; }
@@ -301,7 +304,7 @@ const otherMonths = seasonMonthKeys(country).filter(m => m !== monthKey);
   background: var(--bg2);
   border: 1px solid var(--line);
   padding: 0.7rem 0.9rem;
-  border-radius: 4px;
+  border-radius:0;
 }
 .fact-label {
   font-size: 0.6rem;
@@ -341,7 +344,7 @@ const otherMonths = seasonMonthKeys(country).filter(m => m !== monthKey);
   background: var(--bg2);
   border: 1px solid var(--line);
   padding: 1rem 1.1rem;
-  border-radius: 4px;
+  border-radius:0;
 }
 .budget-tier {
   font-size: 0.62rem;
@@ -355,7 +358,7 @@ const otherMonths = seasonMonthKeys(country).filter(m => m !== monthKey);
 .budget-note-link { font-size: 0.86rem; }
 
 .events-list { display: flex; flex-direction: column; gap: 1rem; }
-.event { padding: 0.8rem 1rem; background: var(--bg2); border: 1px solid var(--line); border-radius: 4px; }
+.event { padding: 0.8rem 1rem; background: var(--bg2); border: 1px solid var(--line); border-radius:0; }
 .event-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.8rem; margin-bottom: 0.4rem; flex-wrap: wrap; }
 .event-head strong { color: var(--text); }
 .event-date { font-size: 0.78rem; color: var(--gold); white-space: nowrap; }
@@ -371,7 +374,7 @@ const otherMonths = seasonMonthKeys(country).filter(m => m !== monthKey);
   background: var(--bg2);
   border: 1px solid var(--line);
   padding: 0.8rem 1rem;
-  border-radius: 4px;
+  border-radius:0;
   text-decoration: none !important;
   transition: border-color 0.15s;
 }
@@ -382,7 +385,7 @@ const otherMonths = seasonMonthKeys(country).filter(m => m !== monthKey);
 .seasons-faq .faq-block { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem; }
 .seasons-faq .faq-item {
   background: var(--bg2);
-  border-radius: 4px;
+  border-radius:0;
   padding: 0.8rem 1.1rem;
 }
 .seasons-faq .faq-q {
