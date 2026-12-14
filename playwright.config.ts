@@ -39,6 +39,8 @@ export default defineConfig({
   //    В CI адрес приходит снаружи, там поднимать нечего.
   webServer: process.env.PREVIEW_URL ? undefined : {
     command: `npx astro preview --port ${PORT}`,
+    // Astro 7 в сессии агента отделяет процесс. Playwright должен остановить его вместе с тестами.
+    env: { ASTRO_PREVIEW_BACKGROUND: '0' },
     url: `http://localhost:${PORT}/`,
     reuseExistingServer: true,
     timeout: 120_000,
