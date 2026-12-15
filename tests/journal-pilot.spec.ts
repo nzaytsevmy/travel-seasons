@@ -49,6 +49,28 @@ for (const path of routes) {
   });
 }
 
+for (const suffix of ['', '&month=6']) {
+  test(`Дневник. Сезоны сохраняют источник и якорь при фильтрации ${suffix || 'без месяца'}`, async ({page}) => {
+    const path = `/seasons/?q=${encodeURIComponent('Турция')}&utm_source=telegram${suffix}#mainTable`;
+    await page.goto(path);
+    await expect(page.locator('#seasonsSearch')).toHaveValue('Турция');
+    await expect(page.locator('#tbody tr[data-slug="turkey"]').first()).toBeVisible();
+    const japan = page.locator('#tbody tr[data-slug="japan"]').first();
+    await expect(japan).toHaveAttribute('hidden', '');
+    await expect(page.locator('.month-btn[data-month="5"]')).toHaveAttribute('aria-pressed', String(!!suffix));
+    const current = () => {
+      const { searchParams, hash } = new URL(page.url());
+      return { params: Object.fromEntries(searchParams), hash };
+    };
+    expect(current()).toEqual({ params: { q: 'Турция', utm_source: 'telegram', ...(suffix && { month: '6' }) }, hash: '#mainTable' });
+    await page.locator('.month-btn[data-month="6"]').click();
+    expect(current()).toEqual({ params: { q: 'турция', month: '7', utm_source: 'telegram' }, hash: '#mainTable' });
+    await page.locator('#resetBtn').click();
+    await expect(japan).not.toHaveAttribute('hidden', '');
+    expect(current()).toEqual({ params: { utm_source: 'telegram' }, hash: '#mainTable' });
+  });
+}
+
 test('Дневник. Сезоны — поиск, выбор, открытие месяца и сброс', async ({page}) => {
   await page.goto('/seasons/');
   await expect(page.locator('#cellPanel')).toBeHidden();
@@ -218,7 +240,8 @@ test('Сезоны. Озвученное название содержит ви�
   const omissions=await cells.evaluateAll(items=>items.flatMap(item=>{
     const label=(item.getAttribute('aria-label')||'').toLowerCase();
     const status=item.querySelector('.badge')?.textContent?.trim().replace(/\.$/,'');
-    const words=[status,item.getAttribute('data-label'),item.getAttribute('data-region')];
+    const displayed = Array.from(item.children, n => n.textContent?.trim()).filter(Boolean).join(' ');
+    const words=[displayed,status,item.getAttribute('data-label'),item.getAttribute('data-region')];
     return words.every(word=>word && label.includes(word.toLowerCase())) ? [] : [label];
   }));
   expect(omissions).toEqual([]);
@@ -592,6 +615,31 @@ for (const path of ['/bolivia/', '/serbia/', '/south-korea/']) {
 }
 
 for (const path of ['/compare/', '/compare/turkey-vs-egypt/']) {
+  test('Сравнение. Контраст букв всех месяцев ' + path, async ({page}) => {
+    await page.goto(path);
+    const months = page.locator('.cmp-hcell');
+    await expect(months).toHaveCount(24);
+    const unreadable = await months.evaluateAll(cells => {
+      function luminance(color: string) {
+        const rgb = color.match(/^rgb\((\d+), (\d+), (\d+)\)$/);
+        if (!rgb) throw new Error('Ожидался сплошной фон и непрозрачный текст, получен ' + color);
+        const [r, g, b] = rgb.slice(1).map(value => {
+          const v = Number(value) / 255;
+          return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      }
+      return cells.map(cell => {
+        const css = getComputedStyle(cell);
+        const fg = luminance(css.color);
+        const bg = luminance(css.backgroundColor);
+        const ratio = (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+        return { label: cell.getAttribute('aria-label'), ratio };
+      }).filter(cell => cell.ratio < 4.5);
+    });
+    expect(unreadable).toEqual([]);
+  });
+
   test('Сравнение. Две равные колонки с отступом от разделителя ' + path, async ({page}) => {
     await page.goto(path);
     await expect(page.locator('.cmp-row--head .cmp-cell--b').first()).toBeVisible();
@@ -688,4 +736,59 @@ test('Главная. При раздельной загрузке прямог�
   const after = await bounds();
   expect(Math.abs(after.y-before.y)).toBeLessThanOrEqual(1);
   expect(Math.abs(after.height-before.height)).toBeLessThanOrEqual(1);
+});
+
+test('Дневник. В строке редакции остаются пробелы между ссылками и разделителями', async ({ page }) => {
+  await page.goto('/novosti/');
+  await expect(page.locator('.nv-byline')).toHaveText('Редакция TravelTribe · @traveltriberu · RSS');
+});
+
+test('Сезоны. Месяц сразу учитывает введённую страну, сброс отменяет отложенный поиск', async ({page}) => {
+  await page.goto('/seasons/');
+  const state = await page.evaluate(() => {
+    const search = document.querySelector<HTMLInputElement>('#seasonsSearch')!;
+    const month = document.querySelector<HTMLButtonElement>('.month-btn[data-month="5"]')!;
+    search.value = 'Турция';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    month.click();
+    return {
+      query: new URL(location.href).searchParams.get('q'),
+      month: new URL(location.href).searchParams.get('month'),
+      hidden: document.querySelector('#tbody tr[data-slug="japan"]')?.hasAttribute('hidden'),
+    };
+  });
+  expect(state).toEqual({ query: 'турция', month: '6', hidden: true });
+  const reset = page.locator('#resetBtn');
+  await expect(reset).toHaveAccessibleName(/^Сброс(?: |$)/);
+  await page.reload();
+  await expect(page.locator('#seasonsSearch')).toHaveValue('турция');
+  await expect(page.locator('#tbody tr[data-slug="japan"]').first()).toBeHidden();
+  await expect(page.locator('.month-btn[data-month="5"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#seasonsSearch').fill('абвгдежз');
+  await reset.click();
+  await expect(page.locator('#seasonsSearch')).toHaveValue('');
+  await expect(page.locator('#tbody tr[data-slug="japan"]').first()).toBeVisible();
+  await expect(page).toHaveURL(/\/seasons\/$/);
+});
+
+test('Сравнение. Данные и первая таблица появляются до списка готовых разборов', async ({page}) => {
+  await page.goto('/compare/?a=turkey&b=egypt');
+  const table = page.locator('#cpResult .cmp-table');
+  await expect(table).toBeVisible();
+  await expect(table).toHaveAccessibleName(/Турция.*Египет/);
+  const analysis = page.locator('#cpResult .cp-deep a');
+  await expect(analysis).toHaveAttribute('href', '/compare/turkey-vs-egypt/');
+  const links = page.locator('.cp-pairs');
+  await expect(links).toBeVisible();
+  expect(await links.evaluate(list => {
+    const data = document.querySelector('#cpData');
+    const init = document.querySelector('#cpCurated + script');
+    return [data, init].every(node => node && (node.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING));
+  })).toBe(true);
+  await page.locator('#cpB').selectOption('turkey');
+  await expect(page.locator('#cpResult .cp-same')).toBeVisible();
+  await expect(analysis).toHaveCount(0);
+  await page.locator('#cpB').selectOption('egypt');
+  await expect(analysis).toHaveAttribute('href', '/compare/turkey-vs-egypt/');
+  await expect(table).toHaveAccessibleName(/Турция.*Египет/);
 });

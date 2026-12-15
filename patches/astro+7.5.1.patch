@@ -1,0 +1,47 @@
+diff --git a/node_modules/astro/dist/prefetch/index.js b/node_modules/astro/dist/prefetch/index.js
+--- a/node_modules/astro/dist/prefetch/index.js
++++ b/node_modules/astro/dist/prefetch/index.js
+@@ -19,1 +19,3 @@
+-let inited = false;
++let inited = false;
++let pageActive = true;
++let restoreViewportPrefetch;
+@@ -29,1 +31,18 @@
+-	inited = true;
++	inited = true;
++	// Reload can reject speculative fetches before pagehide or Navigation API notification.
++	window.addEventListener("beforeunload", () => { pageActive = false; });
++	window.addEventListener("pagehide", () => { pageActive = false; });
++	const resumePrefetch = () => {
++		pageActive = true;
++		restoreViewportPrefetch?.();
++	};
++	window.addEventListener("pageshow", resumePrefetch);
++	// A history traversal can reject fetches before pagehide is dispatched.
++	window.navigation?.addEventListener("navigate", (event) => {
++		if (event.destination.sameDocument) return;
++		pageActive = false;
++		queueMicrotask(() => {
++			if (event.defaultPrevented) resumePrefetch();
++		});
++	});
++	window.navigation?.addEventListener("navigateerror", resumePrefetch);
+@@ -101,4 +120,4 @@
+-	onPageLoad(() => {
+-		for (const anchor of document.getElementsByTagName("a")) {
+-			// Skip if already listening
+-			if (listenedAnchors.has(anchor)) continue;
++	const observeAnchors = (restore = false) => {
++		for (const anchor of document.getElementsByTagName("a")) {
++			// Skip if already listening
++			if (!restore && listenedAnchors.has(anchor)) continue;
+@@ -112,1 +131,3 @@
+-	});
++	};
++	onPageLoad(() => observeAnchors());
++	restoreViewportPrefetch = () => observeAnchors(true);
+@@ -165,1 +186,3 @@
+-export function prefetch(url, opts) {
++export function prefetch(url, opts) {
++	// WebKit reports speculative requests started during navigation as console errors.
++	if (!pageActive) return;

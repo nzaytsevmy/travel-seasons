@@ -1,4 +1,5 @@
 import { defineConfig } from 'astro/config';
+import { unified } from '@astrojs/markdown-remark';
 import sitemap from '@astrojs/sitemap';
 import mdx from '@astrojs/mdx';
 import compress from 'astro-compress';
@@ -178,6 +179,8 @@ let buildLockRelease = null;
 
 export default defineConfig({
   site: 'https://traveltribe.ru',
+  // Keep HTML spaces between inline elements, including links on separate source lines.
+  compressHTML: true,
   trailingSlash: 'always',
   // Редиректы: .htaccess на REG.RU (nginx) НЕ применяется → через Astro (генерит
   // served-стабы с meta-refresh + canonical). Легаси-URL из старой выдачи.
@@ -195,6 +198,7 @@ export default defineConfig({
     inlineStylesheets: 'always',
   },
   image: {
+    service: { entrypoint: './tools/journal-image.mjs' },
     domains: ['images.unsplash.com'],
   },
   prefetch: {
@@ -202,8 +206,10 @@ export default defineConfig({
     defaultStrategy: 'viewport',
   },
   markdown: {
-    remarkPlugins: [remarkNumerals],
-    rehypePlugins: [rehypeTableWrap, rehypeFaqAccordion, rehypeCountryRow, rehypeTripServices, rehypeHeadingNobr, rehypeJournal],
+    processor: unified({
+      remarkPlugins: [remarkNumerals],
+      rehypePlugins: [rehypeTableWrap, rehypeFaqAccordion, rehypeCountryRow, rehypeTripServices, rehypeHeadingNobr, rehypeJournal],
+    }),
   },
   integrations: [
     // Щит партнёрских ссылок: адреса партнёров прячутся от роботов без JavaScript,

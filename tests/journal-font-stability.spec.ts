@@ -144,3 +144,26 @@ test('Без визы. Условия въезда следуют сразу з�
   expect(gap.horizontal).toBeGreaterThan(0);
   expect(gap.horizontal).toBeLessThan(24);
 });
+
+test('Сборы. На компьютере обложка занимает свою колонку ещё до появления текста', async ({page}) => {
+  await page.setViewportSize({ width: 1350, height: 940 });
+  await page.goto('/packing/abkhazia/april/');
+  await page.evaluate(() => document.fonts.ready);
+  const positions = await page.locator('.guide-opening').evaluate(wrapper => {
+    const cover = wrapper.querySelector<HTMLElement>('.pmu-cover')!;
+    const text = wrapper.querySelector<HTMLElement>('.pmu-manifest')!;
+    const bounds = () => {
+      const { x, width } = cover.getBoundingClientRect();
+      return [x, width];
+    };
+    const complete = bounds();
+    text.remove();
+    try {
+      return { complete, firstChunk: bounds() };
+    } finally {
+      wrapper.append(text);
+    }
+  });
+  expect(positions.complete[0]).toBeGreaterThan(400);
+  expect(positions.firstChunk).toEqual(positions.complete);
+});

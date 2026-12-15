@@ -1,4 +1,4 @@
-import { getCollection } from 'astro:content';
+import { getCollection } from '../data/collections';
 import { getImage } from 'astro:assets';
 import { pickNewsImage } from '../data/news-images.js';
 import { newsUrl, feedEntries, publishedAt } from '../data/news.js';

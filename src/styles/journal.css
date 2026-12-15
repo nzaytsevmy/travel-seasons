@@ -263,9 +263,11 @@ html[data-journal] #main .frame-number {font:400 .88rem/1.45 var(--ff-mono);colo
 html[data-journal] #main .hotel-gallery-controls button {font:500 1rem/1.4 var(--ff-body);min-width:60px;color:var(--gold)}
 html[data-journal] #main .hotel-gallery-controls button:disabled {color:var(--mid);opacity:1}
 @media(min-width:901px){
-  html[data-journal] #main .guide-opening:has(> :nth-child(2)) {grid-template-columns:repeat(12,minmax(0,1fr));align-items:center}
-  html[data-journal] #main .guide-opening:has(> :nth-child(2)) > * {grid-area:1/1/2/6}
-  html[data-journal] #main .guide-opening:has(> :nth-child(2)) > :is(figure,.dest-hero,.pmu-cover,.pack-hero) {
+  html[data-journal] #main .guide-opening {grid-template-columns:repeat(12,minmax(0,1fr));align-items:center}
+  html[data-journal] #main .guide-opening > * {grid-area:1/1/2/6}
+  /* Место обложки известно с первого фрагмента HTML. Без фото введение занимает весь разворот. */
+  html[data-journal] #main .guide-opening > .pmu-manifest:only-child {grid-column:1/-1}
+  html[data-journal] #main .guide-opening > :is(figure,.dest-hero,.pmu-cover,.pack-hero) {
     grid-area:1/6/2/13;align-self:stretch;min-height:22rem;aspect-ratio:auto;
   }
   html[data-journal] #main .guide-opening > :is(figure,.dest-hero,.pmu-cover,.pack-hero) img {position:absolute;inset:0}

@@ -1,8 +1,10 @@
-import { blogSchema } from './blog-schema.mjs';
-import { defineCollection, z, image } from 'astro:content';
+import { blogSchema } from './content/blog-schema.mjs';
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
 
 const blog = defineCollection({
-  type: 'content',
+  loader: glob({ base: './src/content/blog', pattern: '**/*.{md,mdx}' }),
   schema: ({ image: img }) => blogSchema(z, img),
 });
 
@@ -21,7 +23,7 @@ const blog = defineCollection({
 //     вступило» опаснее всего — человек планирует поездку по правилу, которого
 //     ещё нет.
 const news = defineCollection({
-  type: 'content',
+  loader: glob({ base: './src/content/news', pattern: '**/*.{md,mdx}' }),
   schema: ({ image: img }) => z.object({
     title: z.string(),
     date: z.coerce.date(),

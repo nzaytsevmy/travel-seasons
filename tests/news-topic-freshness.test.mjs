@@ -63,7 +63,7 @@ test('template comments are ignored, visible copy remains significant', async ()
   assert.notEqual(await normalizeAstro(source.replace('Привет', 'Здравствуйте'), 'topic.astro'), normalized);
 });
 
-function fixture(t, { nature = false, stagedOrdering = false, timedOrder = false, explicitActive = false, crossTopics = false, oldProjection = false, legacyAuthorship = false } = {}) {
+function fixture(t, { nature = false, stagedOrdering = false, timedOrder = false, explicitActive = false, crossTopics = false, oldProjection = false, legacyAuthorship = false, astro5 = false } = {}) {
   const root = mkdtempSync(path.join(tmpdir(), 'tt-topic-history-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const git = (args, stamp) => execFileSync('git', args, { cwd: root, encoding: 'utf8',
@@ -74,10 +74,14 @@ function fixture(t, { nature = false, stagedOrdering = false, timedOrder = false
   const projectionFiles = ['src/pages/novosti/tema/[topic]/[...page].astro', 'src/components/NewsCompact.astro',
     'src/data/news.js', 'src/data/news-topics.js', 'src/data/freshness.js', 'src/data/news-frontmatter.js',
     'scripts/news-topic-freshness.mjs', 'package-lock.json'];
-  const upgrade = () => { for (const file of projectionFiles) put(file, readFileSync(file)); };
-  const downgrade = () => { for (const file of projectionFiles) put(file,
-    execFileSync('git', ['show', `b947d98b01c29f2e651e6f5f3aecb72c93779ff5:${file}`])); };
-  if (legacyAuthorship) downgrade(); else upgrade();
+  const collectionFiles = ['src/data/collections.ts', 'src/content.config.ts'];
+  const upgrade = () => { for (const file of [...projectionFiles, ...collectionFiles]) put(file, readFileSync(file)); };
+  const downgrade = (ref = 'b947d98b01c29f2e651e6f5f3aecb72c93779ff5') => {
+    for (const file of collectionFiles) rmSync(path.join(root, file), {force:true});
+    for (const file of projectionFiles) put(file,
+    execFileSync('git', ['show', `${ref}:${file}`])); };
+  if (astro5) downgrade('cb7de6f75d7df02682707dc96fe9331554af3058');
+  else if (legacyAuthorship) downgrade(); else upgrade();
   if (oldProjection) {
     const file = 'src/data/news.js', source = readFileSync(path.join(root, file), 'utf8');
     put(file, source.replace('first.length <= 130', 'first.length <= 131'));
@@ -518,4 +522,26 @@ test('a shallow repository cannot supply verified topic dates', async t => {
   const f = fixture(t);
   writeFileSync(path.join(f.root, '.git/shallow'), f.anchor + '\n');
   await assert.rejects(f.scan(f.anchor, f.anchor), /full Git history/);
+});
+
+test('Astro migration preserves dates when topic content and authorship are unchanged', async t => {
+  const f = fixture(t, { nature: true, astro5: true });
+  f.upgrade();
+  const head = f.commit('2026-11-02');
+  const dates = { '/novosti/tema/kultura-i-sobytiya/': '2026-11-01', '/novosti/tema/priroda/': '2026-11-01' };
+  assert.deepEqual(await f.scan(head, f.anchor), dates);
+  assert.deepEqual(await f.scan(head, head), dates);
+  f.downgrade('cb7de6f75d7df02682707dc96fe9331554af3058');
+  f.commit('2026-11-03');
+  f.upgrade();
+  const after = f.commit('2026-11-04');
+  await assert.rejects(f.scan(after, after), /reverted to Astro 5/);
+});
+
+test('topic review covers the collection slug mapping', async t => {
+  const f = fixture(t);
+  const file = 'src/data/collections.ts';
+  f.put(file, readFileSync(file, 'utf8').replace('slug: entry.id', 'slug: entry.id.toUpperCase()'));
+  const head = f.commit('2026-11-02');
+  await assert.rejects(f.scan(head, f.anchor), /rendering code changed/);
 });

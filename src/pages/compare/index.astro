@@ -121,26 +121,7 @@ const ldJson = {
 
     <section class="cp-section cp-result-wrap">
       <div id="cpResult" class="cp-result" aria-live="polite"></div>
-    </section>
-
-    <section class="cp-section">
-      <div class="cp-shead"><h2>Готовые разборы</h2></div>
-      <p class="cp-sub">Кураторские пары с подробным вердиктом — на что смотреть при выборе.</p>
-      <ul class="cp-pairs">
-        {COMPARE_PAIRS.map((p) => {
-          const na = DATA[p.a]?.nom || p.a;
-          const nb = DATA[p.b]?.nom || p.b;
-          return (
-            <li><a href={`/compare/${p.a}-vs-${p.b}/`}><b>{na} или {nb}</b><span>{p.angle}</span></a></li>
-          );
-        })}
-      </ul>
-    </section>
-  </main>
-
-  <Footer />
-</Layout>
-
+      <!-- Render the comparison before the browser can paint the list below it. -->
 <script type="application/json" id="cpData" set:html={JSON.stringify(DATA)} />
 <script type="application/json" id="cpCurated" set:html={JSON.stringify(curatedSet)} />
 <script define:vars={{ monthNom: MONTH_NOM, monthPrep: MONTH_PREP, insuranceCta }}>
@@ -186,11 +167,6 @@ const ldJson = {
     html += `<div class="cmp-row cmp-row--heat"><div class="cmp-cell cmp-cell--label">Сезон по месяцам</div><div class="cmp-cell cmp-cell--a cmp-cell--heat"><div class="cmp-heat">${heat(a.r)}</div></div><div class="cmp-cell cmp-cell--b cmp-cell--heat"><div class="cmp-heat">${heat(b.r)}</div></div></div>`;
     html += '</div>';
 
-    const key = `${a.slug}|${b.slug}`;
-    if (CURATED[key]) {
-      html += `<p class="cp-deep"><a href="/compare/${CURATED[key]}/">Читать разбор ${a.nom} vs ${b.nom} с вердиктом</a></p>`;
-    }
-
     const ctas = [];
     if (a.flightCta) ctas.push(`<a class="cp-aff" href="${a.flightCta}" rel="sponsored noopener" target="_blank">Билет в ${a.nom}${a.flightFrom ? ' от $' + a.flightFrom : ''}</a>`);
     if (b.flightCta) ctas.push(`<a class="cp-aff" href="${b.flightCta}" rel="sponsored noopener" target="_blank">Билет в ${b.nom}${b.flightFrom ? ' от $' + b.flightFrom : ''}</a>`);
@@ -198,6 +174,16 @@ const ldJson = {
     html += `<div class="cp-cta-row">${ctas.join('')}</div>`;
 
     resultEl.innerHTML = html;
+    const pair = CURATED[`${a.slug}|${b.slug}`];
+    if (pair) {
+      const row = document.createElement('p');
+      row.className = 'cp-deep';
+      const link = document.createElement('a');
+      link.href = `/compare/${pair}/`;
+      link.textContent = `Читать разбор ${a.nom} vs ${b.nom} с вердиктом`;
+      row.append(link);
+      resultEl.querySelector('.cp-cta-row').before(row);
+    }
   }
 
   function syncUrl() {
@@ -217,6 +203,25 @@ const ldJson = {
   if (pb && DATA[pb]) selB.value = pb;
   render();
 </script>
+    </section>
+
+    <section class="cp-section">
+      <div class="cp-shead"><h2>Готовые разборы</h2></div>
+      <p class="cp-sub">Кураторские пары с подробным вердиктом — на что смотреть при выборе.</p>
+      <ul class="cp-pairs">
+        {COMPARE_PAIRS.map((p) => {
+          const na = DATA[p.a]?.nom || p.a;
+          const nb = DATA[p.b]?.nom || p.b;
+          return (
+            <li><a href={`/compare/${p.a}-vs-${p.b}/`}><b>{na} или {nb}</b><span>{p.angle}</span></a></li>
+          );
+        })}
+      </ul>
+    </section>
+  </main>
+
+  <Footer />
+</Layout>
 
 <style>
 .cp {
@@ -293,7 +298,7 @@ const ldJson = {
 .cp-result .cmp-hcell { flex: 1 1 0; text-align: center; font-size: .64rem; font-weight: 700; padding: .4rem 0; color: #fff; min-width: 0; }
 .cp-result .cmp-hcell--P { background: var(--peak); }
 .cp-result .cmp-hcell--G { background: var(--good); }
-.cp-result .cmp-hcell--O { background: var(--ok); color: var(--text); }
+.cp-result .cmp-hcell--O { background: var(--ok-light); color: var(--text); outline: 1px solid var(--ok); outline-offset: -1px; }
 .cp-result .cmp-hcell--B { background: var(--bad); }
 .cp-result .cmp-hcell--X { background: var(--text-faint); }
 @media (max-width: 640px) {

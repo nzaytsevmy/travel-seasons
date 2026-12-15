@@ -1,11 +1,13 @@
 // Check references and file signatures, including the noindex archives outside sitemap.
 import { openSync, readSync, closeSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
+import sharp from 'sharp';
 
 export function journalAssetCheck(dist, origin) {
   const root = resolve(dist) + sep;
   const cached = new Map();
-  return (href, type) => {
+  const sizes = new Map();
+  const check = (href, type) => {
     if (!href) return 'missing image';
     let url, file;
     try {
@@ -31,4 +33,20 @@ export function journalAssetCheck(dist, origin) {
     }
     return cached.get(file) ? null : 'missing or mislabeled file';
   };
+  check.dimensions = async (href, width, height) => {
+    const error = check(href);
+    if (error) return error;
+    const file = resolve(root, '.' + decodeURIComponent(new URL(href, origin).pathname));
+    if (!sizes.has(file)) {
+      try {
+        const image = await sharp(file).metadata();
+        sizes.set(file, [image.width, image.height]);
+      } catch {
+        return 'unreadable preview dimensions';
+      }
+    }
+    const [w, h] = sizes.get(file);
+    return Number(width) === w && Number(height) === h ? null : `expected ${w}x${h}, found ${width}x${height}`;
+  };
+  return check;
 }

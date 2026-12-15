@@ -134,6 +134,13 @@ for (const f of htmlFiles) {
         const mime = field === 'og:image' ? metaBy('property','og:image:type')[0]?.attrs.content : undefined;
         const error = checkCover(attrs.content,mime);
         if (error) findings.push(['social.image',url,field,attrs.content,error]);
+        else if (field === 'og:image') {
+          const size = await checkCover.dimensions(
+            attrs.content, metaBy('property', 'og:image:width')[0]?.attrs.content,
+            metaBy('property', 'og:image:height')[0]?.attrs.content,
+          );
+          if (size) findings.push(['social.dimensions', url, size]);
+        }
       }
     }
   }

@@ -20,15 +20,20 @@ export const TOPIC_BASE_DATES = Object.freeze({});
 // rendered page changed. Hold such a release for page-by-page reconciliation
 // instead of automatically advancing every lastmod. Plain news edits and
 // literal topic titles/descriptions are handled by the content projection.
-export const TOPIC_PROJECTION_HASH = '643f0c27fa3a71c6fc7978b40b9fcf5937372ccd819bdbed61cc2f6c33ab1d83';
+export const TOPIC_PROJECTION_HASH = 'c4ce0fd59790c4df8453c088455801839af01987bce53a59ccdc7f6a41777a7e';
 // Exact published b947d98 projection, retained only to verify the one-way
 // personal -> editorial authorship migration. Unknown versions still fail.
 export const TOPIC_LEGACY_PERSON_PROJECTION_HASH = '82e7a926173bfd958a4567aea6df1f1e4c6a367827f46f23bad6271fa5e5d522';
-const knownProjection = hash => hash === TOPIC_PROJECTION_HASH || hash === TOPIC_LEGACY_PERSON_PROJECTION_HASH;
+// The last Astro 5 release (cb7de6f7) already used the editorial byline.
+// The new glob loader keeps the same slugs. Neither change redates the archive.
+const ASTRO5_EDITORIAL_HASH = '643f0c27fa3a71c6fc7978b40b9fcf5937372ccd819bdbed61cc2f6c33ab1d83';
+const isEditorial = hash => hash === TOPIC_PROJECTION_HASH || hash === ASTRO5_EDITORIAL_HASH;
+const knownProjection = hash => isEditorial(hash) || hash === TOPIC_LEGACY_PERSON_PROJECTION_HASH;
+const COLLECTIONS = ['src/data/collections.ts', 'src/content.config.ts'];
 const TEMPLATES = ['src/pages/novosti/tema/[topic]/[...page].astro', 'src/components/NewsCompact.astro'];
 const HELPERS = ['src/data/news.js', 'src/data/news-topics.js', 'src/data/freshness.js', 'src/data/news-frontmatter.js'];
 const SELF = 'scripts/news-topic-freshness.mjs', LOCK = 'package-lock.json';
-const WATCHED = ['src/content/news', ...TEMPLATES, ...HELPERS, SELF, LOCK];
+const WATCHED = ['src/content/news', ...TEMPLATES, ...HELPERS, ...COLLECTIONS, SELF, LOCK];
 const WATCH_PATHS = WATCHED.map(file => `:(literal)${file}`);
 const DIRTY_PATHS = [...WATCH_PATHS, ':(literal)astro.config.mjs', ':(literal)package.json'];
 const sha = value => createHash('sha256').update(value).digest('hex');
@@ -198,6 +203,11 @@ async function topicLayoutHashSources(sources) {
   const rendered = [];
   for (const file of TEMPLATES) rendered.push(sources[file] == null ? 'missing' : await normalizeAstro(sources[file], file));
   rendered.push(await normalizeHelpers(sources));
+  for (const file of COLLECTIONS) {
+    // These files do not exist in pre-migration trees.
+    if (sources[file] != null) rendered.push([file, transformSync(sources[file],
+      { loader: 'ts', minify: true, legalComments: 'none' }).code]);
+  }
   if (sources[SELF] == null) rendered.push('pre-release-script');
   else {
     const marker = /(?<=export const TOPIC_PROJECTION_HASH = ')[a-f0-9]{64}(?=';)/g;
@@ -212,17 +222,17 @@ async function topicLayoutHashSources(sources) {
   return sha(JSON.stringify(rendered));
 }
 export async function topicLayoutHashFromTree(ref, root = '.') {
-  const files = [...TEMPLATES, ...HELPERS, SELF, LOCK], refs = files.map(file => `${ref}:${file}`), values = blobs(refs, root);
+  const files = [...TEMPLATES, ...HELPERS, ...COLLECTIONS, SELF, LOCK], refs = files.map(file => `${ref}:${file}`), values = blobs(refs, root);
   return topicLayoutHashSources(Object.fromEntries(files.map((file, i) => [file, values.get(refs[i])])));
 }
 export async function topicLayoutHashFromWorktree(root = '.') {
-  const files = [...TEMPLATES, ...HELPERS, SELF, LOCK];
+  const files = [...TEMPLATES, ...HELPERS, ...COLLECTIONS, SELF, LOCK];
   return topicLayoutHashSources(Object.fromEntries(files.map(file => [file, readFileSync(path.join(root, file), 'utf8')])));
 }
 
 // Only content actually rendered in topic lists and their structured data.
 export function topicFingerprints(entries, layoutHash, definitions = { topics: NEWS_TOPICS, pageSize: NEWS_TOPIC_PAGE_SIZE }) {
-  const authorship = layoutHash === TOPIC_PROJECTION_HASH
+  const authorship = isEditorial(layoutHash)
     ? { author: 'https://traveltribe.ru/#org', byline: 'Редакция TravelTribe', channel: 'https://t.me/traveltriberu' }
     : { author: 'https://traveltribe.ru/about/#person', byline: 'Ведёт Никита Зайцев', channel: null };
   const all = feedEntries(entries), active = new Set(all.map(entry => entry.data.topic));
@@ -254,7 +264,7 @@ function changes(root, before, after) {
     const [status, file, extra] = line.split('\t');
     if (extra !== undefined || !/^[AMD]$/.test(status)) throw new Error(`Unsupported change in topic history: ${line}`);
     if (/^src\/content\/news\/[a-z0-9-]+\.mdx?$/.test(file)) return { status, file, news: true };
-    if (TEMPLATES.includes(file) || HELPERS.includes(file) || [SELF, LOCK].includes(file)) return { status, file, news: false };
+    if (TEMPLATES.includes(file) || HELPERS.includes(file) || COLLECTIONS.includes(file) || [SELF, LOCK].includes(file)) return { status, file, news: false };
     // Images do not appear in compact topic rows.
     if (/^src\/content\/news\/_images\//.test(file)) return null;
     throw new Error(`Unexpected topic history path: ${file}`);
@@ -336,7 +346,9 @@ export async function topicLastmodFromGit({ root = '.', head = 'HEAD', base, anc
     const nextHash = await topicLayoutHashFromTree(commit.after, root);
     if (!knownProjection(nextHash))
       throw new Error('Historical topic rendering code changed: reconcile actual rendered page dates before release');
-    if (previousHash === TOPIC_PROJECTION_HASH && nextHash === TOPIC_LEGACY_PERSON_PROJECTION_HASH)
+    if (previousHash === TOPIC_PROJECTION_HASH && nextHash === ASTRO5_EDITORIAL_HASH)
+      throw new Error('Historical topic projection reverted to Astro 5');
+    if (isEditorial(previousHash) && nextHash === TOPIC_LEGACY_PERSON_PROJECTION_HASH)
       throw new Error('Historical editorial projection reverted to legacy personal authorship');
     if (knownProjection(previousHash)) continue;
     if (previousHash === anchorHash && changes(root, anchor, commit.before).length === 0) {

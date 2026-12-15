@@ -7,7 +7,7 @@
 // под заметкой, когда её месяц уезжал в архив, а у подписчика в ленте оставался
 // старый. Теперь адрес у заметки один и навсегда.
 import rss from '@astrojs/rss';
-import { getCollection } from 'astro:content';
+import { getCollection } from '../../data/collections';
 import { formatDateRu, TOPIC_LABEL, feedEntries, publishedAt, newsUrl } from '../../data/news.js';
 
 export async function GET(context) {
