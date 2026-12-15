@@ -23,7 +23,8 @@ const { image, alt } = illustrations[art];
 
 <div class="journal-intro" data-art={art}>
   <img class="journal-drawing" src={image.src} width={image.width} height={image.height}
-    alt={alt} loading={art === 'diary' ? 'lazy' : 'eager'} decoding="async" />
+    alt={alt} decoding="async" loading={art === 'diary' ? 'lazy' : 'eager'}
+    fetchpriority={art === 'diary' ? undefined : 'high'} />
   <div class="journal-copy"><slot /></div>
 </div>
 

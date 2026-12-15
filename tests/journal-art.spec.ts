@@ -20,6 +20,8 @@ for (const [path, name] of openings) {
     const art = page.locator('main img.journal-drawing');
     await expect(art).toHaveCount(1);
     await expect(art).toBeVisible();
+    await expect(art).toHaveAttribute('loading', path === '/my/' ? 'lazy' : 'eager');
+    if (path !== '/my/') await expect(art).toHaveAttribute('fetchpriority', 'high');
     await expect(art).toHaveAttribute('alt', /[а-яё]{3}/i);
     await expect(art).toHaveAttribute('src', new RegExp('/' + name + '\\.[^/]+\\.webp$'));
     await art.scrollIntoViewIfNeeded();
