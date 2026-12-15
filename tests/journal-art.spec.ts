@@ -43,6 +43,7 @@ test('Дневник скрыт, когда уже есть сохранённы
 
 test('Рисунок в оглавлении раскрывается вместе со ссылками и не заменяет обложку', async ({ page }) => {
   await page.goto('/blog/esim-zagranicey-2026/');
+  await expect(page.locator('.post-author .author-link')).toHaveAccessibleName('Никита Зайцев');
   await expect(page.locator('.post-cover img')).toBeVisible();
   const toc = page.locator('.toc-details');
   const label = toc.locator('summary');
