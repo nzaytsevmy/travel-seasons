@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { execFileSync, spawnSync } from 'node:child_process';
 import YAML from 'yaml';
 
 test('WebKit setup resolves the runner mirror list without changing Ubuntu trust or suites', () => {
@@ -46,3 +48,61 @@ for (const [file, jobName, stepName, installer] of [
     if (jobName) assert.equal(step['timeout-minutes'], 10);
   });
 }
+
+test('Release jobs use the signed Ubuntu sources for every Playwright package installation', () => {
+  const commands = [];
+  for (const name of ['visual-tests', 'release-live-qa', 'content-gate']) {
+    const workflow = YAML.parse(readFileSync(new URL('../.github/workflows/' + name + '.yml', import.meta.url), 'utf8'));
+    for (const job of Object.values(workflow.jobs)) {
+      for (const step of job.steps ?? []) {
+        for (const line of (step.run ?? '').split('\n')) {
+          if (!/npx playwright (install-deps|install --with-deps)\b/u.test(line)) continue;
+          assert.equal(job['runs-on'], 'ubuntu-24.04');
+          assert.match(line.trim(), /^bash scripts\/ci-ubuntu-sources\.sh npx playwright (install-deps webkit|install --with-deps chromium)$/u);
+          commands.push(line.trim());
+        }
+      }
+    }
+  }
+  assert.equal(commands.length, 5);
+});
+
+test('APT isolation is scoped to the installer and fails closed if the effective configuration differs', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'tt-ci-apt-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  for (const path of ['etc/apt/sources.list.d', 'etc/apt/apt.conf.d', 'run']) mkdirSync(join(dir, path), { recursive: true });
+  const ubuntu = 'URIs: https://archive.ubuntu.com/ubuntu/\nSuites: noble noble-security\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n';
+  const extra = 'deb https://packages.microsoft.com/ubuntu/24.04/prod noble main\n';
+  const list = join(dir, 'etc/apt/sources.list.d');
+  writeFileSync(join(list, 'ubuntu.sources'), ubuntu);
+  writeFileSync(join(list, 'microsoft-prod.list'), extra);
+  const script = readFileSync(new URL('../scripts/ci-ubuntu-sources.sh', import.meta.url), 'utf8')
+    .replaceAll('/etc/apt/', './etc/apt/').replaceAll('/run/', './run/');
+  // The fixture uses a private directory and never runs a privileged command.
+  const sandbox = `
+    sudo() { "$@"; }
+    apt-config() {
+      if [[ "$MODE" == ineffective ]]; then echo 'Dir::Etc::sourceparts "sources.list.d";'
+      else cat ./etc/apt/apt.conf.d/99traveltribe*
+      fi
+    }
+    install_fixture() {
+      grep -Fxq 'Dir::Etc::sourcelist "./etc/apt/sources.list.d/ubuntu.sources";' ./etc/apt/apt.conf.d/99traveltribe*
+      test -d ./run/traveltribe-apt.*
+      echo "installer $*"
+      if [[ "$MODE" == broken ]]; then return 42; fi
+    }
+  `;
+  for (const [mode, code] of [['success', 0], ['broken', 42], ['ineffective', 1]]) {
+    const run = spawnSync('bash', ['-c', sandbox + script, 'test', 'install_fixture', 'install-deps', 'webkit'], {
+      cwd: dir, timeout: 5000, encoding: 'utf8',
+      env: { PATH: '/usr/bin:/bin', MODE: mode, GITHUB_ACTIONS: 'true', RUNNER_ENVIRONMENT: 'github-hosted' },
+    });
+    assert.equal(run.status, code, run.stderr);
+    assert.equal(run.stdout.trim(), mode === 'ineffective' ? '' : 'installer install-deps webkit');
+    assert.deepEqual(readdirSync(join(dir, 'etc/apt/apt.conf.d')), []);
+    assert.deepEqual(readdirSync(join(dir, 'run')), []);
+    assert.equal(readFileSync(join(list, 'ubuntu.sources'), 'utf8'), ubuntu);
+    assert.equal(readFileSync(join(list, 'microsoft-prod.list'), 'utf8'), extra);
+  }
+});
