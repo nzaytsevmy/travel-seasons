@@ -1,0 +1,66 @@
+---
+import suitcase from '../assets/journal/suitcase.webp';
+import budget from '../assets/journal/budget.webp';
+import wallet from '../assets/journal/wallet.webp';
+import diary from '../assets/journal/my-trip.webp';
+import compare from '../assets/journal/compare.webp';
+import seasons from '../assets/journal/seasons.webp';
+import lost from '../assets/journal/lost.webp';
+
+const illustrations = {
+  suitcase: { image: suitcase, alt: 'Открытый синий чемодан с вещами, картой и фотоаппаратом' },
+  budget: { image: budget, alt: 'Блокнот для расходов, карандаш и монеты' },
+  wallet: { image: wallet, alt: 'Кожаный кошелёк с банковскими картами и купюрами' },
+  diary: { image: diary, alt: 'Раскрытый дорожный дневник с двумя фотографиями' },
+  compare: { image: compare, alt: 'Две карты и компас для выбора маршрута' },
+  seasons: { image: seasons, alt: 'Настольный календарь с рисунками четырёх времён года' },
+  lost: { image: lost, alt: 'Путешественник с рюкзаком сверяется с картой' },
+};
+interface Props { art: keyof typeof illustrations }
+const { art } = Astro.props;
+const { image, alt } = illustrations[art];
+---
+
+<div class="journal-intro" data-art={art}>
+  <img class="journal-drawing" src={image.src} width={image.width} height={image.height}
+    alt={alt} loading={art === 'diary' ? 'lazy' : 'eager'} decoding="async" />
+  <div class="journal-copy"><slot /></div>
+</div>
+
+<style>
+  .journal-intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(26%, 18rem);
+    gap: var(--gutter);
+    background: var(--paper);
+    align-items: center;
+  }
+  .journal-copy { grid-area: 1 / 1; min-width: 0; }
+  .journal-drawing {
+    grid-area: 1 / 2;
+    display: block;
+    width: 100%;
+    height: auto;
+    mix-blend-mode: multiply;
+  }
+  .journal-intro[data-art="lost"] { grid-template-columns: minmax(0, 1fr) min(35%, 24rem); }
+  @media (max-width: 680px) {
+    .journal-intro:not([data-art="seasons"]) { display: flow-root; }
+    .journal-drawing { float: right; width: clamp(5.5rem, 26vw, 9.5rem); margin: 0 0 .4rem .8rem; }
+    .journal-intro[data-art="seasons"] {
+      grid-template-columns: minmax(0, 1fr) clamp(5.5rem, 24vw, 8rem);
+      gap: 0 .7rem;
+    }
+    .journal-intro[data-art="seasons"] .journal-copy { display: contents; }
+    .journal-intro[data-art="seasons"] :global(h1) { grid-column: 1 / -1; }
+    .journal-intro[data-art="seasons"] .journal-drawing {
+      grid-row: 2 / 4;
+      width: 100%;
+      margin: 0;
+    }
+  }
+  @media print {
+    .journal-intro { display: block; background: none; }
+    .journal-drawing { display: none; }
+  }
+</style>

@@ -11,6 +11,7 @@ import { Image, Picture, getImage } from 'astro:assets';
 import Layout from '../../layouts/Layout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import Footer from '../../components/Footer.astro';
+import JournalSpot from '../../components/post/JournalSpot.astro';
 import TableOfContents from '../../components/post/TableOfContents.astro';
 import authorPhoto from '../../assets/author/nikita.webp';
 import { blogGeography } from '../../data/editorial-geography.js';
@@ -386,7 +387,9 @@ if (faqs.length >= 2) {
       )}
 
       <JournalSection active class="article-spread">
-      <TableOfContents headings={headings} />
+      <TableOfContents headings={headings}>
+        <JournalSpot slug={post.slug} />
+      </TableOfContents>
 
       <div class="prose" data-prep-inline-target={inlineRouteHref}>
         <Content />

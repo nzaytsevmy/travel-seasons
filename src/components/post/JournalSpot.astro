@@ -1,0 +1,48 @@
+---
+import passport from '../../assets/journal/passport.webp';
+import medicine from '../../assets/journal/first-aid.webp';
+import insurance from '../../assets/journal/insurance.webp';
+import sim from '../../assets/journal/sim.webp';
+import rental from '../../assets/journal/rental.webp';
+import hotel from '../../assets/journal/hotel.webp';
+import backpack from '../../assets/journal/backpack.webp';
+import camera from '../../assets/journal/camera.webp';
+import boots from '../../assets/journal/boots.webp';
+import snorkel from '../../assets/journal/snorkel.webp';
+import train from '../../assets/journal/train.webp';
+import plane from '../../assets/journal/plane.webp';
+
+interface Props { slug: string }
+const drawings = {
+  'zagranpasport-rebenku-2026': [passport, 'Загранпаспорт в синей обложке и посадочный талон'],
+  'chto-vzyat-na-more-2026': [medicine, 'Открытая дорожная аптечка'],
+  'strahovka-dlya-puteshestviy-2026': [insurance, 'Страховой полис в синей папке'],
+  'esim-zagranicey-2026': [sim, 'Смартфон, SIM-карта и ключ для лотка'],
+  'v-gruziyu-na-mashine-2026': [rental, 'Синий автомобиль и ключи'],
+  'luchshie-oteli-mira-2026': [hotel, 'Латунный ключ от номера с синим брелоком'],
+  'ala-archa-iz-bishkeka': [backpack, 'Походный рюкзак с флягой в боковом кармане'],
+  'aurora-murmansk-2027': [camera, 'Фотоаппарат на кожаном ремне'],
+  'strahovka-dlya-trekkinga-v-nepale': [boots, 'Пара кожаных горных ботинок'],
+  'tonga-beaches': [snorkel, 'Маска и трубка для снорклинга'],
+  'bilety-na-poezd-novyy-god-2027': [train, 'Сине-белый пассажирский поезд'],
+  'strahovka-ot-zaderzhki-reysa': [plane, 'Пассажирский самолёт с синим хвостом'],
+} as const;
+const { slug } = Astro.props;
+const drawing = Object.hasOwn(drawings, slug) && drawings[slug as keyof typeof drawings];
+---
+
+{drawing && (
+  <img class="journal-spot" src={drawing[0].src} alt={drawing[1]}
+    width={drawing[0].width} height={drawing[0].height} loading="lazy" decoding="async" />
+)}
+
+<style>
+  .journal-spot {
+    display: block;
+    width: min(45%, 9rem);
+    height: auto;
+    margin: 1.25rem auto 0;
+    mix-blend-mode: multiply;
+  }
+  @media print { .journal-spot { display: none; } }
+</style>

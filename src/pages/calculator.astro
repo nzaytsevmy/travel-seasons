@@ -8,6 +8,7 @@ const brandYear = new Date().getFullYear();
 // страницы: цены уже подставлены. Число направлений берём из PRICES, чтобы заголовок
 // не устарел при добавлении направления. Вердикт 21.09.2026 и 05.10.2026.
 import Layout from '../layouts/Layout.astro';
+import JournalIntro from '../components/JournalIntro.astro';
 import Footer from '../components/Footer.astro';
 import { PRICES } from '../data/prices.js';
 import { DIRECTIONS } from '../data/directions.js';
@@ -169,12 +170,14 @@ const ldJson = {
     <!-- ───────────── HERO ──────────────────────────────────── -->
     <section class="tc-hero">
       <div class="tc-container">
-        <h1 class="tc-h1">Калькулятор бюджета поездки</h1>
-        <p class="tc-lede">Перелёт из Москвы уже в смете. Любую сумму можно изменить.</p>
-        <p class="tc-byline">
-          <a href="/about/" class="tc-byline-author">Никита Зайцев</a> ·
-          <a href="https://t.me/traveltriberu" target="_blank" rel="noopener">@traveltriberu</a>
-        </p>
+        <JournalIntro art="budget">
+          <h1 class="tc-h1">Калькулятор бюджета поездки</h1>
+          <p class="tc-lede">Перелёт из Москвы уже в смете. Любую сумму можно изменить.</p>
+          <p class="tc-byline">
+            <a href="/about/" class="tc-byline-author">Никита Зайцев</a> ·
+            <a href="https://t.me/traveltriberu" target="_blank" rel="noopener">@traveltriberu</a>
+          </p>
+        </JournalIntro>
       </div>
     </section>
 

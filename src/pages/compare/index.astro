@@ -3,6 +3,7 @@
 // виза/бюджет/перелёт/сезон без перезагрузки страницы. Ниже — кураторские пары
 // с разбором и вердиктом (/compare/<a>-vs-<b>/).
 import Layout from '../../layouts/Layout.astro';
+import JournalIntro from '../../components/JournalIntro.astro';
 import Footer from '../../components/Footer.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { DIRECTIONS } from '../../data/directions.js';
@@ -90,9 +91,11 @@ const ldJson = {
 
   <main id="main" class="cp">
     <section class="cp-hero">
-      <h1 class="cp-h1">Куда лучше — сравни сам</h1>
-      <p class="cp-lede">Выбери два направления — сразу увидишь визу, бюджет в сутки, перелёт и сезон бок о бок.</p>
-      <Byline />
+      <JournalIntro art="compare">
+        <h1 class="cp-h1">Куда лучше — сравни сам</h1>
+        <p class="cp-lede">Выбери два направления — сразу увидишь визу, бюджет в сутки, перелёт и сезон бок о бок.</p>
+        <Byline />
+      </JournalIntro>
 
       <div class="cp-picker">
         <div class="cp-field">

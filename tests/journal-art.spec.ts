@@ -1,0 +1,57 @@
+import { test, expect } from './browser-fixture';
+
+const openings = [
+  ['/packing/', 'suitcase'],
+  ['/calculator/', 'budget'],
+  ['/cards/', 'wallet'],
+  ['/compare/', 'compare'],
+  ['/seasons/', 'seasons'],
+  ['/my/', 'my-trip'],
+  ['/404.html', 'lost'],
+];
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('tt_consent', 'denied'));
+});
+
+for (const [path, name] of openings) {
+  test('Иллюстрация к разделу ' + path, async ({ page }) => {
+    await page.goto(path);
+    const art = page.locator('main img.journal-drawing');
+    await expect(art).toHaveCount(1);
+    await expect(art).toBeVisible();
+    await expect(art).toHaveAttribute('alt', /[а-яё]{3}/i);
+    await expect(art).toHaveAttribute('src', new RegExp('/' + name + '\\.[^/]+\\.webp$'));
+    await art.scrollIntoViewIfNeeded();
+    await expect.poll(() => art.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+    await page.evaluate(() => document.fonts.ready);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.emulateMedia({ media: 'print' });
+    await expect(art).toBeHidden();
+    await expect(page.locator('main h1')).toBeVisible();
+  });
+}
+
+test('Дневник скрыт, когда уже есть сохранённый план', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('tt_trips', JSON.stringify([
+    { slug: 'peru', nom: 'Перу', monthIdx: 6, days: 7, people: 1, savedAt: 1 },
+  ])));
+  await page.goto('/my/');
+  await expect(page.locator('#mypDash')).toBeVisible();
+  await expect(page.locator('#mypEmpty .journal-drawing')).toBeHidden();
+});
+
+test('Рисунок в оглавлении раскрывается вместе со ссылками и не заменяет обложку', async ({ page }) => {
+  await page.goto('/blog/esim-zagranicey-2026/');
+  await expect(page.locator('.post-cover img')).toBeVisible();
+  const toc = page.locator('.toc-details');
+  const label = toc.locator('summary');
+  const spot = toc.locator('img.journal-spot');
+  if (await toc.evaluate((d: HTMLDetailsElement) => d.open)) await label.press('Enter');
+  await expect(spot).toBeHidden();
+  await label.press('Enter');
+  await expect(toc.locator('a').first()).toBeVisible();
+  await expect(spot).toHaveAttribute('alt', /SIM/);
+  await spot.scrollIntoViewIfNeeded();
+  await expect.poll(() => spot.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+});
