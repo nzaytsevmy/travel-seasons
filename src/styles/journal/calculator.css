@@ -110,6 +110,12 @@ html[data-journal] .tc .tc-faq-list details {border-color:var(--hair)}
 @media(max-width:1023px) {
   html[data-journal] .tc .tc-example-table tbody tr {padding-inline:0}
 }
+/* В одноколоночной смете оставляем итог в пределах первого экрана планшета. */
+@media screen and (min-width:681px) and (max-width:900px) {
+  html[data-journal] #main.tc .tc-hero {padding-block:1.15rem}
+  html[data-journal] #main.tc .tc-hero h1 {font-size:clamp(2rem,4.7vw,2.65rem)}
+  html[data-journal] #main.tc .journal-intro {grid-template-columns:minmax(0,1fr) 18vw;gap:1rem}
+}
 @media(max-width:699px) {
   html[data-journal] .tc :is(#tcForm,.tc-personal-section,.tc-faq-list) {padding:1rem .85rem}
   html[data-journal] .tc .tc-hero {padding-block:1rem}
