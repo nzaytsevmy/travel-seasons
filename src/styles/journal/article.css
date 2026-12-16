@@ -124,6 +124,18 @@ html[data-journal] .prose .taped-note {max-width:50ch;margin:2.4rem auto;font-si
   html[data-journal] .diary-text > :is(h2,.trip-context) {column-span:all}
   html[data-journal] .diary-text h3 {break-after:avoid;margin:0 0 .5rem}
   html[data-journal] .diary-text li {break-inside:avoid}
+  /* Короткая глава с одним фото и пояснением в конце. WebKit может потерять
+     снимок при принудительном переносе в следующую колонку. Сетка оставляет
+     слева до трёх абзацев, справа ставит снимок вплотную к пояснению. */
+  html[data-journal] .diary-text:has(> p:nth-child(-n+5):nth-last-child(2) > img:only-child):has(> p:last-child > em:only-child):not(:has(> :nth-last-child(n+3) img)) {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:auto auto auto 1fr auto;
+    align-items:start;
+  }
+  html[data-journal] .diary-text > h2 {grid-column:1/-1}
+  html[data-journal] .diary-text > p:nth-last-child(2) {grid-area:2/2/5/3;align-self:end}
+  html[data-journal] .diary-text > p:last-child {grid-area:5/2/6/3}
   html[data-journal] .post-content .tg-sub {margin:1.25rem auto;max-width:none}
   html[data-journal] .post-content .post-next {margin-block:1.5rem}
 }

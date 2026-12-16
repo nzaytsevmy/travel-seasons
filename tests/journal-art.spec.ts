@@ -1,4 +1,5 @@
 import { test, expect } from './browser-fixture';
+import sharp from 'sharp';
 
 const openings = [
   ['/packing/', 'suitcase'],
@@ -79,5 +80,38 @@ for (const slug of ['luchshie-oteli-mira-2026', 'strahovka-dlya-puteshestviy-202
       }
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}
+
+test('Пояснение к фото вагона остаётся под снимком в той же колонке', async ({ page }) => {
+  await page.goto('/blog/bilety-na-poezd-novyy-god-2027/');
+  const photo = page.locator('.diary-text img[alt*="Сапсана"]');
+  await photo.scrollIntoViewIfNeeded();
+  await photo.evaluate((img: HTMLImageElement) => img.decode());
+  await page.evaluate(() => document.fonts.ready);
+  const image = await photo.boundingBox();
+  const note = await page.locator('.diary-text p').filter({ hasText: 'Схему мест' }).boundingBox();
+  if (!image || !note) throw new Error('Не виден снимок или пояснение о схеме мест');
+  const center = image.x + image.width / 2;
+  expect(center).toBeGreaterThan(note.x);
+  expect(center).toBeLessThan(note.x + note.width);
+  expect(note.y).toBeGreaterThanOrEqual(image.y + image.height - 1);
+});
+
+for (const [slug, alt] of [
+  ['fiji-shark-diving', 'Акулы и стаи рыб'],
+  ['tonga-whales', 'Горбатый кит выходит'],
+]) {
+  test('В колонке видна сама фотография · ' + slug, async ({ page }) => {
+    if ((page.viewportSize()?.width ?? 0) >= 901) await page.setViewportSize({ width: 1280, height: 930 });
+    await page.goto('/blog/' + slug + '/');
+    await page.evaluate(() => document.fonts.ready);
+    const photo = page.locator('.diary-text').getByRole('img', { name: new RegExp('^' + alt) });
+    await photo.scrollIntoViewIfNeeded();
+    await photo.evaluate((img: HTMLImageElement) => img.decode());
+    // В WebKit даже успешно декодированный снимок может остаться пустым при переносе колонки.
+    const pixels = await photo.screenshot({ animations: 'disabled' });
+    const { channels } = await sharp(pixels).stats();
+    expect(Math.max(...channels.slice(0, 3).map(c => c.stdev))).toBeGreaterThan(5);
   });
 }
