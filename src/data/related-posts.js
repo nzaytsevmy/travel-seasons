@@ -5,6 +5,9 @@
 // Тот же приём, что для affiliate.js (трекинг-плумбинг, не датированная фактура).
 
 export const RELATED_POSTS = {
+  'costa-rica-panama': [
+    { slug: 'panamskiy-kanal-miraflores', title: 'Шлюзы Мирафлорес на Панамском канале из Панама-Сити', kind: 'practical' },
+  ],
   'kyrgyzstan': [
     { slug: 'ala-archa-iz-bishkeka', title: 'Ала-Арча из Бишкека: автобус, вход и канатная дорога', kind: 'practical' },
   ],
