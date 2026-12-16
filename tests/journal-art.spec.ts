@@ -58,3 +58,26 @@ test('Рисунок в оглавлении раскрывается вмест
   await spot.scrollIntoViewIfNeeded();
   await expect.poll(() => spot.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
 });
+
+for (const slug of ['luchshie-oteli-mira-2026', 'strahovka-dlya-puteshestviy-2026']) {
+  test('Таблица после введения не ждёт конца оглавления · ' + slug, async ({ page }) => {
+    await page.goto('/blog/' + slug + '/');
+    await page.evaluate(() => document.fonts.ready);
+    const intro = page.locator('.diary-intro');
+    const chapter = page.locator('.diary-intro + .diary-chapter');
+    await expect(chapter.locator('.table-wrap').first()).toBeVisible();
+    await expect(page.locator('.toc .journal-spot')).toHaveCount(1);
+    if (await page.evaluate(() => innerWidth >= 901)) {
+      for (const width of [901, 1280]) {
+        await page.setViewportSize({ width, height: 900 });
+        const end = await intro.evaluate(el => el.getBoundingClientRect().bottom);
+        const toc = await page.locator('.toc').evaluate(el => el.getBoundingClientRect().toJSON());
+        const box = await chapter.evaluate(el => el.getBoundingClientRect().toJSON());
+        expect(box.top - end).toBeLessThanOrEqual(40);
+        expect(box.right).toBeLessThanOrEqual(toc.left);
+        expect(box.top).toBeLessThan(toc.bottom);
+      }
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}

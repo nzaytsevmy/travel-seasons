@@ -95,6 +95,10 @@ html[data-journal] .prose .taped-note {max-width:50ch;margin:2.4rem auto;font-si
   html[data-journal] .diary-chapter + .diary-chapter {
     clear:both; margin-top:2rem;border-top:1px solid var(--hair);padding-top:1.35rem;
   }
+  /* Первая таблица помещается рядом с длинным оглавлением вместе с заголовком. */
+  html[data-journal] .article-spread:has(.journal-spot) .diary-intro + .diary-chapter:has(> h2 + .table-wrap) {
+    clear:none;display:flow-root;
+  }
   html[data-journal] #main .prose .diary-chapter h2 {margin:0 0 .85rem}
   html[data-journal] #main .prose .diary-chapter + .diary-chapter h2 {border:0;padding:0}
   html[data-journal] .diary-chapter > :is(p,ol,ul) {margin:0 0 1rem}
