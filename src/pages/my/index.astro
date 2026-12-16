@@ -7,6 +7,7 @@
 // знают только его). Retention-механика: возврат к своему плану до вылета.
 // noindex — персональная страница, не контент для поиска.
 import Layout from '../../layouts/Layout.astro';
+import JournalIntro from '../../components/JournalIntro.astro';
 import Footer from '../../components/Footer.astro';
 import { DIRECTIONS, MONTHS } from '../../data/directions.js';
 import { PRICES } from '../../data/prices.js';
@@ -50,11 +51,13 @@ const title = 'Моя поездка — TravelTribe';
     <nav id="mypTrips" class="myp-trips" aria-label="Сохранённые поездки" hidden></nav>
 
     <div id="mypEmpty" class="myp-empty">
-      <ul class="myp-empty-links">
-        <li><a href="/countries/"><b>Все направления</b></a><span>выбрать куда</span></li>
-        <li><a href="/trips/"><b>Куда ехать по месяцам</b></a><span>календарь по сезону</span></li>
-        <li><a href="/compare/"><b>Сравнить направления</b></a><span>две страны бок о бок</span></li>
-      </ul>
+      <JournalIntro art="diary">
+        <ul class="myp-empty-links">
+          <li><a href="/countries/"><b>Все направления</b></a><span>выбрать куда</span></li>
+          <li><a href="/trips/"><b>Куда ехать по месяцам</b></a><span>календарь по сезону</span></li>
+          <li><a href="/compare/"><b>Сравнить направления</b></a><span>две страны бок о бок</span></li>
+        </ul>
+      </JournalIntro>
     </div>
 
     <div id="mypDash" class="myp-dash" hidden>

@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import JournalIntro from '../components/JournalIntro.astro';
 import Footer from '../components/Footer.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 import { countries, regionLabels, lastGlobalUpdate, issuingBanks } from '../data/cards-countries.js';
@@ -87,16 +88,18 @@ const ldJson = {
 
   <main id="main" class="cards-wrap">
     <header class="cards-hero">
-      <h1>Карты за границей в&nbsp;2026</h1>
-      <p class="cards-hero__lede">
-        Где сейчас принимают <strong>МИР</strong>, <strong>UnionPay</strong> российских банков
-        и <strong>Visa&nbsp;/ Mastercard</strong> иностранных банков. {countries.length}&nbsp;{NOUN.country(countries.length)},
-        источники в&nbsp;каждой карточке.
-      </p>
-      <p class="cards-byline">
-        <a href="/about/" class="byline-author">Никита Зайцев</a> ·
-        <a href="https://t.me/traveltriberu" target="_blank" rel="noopener">@traveltriberu</a>
-      </p>
+      <JournalIntro art="wallet">
+        <h1>Карты за границей в&nbsp;2026</h1>
+        <p class="cards-hero__lede">
+          Где сейчас принимают <strong>МИР</strong>, <strong>UnionPay</strong> российских банков
+          и <strong>Visa&nbsp;/ Mastercard</strong> иностранных банков. {countries.length}&nbsp;{NOUN.country(countries.length)},
+          источники в&nbsp;каждой карточке.
+        </p>
+        <p class="cards-byline">
+          <a href="/about/" class="byline-author">Никита Зайцев</a> ·
+          <a href="https://t.me/traveltriberu" target="_blank" rel="noopener">@traveltriberu</a>
+        </p>
+      </JournalIntro>
 
       <div class="cards-legend">
         <div class="cards-legend__group">

@@ -1,5 +1,6 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import JournalIntro from '../components/JournalIntro.astro';
 import Footer from '../components/Footer.astro';
 ---
 <Layout
@@ -12,24 +13,26 @@ import Footer from '../components/Footer.astro';
   <main id="main">
     <div class="hero">
       <div class="hero-content">
-        <div class="hero-tag">Ошибка 404</div>
-        <h1>Страница не найдена</h1>
-        <p class="hero-sub">Проверьте адрес или найдите направление в каталоге стран.</p>
-        <div class="hero-actions">
-          <a class="btn-primary" href="/">Вернуться на главную</a>
-          <a class="btn-ghost" href="/seasons/">Таблица сезонов</a>
-        </div>
+        <JournalIntro art="lost">
+          <div class="hero-tag">Ошибка 404</div>
+          <h1>Страница не найдена</h1>
+          <p class="hero-sub">Проверьте адрес или найдите направление в каталоге стран.</p>
+          <div class="hero-actions">
+            <a class="btn-primary" href="/">Вернуться на главную</a>
+            <a class="btn-ghost" href="/seasons/">Таблица сезонов</a>
+          </div>
 
-        <nav class="lost-links" aria-label="Куда пойти">
-          <span class="lost-label">Или сразу к нужному:</span>
-          <a href="/calculator/">Калькулятор бюджета</a>
-          <span class="lost-sep">·</span>
-          <a href="/trips/">Календарь по месяцам</a>
-          <span class="lost-sep">·</span>
-          <a href="/blog/">Блог</a>
-          <span class="lost-sep">·</span>
-          <a href="/about/">О проекте</a>
-        </nav>
+          <nav class="lost-links" aria-label="Куда пойти">
+            <span class="lost-label">Или сразу к нужному:</span>
+            <a href="/calculator/">Калькулятор бюджета</a>
+            <span class="lost-sep">·</span>
+            <a href="/trips/">Календарь по месяцам</a>
+            <span class="lost-sep">·</span>
+            <a href="/blog/">Блог</a>
+            <span class="lost-sep">·</span>
+            <a href="/about/">О проекте</a>
+          </nav>
+        </JournalIntro>
       </div>
     </div>
   </main>

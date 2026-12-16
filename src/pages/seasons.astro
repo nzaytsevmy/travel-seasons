@@ -1,6 +1,7 @@
 ---
 const brandYear = new Date().getFullYear();
 import Layout from '../layouts/Layout.astro';
+import JournalIntro from '../components/JournalIntro.astro';
 import Footer from '../components/Footer.astro';
 import AviasalesWidget from '../components/post/AviasalesWidget.astro';
 import { data } from '../data/regions.js';
@@ -177,13 +178,14 @@ const ldJson = {
 
   <main id="main">
   <header class="season-opening">
-    <div><h1>Сезоны для <em>путешествий</em></h1>
-    <p class="subtitle">{destinationRows.length} {NOUN.direction(destinationRows.length)} · виза и бюджет</p>
-    <p class="seasons-byline">
-      <a href="/about/" class="byline-author">Никита Зайцев</a> ·
-      <a href="https://t.me/traveltriberu" target="_blank" rel="noopener">@traveltriberu</a>
-    </p>
-    </div>
+    <JournalIntro art="seasons">
+      <h1>Сезоны для <em>путешествий</em></h1>
+      <p class="subtitle">{destinationRows.length} {NOUN.direction(destinationRows.length)} · виза и бюджет</p>
+      <p class="seasons-byline">
+        <a href="/about/" class="byline-author">Никита Зайцев</a> ·
+        <a href="https://t.me/traveltriberu" target="_blank" rel="noopener">@traveltriberu</a>
+      </p>
+    </JournalIntro>
     <p class="season-key">{seasonHelp}</p>
   </header>
 

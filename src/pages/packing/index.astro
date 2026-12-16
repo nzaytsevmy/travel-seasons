@@ -1,5 +1,6 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import JournalIntro from '../../components/JournalIntro.astro';
 import Footer from '../../components/Footer.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { DIRECTIONS, MONTHS } from '../../data/directions.js';
@@ -138,10 +139,12 @@ const ldJson = {
 
   <main id="main" class="pl-wrap prep-packing-catalog" data-prep-catalog="packing">
     <header class="pl-hero">
-      <h1 class="pl-h1">Что взять в поездку</h1>
-      <p class="pl-deck">
-        Найдите страну и месяц поездки. Откройте готовый список вещей и подстройте его под свой маршрут.
-      </p>
+      <JournalIntro art="suitcase">
+        <h1 class="pl-h1">Что взять в поездку</h1>
+        <p class="pl-deck">
+          Найдите страну и месяц поездки. Откройте готовый список вещей и подстройте его под свой маршрут.
+        </p>
+      </JournalIntro>
     </header>
 
     <section class="pl-section pl-all" aria-labelledby="pl-finder-title">

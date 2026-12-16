@@ -55,7 +55,7 @@ jobs:
             exit 1
           fi
           grep -E '^(URIs|Suites|Components|Signed-By):' /etc/apt/sources.list.d/ubuntu.sources
-          npx playwright install --with-deps chromium
+          bash scripts/ci-ubuntu-sources.sh npx playwright install --with-deps chromium
       - name: Проверить страницы опубликованной версии
         run: node scripts/release-browser-qa.mjs
         env:
@@ -115,7 +115,7 @@ jobs:
             exit 1
           fi
           grep -E '^(URIs|Suites|Components|Signed-By):' /etc/apt/sources.list.d/ubuntu.sources
-          npx playwright install-deps webkit
+          bash scripts/ci-ubuntu-sources.sh npx playwright install-deps webkit
       - name: Verify exact published build before hotel journeys
         run: |
           node --input-type=module <<'JS'

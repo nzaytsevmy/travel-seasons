@@ -138,7 +138,7 @@ jobs:
               exit 1
             fi
             grep -E '^(URIs|Suites|Components|Signed-By):' /etc/apt/sources.list.d/ubuntu.sources
-            npx playwright install --with-deps chromium
+            bash scripts/ci-ubuntu-sources.sh npx playwright install --with-deps chromium
           fi
 
       # Тот же кэш, что у сборки: обработка картинок занимает под две минуты,
