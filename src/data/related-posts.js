@@ -219,6 +219,7 @@ export const RELATED_POSTS = {
     { slug: 'zanzibar-2026', title: 'Занзибар 2026: прямые рейсы, обязательная страховка, сезоны', kind: 'guide' },
   ],
   'seychelles': [
+    { slug: 'morskoy-park-svyatoy-anny-seyshely', title: 'Морской парк Святой Анны с Маэ, рифы и остров Мойенн', kind: 'practical' },
     { slug: 'seychelles-2026', title: 'Сейшелы 2026: когда ехать, какой берег, почём неделя', kind: 'guide' },
   ],
   'mauritius': [
