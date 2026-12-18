@@ -178,6 +178,7 @@ export const RELATED_POSTS = {
     { slug: 'skolko-stoit-nedelya-v-rossii-2026', title: 'Сколько стоит неделя в России и Абхазии 2026: пять направлений', kind: 'guide' },
   ],
   'dagestan': [
+    { slug: 'sulakskiy-kanon', title: 'Сулакский каньон из Махачкалы. Где садиться на катер', kind: 'practical' },
     { slug: 'dagestan-guide-2026', title: 'Отдых в Дагестане 2026: маршрут, цены, без машины', kind: 'guide' },
     { slug: 'skolko-stoit-nedelya-v-rossii-2026', title: 'Сколько стоит неделя в России и Абхазии 2026: пять направлений', kind: 'guide' },
   ],
