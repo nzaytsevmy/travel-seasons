@@ -48,10 +48,14 @@ export function articleTableProblems() {
   const problems = [];
   const visible = s => s.display !== 'none' && s.visibility === 'visible' &&
     s.content !== 'none' && s.content !== 'normal';
-  const tables = document.querySelectorAll('main.post-page .prose .table-wrap > table');
+  const tables = document.querySelectorAll('main.post-page .prose table');
   for (const [index, table] of tables.entries()) {
+    // У календаря сезонов и цен перелётов собственная разметка.
+    if (table.matches('figure.st > table, table.live-table')) continue;
     const faults = new Set();
     const wrap = table.parentElement;
+    if (!wrap.classList.contains('table-wrap')) faults.add('нет обёртки таблицы');
+    const heading = table.tHead?.rows[0]?.cells[0]?.textContent.trim();
     if (wrap.scrollWidth > wrap.clientWidth + 1) faults.add('таблица прокручивается по горизонтали');
     const rows = table.querySelectorAll(':scope > tbody > tr');
     if (!rows.length) faults.add('нет строк с данными');
@@ -72,7 +76,9 @@ export function articleTableProblems() {
         }
         bottom = box.bottom;
         if (!i) {
-          if (visible(label) || parseFloat(style.paddingLeft) > 1) faults.add('название строки сдвинуто или продублировано');
+          const first = row === rows[0] && Boolean(heading);
+          if (first && (!visible(label) || !cell.dataset.label?.trim())) faults.add('нет заголовка первого столбца');
+          if ((!first && visible(label)) || parseFloat(style.paddingLeft) > 1) faults.add('название строки сдвинуто или продублировано');
           continue;
         }
         if (!cell.dataset.label?.trim() || !visible(label) || label.content === '""') faults.add('нет подписи поля');

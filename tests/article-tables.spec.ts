@@ -69,6 +69,18 @@ test('Сулак · цены выровнены в одну колонку ря�
   }
 });
 
+test('Единицы первого столбца видны один раз над числовыми строками', async ({ page }) => {
+  await page.setViewportSize({ width: 402, height: 900 });
+  await page.goto('/blog/philippines-guide-2026/');
+  const days = page.locator(table).filter({ hasText: 'Сколько дней' });
+  await expect(days).toHaveCount(1);
+  const labels = await days.locator('tbody td:first-child').evaluateAll(cells =>
+    cells.map(cell => getComputedStyle(cell, '::before').content));
+  expect(labels.length).toBeGreaterThan(1);
+  expect(labels[0]).toContain('Сколько дней');
+  expect(labels.slice(1).every(text => text === 'none')).toBe(true);
+});
+
 test('Проверка отклоняет точки, смещение и лишние отступы внутри таблицы', async ({ page }) => {
   await page.setViewportSize({ width: 402, height: 900 });
   await page.goto(sulak);
@@ -77,11 +89,14 @@ test('Проверка отклоняет точки, смещение и лиш
     ['td::after { content: "•" !important }', 'лишний маркер'],
     ['td::before { text-align: right !important }', 'смещены вправо'],
     ['td + td { margin-top: .55rem !important }', 'интервал'],
+    ['td:first-child::before { content: none !important }', 'нет заголовка первого столбца'],
   ]) {
     const style = await page.addStyleTag({ content: '#main .table-wrap table tbody tr ' + css });
     expect((await page.evaluate(articleTableProblems)).join(' ')).toContain(problem);
     await style.evaluate(node => node.remove());
   }
+  await page.locator(table).first().evaluate(t => t.parentElement!.replaceWith(t));
+  expect((await page.evaluate(articleTableProblems)).join(' ')).toContain('нет обёртки таблицы');
 });
 
 // Общий CSS меняет и статьи вне diff. Проверяем всю сборку, включая ручные

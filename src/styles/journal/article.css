@@ -103,6 +103,12 @@ html[data-journal] .prose .taped-note {max-width:50ch;margin:2.4rem auto;font-si
     font:600 1rem/1.4 var(--ff-body);
   }
   html[data-journal] #main .prose .table-wrap tbody td:first-child::before {content:none}
+  /* У названия столбца бывает собственный смысл («Сколько дней», «На одного»).
+     Выводим его один раз, даже когда в первой ячейке стоит только число. */
+  html[data-journal] #main .prose .table-wrap tbody:first-of-type tr:first-child td:first-child[data-label]::before {
+    content:attr(data-label);
+    float:none;width:auto;margin:0 0 .25rem;
+  }
 
   /* Узкая колонка или увеличенный шрифт. Подпись и значение читаются
      на всю ширину, без разрывов внутри коротких слов. */
