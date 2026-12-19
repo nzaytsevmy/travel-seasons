@@ -42,6 +42,50 @@ export function monthCodesInLinks(hrefs) {
   return [...codes];
 }
 
+// Выполняется в браузере и на preview, и после выпуска. В пределах экрана
+// могут уместиться и оторванная от значения подпись, и лишние маркеры.
+export function articleTableProblems() {
+  const problems = [];
+  const visible = s => s.display !== 'none' && s.visibility === 'visible' &&
+    s.content !== 'none' && s.content !== 'normal';
+  const tables = document.querySelectorAll('main.post-page .prose .table-wrap > table');
+  for (const [index, table] of tables.entries()) {
+    const faults = new Set();
+    const wrap = table.parentElement;
+    if (wrap.scrollWidth > wrap.clientWidth + 1) faults.add('таблица прокручивается по горизонтали');
+    const rows = table.querySelectorAll(':scope > tbody > tr');
+    if (!rows.length) faults.add('нет строк с данными');
+    for (const row of rows) {
+      const bounds = row.getBoundingClientRect();
+      let bottom = bounds.top;
+      for (const [i, cell] of Array.from(row.cells).entries()) {
+        const box = cell.getBoundingClientRect();
+        const style = getComputedStyle(cell);
+        const label = getComputedStyle(cell, '::before');
+        if (visible(getComputedStyle(cell, '::after'))) faults.add('лишний маркер');
+        if (!box.height || box.width < bounds.width - 1 || box.left < bounds.left - 1 ||
+            box.right > bounds.right + 1 || cell.scrollWidth > cell.clientWidth + 1) {
+          faults.add('ячейка выходит за границы или не занимает строку');
+        }
+        if (i && (box.top < bottom - 1 || box.top - bottom > parseFloat(style.lineHeight) / 4)) {
+          faults.add('нарушен интервал между полями');
+        }
+        bottom = box.bottom;
+        if (!i) {
+          if (visible(label) || parseFloat(style.paddingLeft) > 1) faults.add('название строки сдвинуто или продублировано');
+          continue;
+        }
+        if (!cell.dataset.label?.trim() || !visible(label) || label.content === '""') faults.add('нет подписи поля');
+        if (![label.textAlign, style.textAlign].every(a => a === 'left' || a === 'start')) {
+          faults.add('подпись или значение смещены вправо');
+        }
+      }
+    }
+    for (const fault of faults) problems.push('Таблица ' + (index + 1) + ': ' + fault);
+  }
+  return problems;
+}
+
 export async function checkPageStructure(page, url, width, { live = false } = {}) {
   const findings = [];
   await page.setViewportSize({ width, height: 900 });
@@ -105,6 +149,9 @@ export async function checkPageStructure(page, url, width, { live = false } = {}
     return bad;
   });
   for (const src of failed) findings.push('Не удалось декодировать изображение ' + src);
+  if (width < 768 && path.startsWith('/blog/')) {
+    findings.push(...await page.evaluate(articleTableProblems));
+  }
   const r = await page.evaluate(() => {
     const out = { overflow: null, brokenImages: [], junk: [], h1: 0, internalLinks: 0, moneyLinks: [] };
     const w = document.documentElement.clientWidth;
