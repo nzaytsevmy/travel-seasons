@@ -1,4 +1,5 @@
 ---
+import { climateChart } from '../data/country-climate-chart.js';
 const brandYear = new Date().getFullYear();
 import Layout from '../layouts/Layout.astro';
 import Footer from '../components/Footer.astro';
@@ -25,7 +26,7 @@ const tierOf = (t) => (t < 100000 ? 'low' : t <= 200000 ? 'mid' : 'high');
 const fmt = (n) => n.toLocaleString('ru-RU');
 const VISA_LABEL = { free: 'Без визы', evisa: 'eVisa', required: 'Виза' };
 const BUDGET_LABEL = { low: '$', mid: '$$', high: '$$$' };
-const VIBE_RU = { beach: 'Пляж', mountains: 'Горы', city: 'Город', nature: 'Природа' };
+const VIBE_RU = { beach: 'К морю', swim: 'Купаться', mountains: 'Горы', city: 'Город', nature: 'Природа' };
 const VIBE_MAP = { beach:'beach', mountain:'mountains', altitude:'mountains', ski:'mountains', city:'city', culture:'city', food:'city', jungle:'nature', safari:'nature', dive:'nature', desert:'nature', photo:'nature' };
 const MON_ABBR = ['', 'янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
 function seasonLabel(r) {
@@ -41,7 +42,7 @@ function seasonLabel(r) {
   return g.map(([a, b]) => (a === b ? MON_ABBR[a] : `${MON_ABBR[a]}–${MON_ABBR[b]}`)).join(', ');
 }
 
-const sharedRows = createDestinationRows(DIRECTIONS, PRICES, VISA_DETAILS, rates, ACTIVITY_TAGS);
+const sharedRows = createDestinationRows(DIRECTIONS, PRICES, VISA_DETAILS, rates, ACTIVITY_TAGS, climateChart);
 const cards = groupOrder.flatMap(g => grouped[g]).map(d => {
   const row = directionForMonth(sharedRows.find(r => r.slug === d.slug));
   return { ...row, budgetRub: row.budget, knownBudget: row.knownBudget, btier: row.budget === null ? null : tierOf(row.budget),
@@ -119,7 +120,8 @@ const ldJson = {
         <select class="cf-sel" id="catMaxBudget" aria-label="Бюджет на неделю"><option value="0">Любой бюджет</option><option value="100000">До 100 000 ₽</option><option value="200000">До 200 000 ₽</option></select>
       </div>
       <div class="cf-row"><span class="cf-lbl">Настроение</span><div class="cf-opts" data-g="vibe">
-        <button type="button" class="cf-t" data-v="beach">Пляж</button>
+        <button type="button" class="cf-t" data-v="beach">К морю</button>
+        <button type="button" class="cf-t" data-v="swim" aria-controls="waterInfo">Купаться</button>
         <button type="button" class="cf-t" data-v="mountains">Горы</button>
         <button type="button" class="cf-t" data-v="city">Город</button>
         <button type="button" class="cf-t" data-v="nature">Природа</button>
@@ -140,6 +142,11 @@ const ldJson = {
       <p class="cf-count" role="status" aria-live="polite"><b id="catN">{stats.total}</b> <span id="catW">направлений</span></p>
     </section>
 
+    <section id="waterInfo" hidden aria-label="Как учитывается температура воды">
+      <p class="water-note" id="waterNote" role="status"></p>
+      <details hidden id="waterCool"><summary>Вода прохладнее</summary><p></p></details>
+      <details hidden id="waterUnknown"><summary>Нет данных о воде</summary><p></p></details>
+    </section>
     <p class="cat-budget-note">Оценка экономной недели на одного из Москвы: перелёт, 7 ночей, питание и известные сборы за въезд. Без экскурсий и трансферов. Направления с неизвестной полной стоимостью не проходят фильтр бюджета.</p>
     <noscript><p>Все фотографии и гиды доступны ниже. Для изменения фильтров нужен JavaScript.</p></noscript>
     <p class="cat-empty" id="catEmpty" hidden>Под эти фильтры ничего не нашлось — ослабь один: визу, бюджет, сезон или настроение.</p>
@@ -171,6 +178,7 @@ const ldJson = {
               <span class={`cd-visa cd-visa--${c.visa}`}>{VISA_LABEL[c.visa]}</span>
               {c.season && <span class="cd-season">{c.season}</span>}
             </span>
+            <span class="cd-water" hidden></span>
             <a class="cd-price" href={c.calcUrl}>{c.budgetRub === null ? `≈ ${fmt(c.knownBudget)} ₽ без ${c.budgetExclusions}` : `≈ ${fmt(c.budgetRub)} ₽ / неделя`}</a>
           </span>
         </article>
@@ -188,6 +196,12 @@ const ldJson = {
 </Layout>
 
 <style>
+  #waterInfo { margin: 1.25rem 0; border-top: 1px solid var(--line); padding-top: 1rem; }
+  #waterInfo p { font-size: 1rem; line-height: 1.5; max-width: 68ch; margin: 0 0 .65rem; }
+  #waterInfo summary { min-height: 44px; cursor: pointer; color: var(--gold); padding-block: .7rem; }
+  #waterInfo summary:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  #main.cat .cd-body .cd-season[hidden], #waterInfo[hidden], #waterInfo [hidden], .cd-water[hidden] { display: none; }
+  .cd-water { display: block; color: var(--text); font-size: .95rem; line-height: 1.4; margin: .4rem 0; }
   .cat { max-width: 1200px; margin: 0 auto; padding: 1.5rem clamp(1rem, 4vw, 2rem) 4rem; }
 
   /* ── Шапка ── */
@@ -247,6 +261,18 @@ const ldJson = {
     .cf-row { gap: .1rem; }
     .cf-opts { width: 100%; }
     .cf-lbl--sort { margin-left: 0; margin-top: .4rem; }
+  }
+  @media (max-width: 479px) {
+    .cf-opts[data-g="vibe"] { gap: .25rem; }
+    #main.cat .cf-opts[data-g="vibe"] .cf-t {
+      flex: 1 0 auto;
+      justify-content: center;
+      min-width: 44px;
+      padding-inline: .2rem;
+    }
+  }
+  @media (max-width: 388px) {
+    #main.cat .cf-opts[data-g="vibe"] .cf-t { flex-basis: 28%; }
   }
 </style>
 

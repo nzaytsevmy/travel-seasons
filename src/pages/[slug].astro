@@ -547,7 +547,23 @@ if (guide?.itinerary?.length) {
 
     <section class="om-sec" id="pogoda">
       <h2>{погодаH2}</h2>
-      <p class="om-body">{typo(`Лучшие месяцы — ${лучшиеСловами || '—'}${худшиеСловами ? `; хуже всего — ${худшиеСловами}` : ''}.`)}</p>
+      {d.slug !== 'usa' && d.slug !== 'mauritius' && <p class="om-body">{typo(`Лучшие месяцы — ${лучшиеСловами || '—'}${худшиеСловами ? `; хуже всего — ${худшиеСловами}` : ''}.`)}</p>}
+      {d.slug === 'mauritius' && (
+        <div class="om-route-months">
+          <h3>Какой берег выбрать</h3>
+          <p class="om-body">В июле и августе на юге и востоке обычно сильнее дует. Если вы хотите подолгу гулять по пляжу, посмотрите западный берег у Флик-ан-Флака. С ноября по апрель на острове жарче и влажнее. Перед бронированием уточните, насколько открыта ветру бухта у отеля.</p>
+          <p class="om-body om-linkline"><a href="/blog/mauritius-2026/#coast-calendar">Сравнить побережья Маврикия по месяцам</a></p>
+        </div>
+      )}
+      {d.slug === 'usa' && guide?.routeMonths && (
+        <div class="om-route-months">
+          <h3>Сезон для трёх маршрутов</h3>
+          <ul class="om-months" role="list">
+            {guide.routeMonths.map((r) => <li><b>{r.title}.</b> {typo(r.text)}</li>)}
+          </ul>
+          <p class="om-body om-linkline">Перед поездкой проверьте <a href="https://www.nps.gov/yose/planyourvisit/conditions.htm">состояние Tioga Road</a>. Если перевал закрыт, проехать через парк с запада на восток по этой дороге нельзя. Для Флориды пригодится <a href="https://www.nps.gov/ever/planyourvisit/dryseason.htm">памятка парка Эверглейдс</a>.</p>
+        </div>
+      )}
       <div class="om-heat">
         {monthsRanked.map((m, i) => {
           const cls = m.status === 'P' ? 'peak' : m.status === 'G' ? 'good' : m.status === 'O' ? 'off' : m.status === 'B' ? 'bad' : 'closed';

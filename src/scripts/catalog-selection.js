@@ -1,4 +1,4 @@
-import { readSelection, normalizeSelection, selectDestinations, directionForMonth, selectionParams, destinationCountWord } from '../utils/destination-selection.js';
+import { swimmingGroups, SWIM_MIN_C, readSelection, normalizeSelection, selectDestinations, directionForMonth, selectionParams, destinationCountWord } from '../utils/destination-selection.js';
 const initialized = new WeakSet();
 function init() {
   const host = document.getElementById('catalogData');
@@ -32,7 +32,22 @@ function init() {
   let state = readSelection(location.search);
   function apply(write = false) {
     const selected = selectDestinations(rows, state);
-    const shown = new Set(selected.map(r => r.slug));
+    const swim = state.vibe === 'swim';
+    const info = document.getElementById('waterInfo');
+    info.hidden = !swim;
+    if (swim) {
+      const groups = swimmingGroups(rows, state);
+      document.getElementById('waterNote').textContent = state.m
+        ? 'В подборке средняя температура моря от ' + SWIM_MIN_C + ' °C у указанного берега. Месяцы с пометкой «не сезон» пропускаем. Перед купанием проверьте условия и флаги на пляже.'
+        : 'Выберите месяц поездки, чтобы сравнить температуру воды.';
+      for (const [id, group] of [['waterCool',groups.cool],['waterUnknown',groups.unknown]]) {
+        const panel = document.getElementById(id);
+        panel.hidden = !group.length;
+        if (!group.length) panel.open = false;
+        panel.querySelector('p').textContent = group.map(row => row.nom + (row.water.text ? ' (' + row.water.text + ')' : '')).join(' · ');
+      }
+    }
+    const shown = new Map(selected.map(r => [r.slug,r]));
     for (const row of rows) {
       const c = cards.get(row.slug);
       c.hidden = !shown.has(row.slug);
@@ -42,7 +57,12 @@ function init() {
       a.textContent = `≈ ${(r.budget ?? r.knownBudget).toLocaleString('ru-RU')} ₽ ${r.budget === null ? 'без ' + r.budgetExclusions : '/ неделя'}`;
       a.href = r.calcUrl;
       const badge = c.querySelector('.cd-sq');
-      badge.hidden = !state.m;
+      badge.hidden = !state.m || swim;
+      const season = c.querySelector('.cd-season');
+      if (season) season.hidden = swim;
+      const water = c.querySelector('.cd-water');
+      water.textContent = shown.get(row.slug)?.water?.text || '';
+      water.hidden = !water.textContent;
       badge.textContent = r.code === 'P' ? 'Пик сезона' : r.code === 'G' ? 'Хороший сезон' : '';
     }
     for (const r of selected) grid.append(cards.get(r.slug));
@@ -60,7 +80,7 @@ function init() {
     document.querySelectorAll('[data-visa-count]').forEach(counter => {
       counter.textContent = String(selectDestinations(rows, { ...state, visa: counter.dataset.visaCount }).length);
     });
-    document.getElementById('catEmpty').hidden = selected.length > 0;
+    document.getElementById('catEmpty').hidden = selected.length > 0 || (swim && !state.m);
     if (write) {
       const u = new URL(location.href);
       for (const k of ['q', 'm', 'visa', 'vibe', 'max_budget', 'b', 'sort']) u.searchParams.delete(k);

@@ -1,4 +1,5 @@
 ---
+import { climateChart } from '../data/country-climate-chart.js';
 import Layout from '../layouts/Layout.astro';
 import Footer from '../components/Footer.astro';
 import HomeDestinationCard from '../components/HomeDestinationCard.astro';
@@ -21,7 +22,7 @@ import heroMobileCover from '../assets/destinations/georgia-mobile.png';
 const heroMobile = await getImage({ src: heroMobileCover, widths: [480, 800, 960, 1088, 1200], format: 'webp', quality: 64 });
 const photoFiles = import.meta.glob('../content/blog/_images/**/*.{jpg,jpeg,webp}', { import: 'default' });
 const rates = await getBudgetRates();
-const rows = withHomeSeasonCaptions(createDestinationRows(DIRECTIONS, PRICES, VISA_DETAILS, rates, ACTIVITY_TAGS));
+const rows = withHomeSeasonCaptions(createDestinationRows(DIRECTIONS, PRICES, VISA_DETAILS, rates, ACTIVITY_TAGS, climateChart));
 const month = moscowMonth();
 const state = { m: month, max_budget: 0, visa: 'any', vibe: '' };
 const photoCache = new Map();
@@ -126,6 +127,7 @@ const clientData = JSON.stringify({ rows, pools, reserved, month }).replace(/</g
 
   <section class="wrap journal-section" aria-labelledby="moodTitle">
     <header class="section-head"><div><h2 id="moodTitle">Какого отдыха хочется</h2></div></header>
+    <p class="home-swim"><a href={catalogHref(state, {vibe:'swim'})} data-home-vibe="swim">Где в <span data-home-month>{MONTHS_PREP[month]}</span> вода в море от 22 °C</a></p>
     <div class="mood-grid">{moods.map(mood => <a href={catalogHref(state, { vibe: mood.vibe })} class="mood-card" data-home-vibe={mood.vibe} data-photo-file={mood.image.key}><picture><source media="(max-width:767px)" srcset={mood.mobile.srcset} sizes="46vw" width={mood.mobile.width} height={mood.mobile.height} type="image/webp" /><img src={mood.image.src} srcset={mood.image.srcset} sizes="(max-width:767px) 46vw, 25vw" width={mood.image.width} height={mood.image.height} loading="lazy" decoding="async" alt={mood.image.alt} /></picture><h3>{mood.title}</h3></a>)}</div>
   </section>
 
@@ -150,6 +152,9 @@ const clientData = JSON.stringify({ rows, pools, reserved, month }).replace(/</g
 </Layout>
 
 <style is:global>
+  .home-swim a { display:inline-block; min-height:44px; padding-block:.7rem; color:var(--gold); text-decoration:underline; text-underline-offset:.2em; }
+  .home-swim a:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+
 html[data-journal].home-photo-pending #main .home-card .home-card-photo img{display:none}
 .sw.journal{--paper:#f4f5f7;--ink:#15171a;--mid:#555b64;--blue:#1d40ae;background:var(--paper);color:var(--ink);font-family:var(--ff-body,'Golos Text Variable','Golos Text',sans-serif);line-height:1.45}
 .journal *{box-sizing:border-box}.journal .wrap{max-width:1280px;margin-inline:auto;padding-inline:clamp(16px,3.5vw,48px)}
