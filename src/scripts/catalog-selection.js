@@ -1,5 +1,25 @@
 import { swimmingGroups, SWIM_MIN_C, readSelection, normalizeSelection, selectDestinations, directionForMonth, selectionParams, destinationCountWord } from '../utils/destination-selection.js';
 const initialized = new WeakSet();
+// Эти списки зависят от фильтров. В исходной странице каталога ещё нет результатов.
+function renderWaterGroup(id, rows) {
+  const host = document.getElementById(id);
+  if (!rows.length) {
+    host.replaceChildren();
+    return;
+  }
+  let panel = host.querySelector('details');
+  if (!panel) {
+    panel = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = host.dataset.label;
+    panel.append(summary, document.createElement('p'));
+    host.append(panel);
+  }
+  panel.querySelector('p').textContent = rows.map(row =>
+    row.nom + (row.water.text ? ' (' + row.water.text + ')' : '')
+  ).join(' · ');
+}
+
 function init() {
   const host = document.getElementById('catalogData');
   if (!host || initialized.has(host)) return;
@@ -35,17 +55,13 @@ function init() {
     const swim = state.vibe === 'swim';
     const info = document.getElementById('waterInfo');
     info.hidden = !swim;
+    const groups = swim ? swimmingGroups(rows, state) : { cool: [], unknown: [] };
+    renderWaterGroup('waterCool', groups.cool);
+    renderWaterGroup('waterUnknown', groups.unknown);
     if (swim) {
-      const groups = swimmingGroups(rows, state);
       document.getElementById('waterNote').textContent = state.m
         ? 'В подборке средняя температура моря от ' + SWIM_MIN_C + ' °C у указанного берега. Месяцы с пометкой «не сезон» пропускаем. Перед купанием проверьте условия и флаги на пляже.'
         : 'Выберите месяц поездки, чтобы сравнить температуру воды.';
-      for (const [id, group] of [['waterCool',groups.cool],['waterUnknown',groups.unknown]]) {
-        const panel = document.getElementById(id);
-        panel.hidden = !group.length;
-        if (!group.length) panel.open = false;
-        panel.querySelector('p').textContent = group.map(row => row.nom + (row.water.text ? ' (' + row.water.text + ')' : '')).join(' · ');
-      }
     }
     const shown = new Map(selected.map(r => [r.slug,r]));
     for (const row of rows) {
