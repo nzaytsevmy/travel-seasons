@@ -1,5 +1,11 @@
 # Очередь плановой публикации TravelTribe
 
+### Дудхсагар в Гоа
+
+| Тип / статус | Материал | Решение читателя и предложение | Проверки |
+|---|---|---|---|
+| NEW, 19.12.2026, в работе | `/blog/dudhsagar-goa/`, Колем, Гоа, `india-goa` | Где кончается дорога для джипа и сколько заплатят двое при выезде из разных посёлков. [Спутник №2899](https://www.sputnik8.com/ru/goa/activities/2899-ves-goa-za-odin-den) и [№85062](https://www.sputnik8.com/ru/goa/activities/85062-goa-za-odin-den-vodopady-dzhungli-hramy-i-vkus-nastoyaschey-indii) с джипом и входом в парк. | 19.12 проверены [план парка](https://forest.goa.gov.in/sites/default/files/2025-09/Management-Plan-of-Bhagwan-Mahavir-WIldlife-Sanctuary-and-National-Park.pdf), [последний километр](https://goa-tourism.com/water-bodies/falls/) и программы на 20–22.12. `demand` — Вордстат, все регионы и устройства без операторов, 16.11–15.12.2026, «дудхсагар» 421, «водопад дудхсагар» 343. Шесть архивных фотографий Commons с лицензиями. Ссылки из гида по Гоа и ответов на странице направления. |
+
 ### Ежедневный выпуск 18.12.2026 — Сулакский каньон из Махачкалы
 
 | Тип / статус | Материал | Решение читателя и предложение | Проверки |
