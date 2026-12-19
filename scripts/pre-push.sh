@@ -201,15 +201,10 @@ if ! node scripts/monetization-site-audit.mjs dist >${LOG}_money.log 2>&1 \
   exit 1
 fi
 
-# ⛔ Сервер поднимает сам прогон (webServer в playwright.config.ts), а не мы.
-#    Запущенный отсюда через ( … & ) он умирал посреди прогона, и проверки
-#    краснели с «соединение отклонено» на нетронутых страницах — 27.08 так
-#    пришло семь ложных падений, а одиннадцать эталонов записались страницами
-#    ошибки и чуть не закрепились как образец. Ещё причина не задавать
-#    PREVIEW_URL: эта переменная отключает webServer.
-pkill -f "astro preview --port $PORT" 2>/dev/null
-cleanup(){ pkill -f "astro preview --port $PORT" 2>/dev/null; }
-trap cleanup EXIT
+# Playwright запускает и останавливает только свой сервер. Поиск по командной
+# строке для 4322 затрагивал и 43220. Занятый порт теперь блокирует проверку.
+unset PREVIEW_URL
+export PREVIEW_PORT="$PORT"
 
 if [ "$MODE" = "text" ]; then
   # ⛔ Не список файлов, а фильтр: список молча терял проверки — 12.09.2026 два новых

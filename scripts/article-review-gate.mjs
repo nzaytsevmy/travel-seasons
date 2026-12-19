@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { readArticleLead } from './article-lead.mjs';
+import { readArticleFields, splitPost } from './article-lead.mjs';
 
 export const REVIEW_REQUIRED_FROM = '2026-09-03';
 export const AXES = ['topic', 'facts', 'visuals', 'experience', 'internalLinks', 'legal', 'overall'];
@@ -22,7 +22,7 @@ function isoDay(value) {
 // Читает из шапки статьи только то, что нужно гейту. Разбор намеренно плоский и
 // совпадает с тем, как тест «Честный потолок» читает qualityScore.
 export function readPostMeta(raw) {
-  const fm = raw.split('---')[1] ?? '';
+  const { fm } = splitPost(raw);
   const scalar = (key) => fm.match(new RegExp(`^${key}:\\s*["']?([^"'\\n]*)["']?\\s*$`, 'm'))?.[1]?.trim() ?? '';
   const block = fm.match(/^qualityScore:\s*\n((?:\s{2}\S.*\n?)*)/m)?.[1] ?? '';
   const qualityScore = {};
@@ -44,12 +44,10 @@ export function readPostMeta(raw) {
 // доказывает, что оценивался ИМЕННО этот текст. Правка после оценки — хеш разошёлся, гейт красный.
 // Получить: node scripts/article-review-gate.mjs hash src/content/blog/<slug>.mdx
 export function proseHash(raw) {
-  const parts = raw.split('---');
-  const fm = parts[1] ?? '';
-  const body = parts.slice(2).join('---');
+  const { fm, body } = splitPost(raw);
   // Заголовок и описание — тоже текст, который читает рецензент: их правка после оценки ломает хеш.
-  const lead = readArticleLead(fm);
-  const fields = ['title', 'description'].map((k) => fm.match(new RegExp(`^${k}:\\s*(.*)$`, 'm'))?.[1]?.trim() ?? '');
+  const { title, description, lead } = readArticleFields(fm);
+  const fields = [title, description];
   if (lead !== undefined) fields.push(JSON.stringify(lead));
   const head = fields.join('\n');
   return createHash('sha256').update((head + '\n' + body).replace(/\s+/g, ' ').trim()).digest('hex').slice(0, 16);

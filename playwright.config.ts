@@ -42,7 +42,8 @@ export default defineConfig({
     // Astro 7 в сессии агента отделяет процесс. Playwright должен остановить его вместе с тестами.
     env: { ASTRO_PREVIEW_BACKGROUND: '0' },
     url: `http://localhost:${PORT}/`,
-    reuseExistingServer: true,
+    // Даже при совпадении портов двух worktree проверять чужую сборку нельзя.
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 

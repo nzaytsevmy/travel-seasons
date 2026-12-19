@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { classifyEdit, changedWords, SMALL_EDIT_MAX_WORDS } from '../scripts/edit-kind.mjs';
+import { proseHash } from '../scripts/article-review-gate.mjs';
 
 const words = (n, prefix = 'слово') => Array.from({ length: n }, (_, i) => `${prefix}${i + 1}`).join(' ');
 const post = ({ title = 'Круиз в Антарктиду 2026', description = 'Сколько стоит и как ехать', body }) =>
@@ -85,4 +86,35 @@ test('изменение короткого ответа требует ревь
   const before = base.replace('---\n', '---\nlead: "Возврат зависит от тарифа."\n');
   const after = before.replace('Возврат зависит от тарифа.', 'Возврат гарантирован при любом тарифе.');
   assert.equal(classifyEdit(before, after).kind, 'rework');
+});
+
+test('выборка CI включает изменение только description или lead и требует нового ревью', () => {
+  const folded = base.replace('description: "Сколько стоит и как ехать"', 'description: >-\n  Сколько стоит\n  и как ехать');
+  const withLead = base.replace('---\n', '---\nlead: |-\n  Первое предложение.\n  Условия тарифа.\n');
+  for (const [field, before, after] of [
+    ['description', base, base.replace('Сколько стоит', 'Сколько заплатить')],
+    ['description: вторая строка', folded, folded.replace('и как ехать', 'и когда ехать')],
+    ['lead: добавление', base, withLead],
+    ['lead: вторая строка', withLead, withLead.replace('Условия тарифа.', 'Условия возврата.')],
+    ['lead: удаление', withLead, base],
+  ]) {
+    const edit = classifyEdit(before, after);
+    assert.equal(edit.touched, true, field);
+    assert.equal(edit.kind, 'rework', field);
+    assert.notEqual(proseHash(before), proseHash(after), field);
+  }
+});
+
+test('три дефиса в ссылке внутри шапки не скрывают правку описания от ревью', () => {
+  const before = base.replace('pubDate:', 'url: "https://example.org/a---b"\npubDate:');
+  const after = before.replace('и как ехать', 'и когда ехать');
+  assert.notEqual(proseHash(before), proseHash(after));
+});
+
+test('выборка CI сохраняет новые статьи и любые изменения тела, пропускает служебную шапку', () => {
+  assert.equal(classifyEdit(null, base).touched, true);
+  assert.equal(classifyEdit(base, base).touched, false);
+  assert.equal(classifyEdit(base, base.replace('2026-05-04', '2026-05-05')).touched, false);
+  assert.equal(classifyEdit(base, base.replace('ноябрь', 'октябрь')).touched, true);
+  assert.equal(classifyEdit(base, base + '\n').touched, true);
 });

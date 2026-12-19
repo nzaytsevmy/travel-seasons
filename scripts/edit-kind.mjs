@@ -4,24 +4,25 @@
 // включило три тяжёлых гейта, введённых для новых и переработанных текстов: подтверждение
 // происхождения всех кадров статьи, независимую оценку другой моделью с хешем текста и сроки
 // пересмотра у каждой цены — часы работы на одно слово. Правила остаются, но включаются
-// только на настоящей правке. Переработка — это больше SMALL_EDIT_MAX_WORDS изменённых слов
-// прозы или смена заголовка либо описания (они входят в хеш оценки). Всё, что меньше, —
+// только на настоящей правке. Переработка — это больше SMALL_EDIT_MAX_WORDS добавленных слов
+// прозы или смена заголовка, описания либо короткого ответа. Всё, что меньше, —
 // мелкая правка: ей достаточно новой записи в журнале с источником и чистого языка в
 // добавленных строках. Новые картинки переработкой не считаются, но их происхождение и
 // подписи проверяются как раньше.
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { readArticleLead } from './article-lead.mjs';
+import { readArticleFields, splitPost } from './article-lead.mjs';
+export { splitPost };
 
 export const SMALL_EDIT_MAX_WORDS = 40;
 const IMAGE_REF = /\.\/_images\/([A-Za-z0-9._/-]+?\.(?:jpe?g|png|webp|svg))/g;
 
-export function splitPost(src) {
-  const m = src.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
-  return m ? { fm: m[1], body: m[2] } : { fm: '', body: src };
+function postParts(src) {
+  const { fm, body } = splitPost(src);
+  const fields = readArticleFields(fm);
+  return { ...fields, body, prose: [fields.lead, body].filter(Boolean).join('\n\n') };
 }
-const scalar = (fm, key) => fm.match(new RegExp(`^${key}:\\s*(.*)$`, 'm'))?.[1]?.trim() ?? '';
-export const articleProse = (src) => { const { fm, body } = splitPost(src); return [readArticleLead(fm), body].filter(Boolean).join('\n\n'); };
+export const articleProse = (src) => postParts(src).prose;
 const words = (text) => text.split(/\s+/).filter(Boolean);
 const refs = (body) => [...body.matchAll(IMAGE_REF)].map((m) => m[1]);
 
@@ -86,30 +87,32 @@ export function changedWords(before, after) {
 /**
  * kind: 'new' — статьи в основе нет; 'meta' — проза, заголовок и описание не менялись;
  * 'small' — мелкая правка; 'rework' — переработка (тяжёлые гейты включены).
+ * touched — включить в проверки CI. Любая правка тела учитывается даже при нулевой разнице в словах.
  * addedLines — добавленные строки прозы: языковой гейт мелкой правки смотрит только их.
  * newImages — кадры, которых в основе не было: храповик происхождения и гейт подписей смотрят их.
  */
 export function classifyEdit(before, after) {
-  const now = splitPost(after);
+  const now = postParts(after);
   if (before == null) {
     return {
-      kind: 'new', wordsChanged: words(articleProse(after)).length, titleChanged: true, descriptionChanged: true,
-      newImages: [...new Set(refs(now.body))], addedLines: articleProse(after).split('\n'),
+      kind: 'new', touched: true, wordsChanged: words(now.prose).length, titleChanged: true, descriptionChanged: true,
+      newImages: [...new Set(refs(now.body))], addedLines: now.prose.split('\n'),
     };
   }
-  const was = splitPost(before);
-  const titleChanged = scalar(was.fm, 'title') !== scalar(now.fm, 'title');
-  const descriptionChanged = scalar(was.fm, 'description') !== scalar(now.fm, 'description');
-  const { removed, added } = lineDiff(articleProse(before), articleProse(after));
-  const leadChanged = readArticleLead(was.fm) !== readArticleLead(now.fm);
-  const wordsChanged = changedWords(articleProse(before), articleProse(after));
-  const wordsAdded = addedWords(articleProse(before), articleProse(after));
+  const was = postParts(before);
+  const titleChanged = was.title !== now.title;
+  const descriptionChanged = was.description !== now.description;
+  const leadChanged = was.lead !== now.lead;
+  const { added } = lineDiff(was.prose, now.prose);
+  const wordsChanged = changedWords(was.prose, now.prose);
+  const wordsAdded = addedWords(was.prose, now.prose);
   const known = new Set(refs(was.body));
   const newImages = [...new Set(refs(now.body))].filter((r) => !known.has(r));
   let kind = 'small';
   if (titleChanged || descriptionChanged || leadChanged || wordsAdded > SMALL_EDIT_MAX_WORDS) kind = 'rework';
   else if (wordsChanged === 0 && !newImages.length) kind = 'meta';
-  return { kind, wordsChanged, wordsAdded, titleChanged, descriptionChanged, newImages, addedLines: added };
+  const touched = kind !== 'meta' || was.body !== now.body;
+  return { kind, touched, wordsChanged, wordsAdded, titleChanged, descriptionChanged, newImages, addedLines: added };
 }
 
 /** Текст статьи в основе (origin/main или GITHUB_BASE_REF); null — статьи там нет. */
