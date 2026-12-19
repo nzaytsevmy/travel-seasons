@@ -5,9 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-// Native balanced source a77f32ca completed every selected hotel case, but
-// forty minutes cut off the remaining site checks. Measured p90 hotel work
-// plus unchanged site cases projects about47minutes; retain a finite reserve.
+// One deadline covers inventory and all four browser parts in each job.
 export const BROWSER_SUITE_BUDGET_MS = 60 * 60 * 1000;
 export const browserProjects = ['chromium-desktop', 'webkit-desktop', 'chromium-tablet', 'webkit-mobile'];
 const hotelFiles = new Set(['hotel-guides.spec.ts', 'hotel-retina.spec.ts', 'hotel-referral-browser.spec.ts']);
@@ -24,11 +22,20 @@ export function selectedPartKeys(globalKeys, stockKeys, part) {
   const hotels = globalKeys.filter(key => JSON.parse(key)[0] === part.project && isHotelCase(key));
   return [...stockKeys.filter(key => !isHotelCase(key)), ...hotels.filter((_, i) => i % 4 === quarter - 1)].sort();
 }
+// Rows are jobs, columns follow browserProjects. Each column uses quarters 1–4
+// exactly once. Pair whole quarters by duration (tests/browser-budget.test.mjs).
+// The old rotation put Chromium desktop 1/4 and mobile WebKit 4/4 in job 1,
+// which ran out of time twice in Visual Regression run 50467815001.
+const quartersByJob = [
+  [1, 1, 2, 1],
+  [2, 3, 4, 3],
+  [3, 4, 1, 2],
+  [4, 2, 3, 4],
+];
 export function browserParts(index) {
   assert(Number.isInteger(index) && index >= 1 && index <= 4);
-  // Rotate the quarters: assigning the same quarter in every project would
-  // concentrate all the expensive hotel tests in a single job again.
-  return browserProjects.map((project, i) => ({ project, shard: `${(index - 1 + i) % 4 + 1}/4` }));
+  const quarters = quartersByJob[index - 1];
+  return browserProjects.map((project, i) => ({ project, shard: `${quarters[i]}/4` }));
 }
 export function caseKeys(report) {
   const keys = [];

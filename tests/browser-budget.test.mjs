@@ -42,6 +42,28 @@ test('all sixteen browser/quarter combinations remain present exactly once',()=>
  for(const project of browserProjects)for(const quarter of [1,2,3,4])assert(pairs.includes(`${project}:${quarter}/4`));
 });
 
+test('visual shards fit the shared deadline on the December timing fixture', () => {
+  // Seconds per native quarter from runs 49744185520, 49827215760, 50016199787,
+  // 50277892429 and 50467815001. Take the slowest observed time for each part.
+  // Mobile WebKit 4/4 timed out. Its 1381s includes an estimate for unfinished cases.
+  const seconds = {
+    'chromium-desktop': [683, 361, 575, 556],
+    'webkit-desktop': [1308, 1176, 1413, 1650],
+    'chromium-tablet': [381, 344, 455, 525],
+    'webkit-mobile': [1213, 927, 1270, 1381],
+  };
+  const inventorySeconds = 25;
+  for (const index of [1, 2, 3, 4]) {
+    const parts = browserParts(index);
+    assert.deepEqual(parts.map(p => p.project), browserProjects);
+    const total = parts.reduce((sum, { project, shard }) => {
+      const quarter = Number(shard.split('/')[0]);
+      return sum + seconds[project][quarter - 1];
+    }, inventorySeconds);
+    assert(total * 1000 < BROWSER_SUITE_BUDGET_MS, `visual (${index}/4) needs ${total}s on the fixture`);
+  }
+});
+
 test('outer CI deadlines cover setup, graceful test shutdown and report upload',()=>{
  const visual=fs.readFileSync('.github/workflows/visual-tests.yml','utf8');
  const outer=Number(visual.match(/  visual:[\s\S]*?timeout-minutes:\s*(\d+)/)[1]);
