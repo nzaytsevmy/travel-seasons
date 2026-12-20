@@ -1,0 +1,132 @@
+---
+const rows = [
+  ['fare', 'Место в каюте, $', '7 190'],
+  ['fx', 'Курс доллара, ₽', '83,4458'],
+  ['long', 'Москва — Буэнос-Айрес и обратно, ₽', ''],
+  ['south', 'Буэнос-Айрес — Ушуая и обратно, ₽', ''],
+  ['land', 'Отели, питание на суше и трансферы, ₽', ''],
+  ['cover', 'Страховка и экипировка, ₽', ''],
+  ['other', 'Доплаты, сборы и расходы на борту, ₽', ''],
+];
+---
+<section id="budget-moscow" class="polar-budget" aria-label="Расчёт поездки из Москвы на одного человека">
+  <div class="polar-heading">Поездка из Москвы</div>
+  <div class="polar-hint">На одного человека. Впишите свою долю общих расходов. Если услуга уже входит в тариф или не нужна, поставьте 0.</div>
+  <div data-fallback>Умножьте стоимость места в долларах на курс оплаты. Прибавьте билеты в обе стороны, ночлег, питание на суше, трансферы, страховку, экипировку и доплаты.</div>
+  <div data-interactive hidden class="ym-hide-content">
+    {rows.map(([key, label, initial]) => (
+      <div class="polar-line">
+        <label for={'polar-'+key}>{label}</label>
+        <input id={'polar-'+key} type="text" inputmode="decimal" autocomplete="off"
+          class="ym-disable-keys" spellcheck="false" value={initial}
+          aria-describedby={'polar-error-'+key} placeholder={initial || 'Сумма'} />
+        <span class="polar-error" id={'polar-error-'+key}></span>
+      </div>
+    ))}
+    <div class="polar-result" role="status" aria-atomic="true">
+      <div class="polar-label"></div>
+      <strong class="polar-sum"></strong>
+      <div class="polar-detail"></div>
+    </div>
+    <div class="polar-foot">
+      <span>Результат округлён до рубля.</span>
+      <button type="button">Сбросить расчёт</button>
+    </div>
+  </div>
+</section>
+<style>
+  .polar-budget {
+    --ink:var(--text,#15171a); --muted:var(--text-dim,#525964); --accent:var(--gold,#1d40ae);
+    display:block; max-width:44rem; margin:1.75rem 0; border-top:2px solid var(--ink);
+    border-bottom:1px solid var(--ink); padding:1.2rem 0 .4rem; scroll-margin-top:6rem;
+    color:var(--ink); font-family:var(--ff-body,"Golos Text Variable",Arial,sans-serif);
+    font-size:1rem; line-height:1.45; text-align:left; overflow-wrap:anywhere;
+  }
+  .polar-budget [hidden] {display:none!important}
+  .polar-heading {font:700 clamp(1.6rem,3vw,2.1rem)/1.14 var(--ff-display,"Old Standard TT",Georgia,serif);text-wrap:balance}
+  .polar-hint {margin:.45rem 0 1.15rem;color:var(--muted);max-width:60ch}
+  .polar-line {display:grid;grid-template-columns:minmax(0,1fr) clamp(9rem,33%,13.5rem);gap:0 1.2rem;align-items:center;padding:.5rem 0;border-top:1px solid var(--line,#c9cdd5)}
+  .polar-line label {cursor:text}
+  .polar-line input {
+    width:100%; min-width:0; border:1px solid #737a85; border-radius:0; background:#fff; color:#15171a;
+    min-height:46px; padding:.45rem .65rem; font:inherit; font-size:max(16px,1rem);
+    font-variant-numeric:tabular-nums; text-align:right; box-sizing:border-box;
+  }
+  .polar-line input::placeholder {color:#626b78;opacity:1}
+  .polar-line input[aria-invalid=true] {border:2px solid #a1202d}
+  .polar-error {grid-column:1/-1;color:#992130;font-size:.95rem;padding-top:.45rem}
+  .polar-error:empty {display:none}
+  .polar-result {border-top:1px solid var(--ink);padding:1rem 0 .8rem;margin-top:.4rem}
+  .polar-label {font-weight:600}
+  .polar-budget .polar-sum {display:block;color:var(--accent);font:700 clamp(1.75rem,4vw,2.55rem)/1.2 var(--ff-body,"Golos Text Variable",Arial,sans-serif);font-variant-numeric:tabular-nums;margin:.3rem 0}
+  .polar-detail,.polar-foot {font-size:.94rem;color:var(--muted)}
+  .polar-foot {display:flex;gap:.1rem 1rem;justify-content:space-between;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line,#c9cdd5);padding-top:.25rem}
+  .polar-foot button {display:inline-flex;align-items:center;min-height:44px;background:transparent;border:none;border-radius:0;color:var(--accent);padding:0;cursor:pointer;font:inherit;text-decoration:underline;text-underline-offset:.2em}
+  .polar-budget :is(input,button):focus-visible {outline:3px solid var(--accent);outline-offset:3px}
+  @media(max-width:34rem) {
+    .polar-line {grid-template-columns:100%;padding:.75rem 0;row-gap:.36rem}
+    .polar-line input {text-align:left}
+    .polar-error {padding-top:0}
+    .polar-foot {padding-top:.75rem}
+  }
+</style>
+<script>
+  const budget = document.querySelector<HTMLElement>('#budget-moscow');
+  if (budget) {
+    const fields = [...budget.querySelectorAll('input')];
+    const label = budget.querySelector<HTMLElement>('.polar-label')!;
+    const sum = budget.querySelector<HTMLElement>('.polar-sum')!;
+    const notice = budget.querySelector<HTMLElement>('.polar-detail')!;
+    const money = new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 });
+    function update() {
+      let invalid = false;
+      const amounts = fields.map((el, i) => {
+        const raw = el.value.trim();
+        const error = el.nextElementSibling!;
+        error.textContent = '';
+        el.removeAttribute('aria-invalid');
+        if (raw === '' && i > 1) return null;
+        const places = i === 1 ? 4 : 2;
+        const match = /^(\d+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+)(?:[.,](\d+))?$/.exec(raw);
+        const limit = i === 0 ? 1000000 : i === 1 ? 1000 : 100000000;
+        const amount = match && (match[2] || '').length <= places
+          ? Number(match[1].replace(/\s/g,'')) * 10 ** places + Number((match[2] || '').padEnd(places, '0'))
+          : NaN;
+        if (!Number.isSafeInteger(amount) || amount > limit * 10 ** places || (i < 2 && amount === 0)) {
+          error.textContent = 'Введите ' + (i < 2 ? 'число больше нуля' : 'сумму от нуля') +
+            ' до ' + limit.toLocaleString('ru-RU') + '. После запятой до ' + places + ' цифр.';
+          el.setAttribute('aria-invalid', 'true');
+          invalid = true;
+        }
+        return amount;
+      });
+      if (invalid) {
+        label.textContent = 'Проверьте значения в полях';
+        sum.textContent = '';
+        notice.textContent = 'После исправления расчёт обновится.';
+        return;
+      }
+      // Центы × курс в десятитысячных долях рубля за доллар = миллионные доли рубля.
+      // При заданных пределах итог не превышает 1,5 × 10^15 единиц.
+      const fareMicros = amounts[0]! * amounts[1]!;
+      const rubles = (micros: number) => money.format(Math.floor((micros + 500000) / 1000000));
+      const extras = amounts.slice(2);
+      const cost = extras.reduce<number>((a, n) => a + (n ?? 0), 0);
+      const known = extras.filter(v => v !== null).length;
+      const done = known === extras.length;
+      label.textContent = done ? 'Бюджет на человека по вашим данным' : known ? 'Пока учтено на человека' : 'Только место в каюте';
+      sum.textContent = rubles(fareMicros + cost * 10000);
+      notice.textContent = (done || !known ? '' : 'Дополнительные расходы учтены частично (' + known + ' из ' + extras.length + '). ') +
+        (known ? 'Место в каюте — ' + rubles(fareMicros) + ', дополнительно — ' + rubles(cost * 10000) + '.' : 'Добавьте дорогу и остальные расходы.');
+    }
+    for (const field of fields) field.addEventListener('input', update);
+    budget.querySelector('button')!.addEventListener('click', () => {
+      for (const field of fields) field.value = field.defaultValue;
+      update();
+      fields[0].focus();
+    });
+    update();
+    budget.querySelector<HTMLElement>('[data-interactive]')!.hidden = false;
+    budget.querySelector<HTMLElement>('[data-fallback]')!.hidden = true;
+  }
+</script>

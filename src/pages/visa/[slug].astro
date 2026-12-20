@@ -354,10 +354,21 @@ const ldJson = {
     </section>
 
     {guidance ? (
-      <section class="visa-block">
-        <h2>Официальные правила въезда</h2>
-        <p><a href={guidance.official}>Проверить условия въезда для своей поездки</a></p>
-      </section>
+      <>
+        {guidance.mode === 'evisa' && vd.statusUrl && vd.apply?.length > 0 && (
+          <section class="visa-block" id="application-status">
+            <h2>Как подать заявку и проверить её статус</h2>
+            <ol class="visa-list">
+              {vd.apply.map((step) => <li>{step}</li>)}
+            </ol>
+            <p><a href={vd.statusUrl}>Проверить статус заявки на официальном сайте</a></p>
+          </section>
+        )}
+        <section class="visa-block">
+          <h2>Официальные правила въезда</h2>
+          <p><a href={guidance.official}>Проверить условия въезда для своей поездки</a></p>
+        </section>
+      </>
     ) : <>
     <section class="visa-block">
       <h2>Сколько стоит виза {d.cases.vP} в 2026</h2>
@@ -371,7 +382,7 @@ const ldJson = {
         <p>{vd.docs}</p>
         {vd.arrivalCardSource && <p>Заполните <a href={vd.arrivalCardSource}>карту прибытия</a> онлайн заранее или по прибытии, в том числе на бумаге.</p>}
         <p>{vd.stayGuidance}</p>
-        <p><a href={vd.entrySource}>Разъяснения консульского департамента МИД КНР</a></p>
+        <p><a href={vd.entrySource}>{vd.entrySourceLabel ?? 'Разъяснения консульского департамента МИД КНР'}</a></p>
       </section>
     )}
 

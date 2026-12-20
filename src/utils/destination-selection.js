@@ -3,7 +3,7 @@ import { calculateTripBudget, calculatorHref, budgetExclusions } from './trip-bu
 export const MONTHS = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
 export const MONTHS_PREP = ['', 'январе', 'феврале', 'марте', 'апреле', 'мае', 'июне', 'июле', 'августе', 'сентябре', 'октябре', 'ноябре', 'декабре'];
 export const VISA_LABELS = { free: 'Без визы', evisa: 'Электронная виза', required: 'Нужна виза' };
-export const VIBES = { beach: 'Море', mountains: 'Горы', city: 'Города', nature: 'Природа' };
+export const VIBES = { beach: 'К морю', swim: 'Купаться', mountains: 'Горы', city: 'Города', nature: 'Природа' };
 const VIBE_MAP = { beach: 'beach', mountain: 'mountains', altitude: 'mountains', ski: 'mountains', city: 'city', culture: 'city', food: 'city', jungle: 'nature', safari: 'nature', dive: 'nature', desert: 'nature', photo: 'nature' };
 const VISA_FILTERS = new Set(['any', 'free', 'free_evisa', 'evisa', 'required']);
 
@@ -58,8 +58,13 @@ export function catalogHref(input = {}, overrides = {}) {
   return '/countries/' + (query ? `?${query}` : '');
 }
 
-export function createDestinationRows(directions, prices, visas, rates, activityTags) {
+export function createDestinationRows(directions, prices, visas, rates, activityTags, chart = () => null) {
   return directions.map((d, order) => {
+    // A coastal observation belongs to one named location, never to the entire country.
+    const coast = activityTags[d.slug]?.includes('beach')
+      ? (chart(d.slug)?.cities || []).filter(t => t.name && Array.isArray(t.sea) && t.sea.length === 12)
+        .map(({name, sea}) => ({name, sea}))
+      : [];
     const priceIndex = prices.findIndex(p => p.name === d.price?.name);
     const totals = Array.from({ length: 13 }, (_, month) => {
       if (!d.price) return { grand: null, knownTotal: null };
@@ -67,6 +72,7 @@ export function createDestinationRows(directions, prices, visas, rates, activity
       return { grand: result.grand, knownTotal: result.knownTotal, exclusions: budgetExclusions(result.unknownCosts) };
     });
     return {
+      ...(coast.length ? {coast} : {}),
       slug: d.slug, nom: d.cases.nom, sub: d.sub || '', group: d.group, order,
       visa: d.visa, r: d.r || [], seasonReasons: d.t || [], priceIndex,
       budgets: totals.map(t => t.grand), knownBudgets: totals.map(t => t.knownTotal),
@@ -85,22 +91,49 @@ export function directionForMonth(row, month = 0) {
   };
 }
 
+// A filter on the monthly mean, not a forecast or a safety assessment.
+export const SWIM_MIN_C = 22;
+export function waterForMonth(row, m) {
+  const values = (row.coast || []).map(p => ({name:p.name, value:p.sea?.[m-1]}))
+    .filter(p => Number.isFinite(p.value)).sort((a,b) => b.value - a.value);
+  const warm = values.filter(p => p.value >= SWIM_MIN_C);
+  const text = (warm.length ? warm : values).map(p => p.name + ' ' + String(p.value).replace('.', ',') + ' °C').join(', ');
+  return { status: warm.length ? 'warm' : values.length ? 'cool' : 'unknown', text };
+}
+
 const searchable = value => value.toLocaleLowerCase('ru').replaceAll('ё', 'е');
-export function selectDestinations(rows, input = {}, limit = Infinity) {
+function candidates(rows, input) {
   const s = normalizeSelection(input);
   const q = searchable(s.q);
   return rows.map(row => directionForMonth(row, s.m)).filter(row => {
-    if (s.m && !['P', 'G'].includes(row.code)) return false;
+    if (s.vibe === 'swim') {
+      if (!s.m || !row.vibe.includes('beach') || !['P', 'G', 'O'].includes(row.code)) return false;
+    } else if (s.m && !['P', 'G'].includes(row.code)) return false;
     if (q && !searchable(row.nom).includes(q)) return false;
     if (s.visa === 'free_evisa' && !['free', 'evisa'].includes(row.visa)) return false;
     if (!['any', 'free_evisa'].includes(s.visa) && row.visa !== s.visa) return false;
     if (s.max_budget && (row.budget === null || row.budget > s.max_budget)) return false;
-    if (s.vibe && !row.vibe.includes(s.vibe)) return false;
-    return true;
-  }).sort((a, b) => {
+    return !s.vibe || s.vibe === 'swim' || row.vibe.includes(s.vibe);
+  });
+}
+
+export function swimmingGroups(rows, input) {
+  const s = normalizeSelection({...input, vibe:'swim'});
+  const groups = {warm:[], cool:[], unknown:[]};
+  for (const row of candidates(rows,s)) {
+    const water = waterForMonth(row,s.m);
+    groups[water.status].push({...row, water, seasonReason:water.text});
+  }
+  return groups;
+}
+
+export function selectDestinations(rows, input = {}, limit = Infinity) {
+  const s = normalizeSelection(input);
+  const list = s.vibe === 'swim' ? swimmingGroups(rows,s).warm : candidates(rows,s);
+  return list.sort((a, b) => {
     if (s.sort === 'asc') return (a.budget ?? Infinity) - (b.budget ?? Infinity) || a.order - b.order;
     if (s.sort === 'desc') return (b.budget ?? -Infinity) - (a.budget ?? -Infinity) || a.order - b.order;
-    if (s.m && a.code !== b.code) return a.code === 'P' ? -1 : 1;
+    if (s.m && a.code !== b.code) return 'PGO'.indexOf(a.code) - 'PGO'.indexOf(b.code);
     return a.order - b.order;
   }).slice(0, limit);
 }
