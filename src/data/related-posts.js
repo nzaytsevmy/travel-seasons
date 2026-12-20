@@ -89,6 +89,7 @@ export const RELATED_POSTS = {
     { slug: 'hainan-guide-2026', title: 'Хайнань 2026: безвиз, Alipay, VPN, цены', kind: 'guide' },
   ],
   'india-goa': [
+    { slug: 'dudhsagar-goa', title: 'Водопад Дудхсагар в Гоа. Докуда довезёт джип', kind: 'practical' },
     { slug: 'goa-guide-2026', title: 'Отдых на Гоа 2026: сезон, цены, Северный или Южный', kind: 'guide' },
   ],
   'china': [

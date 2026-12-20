@@ -20,7 +20,39 @@ export function testListEntry(key) {
 export function selectedPartKeys(globalKeys, stockKeys, part) {
   const quarter = Number(part.shard.split('/')[0]);
   const hotels = globalKeys.filter(key => JSON.parse(key)[0] === part.project && isHotelCase(key));
-  return [...stockKeys.filter(key => !isHotelCase(key)), ...hotels.filter((_, i) => i % 4 === quarter - 1)].sort();
+  const buckets = Array.from({ length: 4 }, () => []);
+  hotels.forEach((key, index) => buckets[index % 4].push(key));
+  if (part.project.startsWith('webkit-')) balanceWebKitHotels(buckets, part.project);
+  return [...stockKeys.filter(key => !isHotelCase(key)), ...buckets[quarter - 1]].sort();
+}
+
+// In run 50512039326 group 4 twice exhausted the shared hour. Keep the
+// original non-hotel quarters and Retina positions. Exchange equal numbers
+// of multi-hotel checks and cheaper hub navigations with groups 1 and 3.
+// Group 2 needed 59 minutes in run 50494977953 and has no spare capacity.
+function balanceWebKitHotels(buckets, project) {
+  const byJob = job => buckets[quartersByJob[job - 1][browserProjects.indexOf(project)] - 1];
+  const heavy = byJob(4);
+  const receivers = [byJob(1), byJob(3)];
+  const slots = (keys, accepts) => keys.flatMap((key, i) => {
+    const [, file, , title] = JSON.parse(key);
+    return accepts(file, title) ? [i] : [];
+  });
+  const hubs = receivers.map(keys => slots(keys, (file, title) =>
+    file === 'hotel-guides.spec.ts' && title.startsWith('из страны к подборке: ')));
+  const galleries = slots(heavy, (file, title) =>
+    file === 'hotel-guides.spec.ts' && title.startsWith('галереи и бронирование десяти отелей: '));
+  const referrals = slots(heavy, file => file === 'hotel-referral-browser.spec.ts');
+  // Up to 16 swaps per receiver and project. Alternate the two expensive
+  // families so both receivers get the same mix. Unpaired slots stay put.
+  for (let i = 0; i < 16; i++) {
+    const family = i % 2 === 0 ? referrals : galleries;
+    if (family.length < 2 || hubs.some(list => !list.length)) break;
+    for (const [j, receiver] of receivers.entries()) {
+      const from = family.pop(), to = hubs[j].pop();
+      [heavy[from], receiver[to]] = [receiver[to], heavy[from]];
+    }
+  }
 }
 // Rows are jobs, columns follow browserProjects. Each column uses quarters 1–4
 // exactly once. Pair whole quarters by duration (tests/browser-budget.test.mjs).
