@@ -82,6 +82,44 @@ html[data-journal] .prose .taped-note {max-width:50ch;margin:2.4rem auto;font-si
   html[data-journal] .prose figure.polaroid {width:94%}
 }
 
+/* На телефоне первая ячейка называет всю группу. Названия остальных
+   столбцов и их значения остаются на общих осях при переносе текста. */
+@media screen and (max-width:767px) {
+  html[data-journal] #main .prose .table-wrap {container:article-table / inline-size}
+  html[data-journal] #main .prose .table-wrap > table {
+    border-block:1px solid var(--ink);
+    border-top-width:1.5px;
+  }
+  html[data-journal] #main .prose .table-wrap tbody tr:last-child {border-bottom:0}
+  html[data-journal] #main .prose .table-wrap tbody td {
+    /* MDX записывает выравнивание чисел из ---: прямо в style ячейки. */
+    text-align:left !important;
+    min-height:0;
+    padding-block:.2rem;
+    color:var(--ink);
+  }
+  html[data-journal] #main .prose .table-wrap tbody td:first-child {
+    padding:0 0 .3rem;
+    font:600 1rem/1.4 var(--ff-body);
+  }
+  html[data-journal] #main .prose .table-wrap tbody td:first-child::before {content:none}
+  /* У названия столбца бывает собственный смысл («Сколько дней», «На одного»).
+     Выводим его один раз, даже когда в первой ячейке стоит только число. */
+  html[data-journal] #main .prose .table-wrap tbody:first-of-type tr:first-child td:first-child[data-label]::before {
+    content:attr(data-label);
+    float:none;width:auto;margin:0 0 .25rem;
+  }
+
+  /* Узкая колонка или увеличенный шрифт. Подпись и значение читаются
+     на всю ширину, без разрывов внутри коротких слов. */
+  @container article-table (width < 19rem) {
+    html[data-journal] #main .prose .table-wrap tbody td:not(:first-child) {padding-left:0}
+    html[data-journal] #main .prose .table-wrap tbody td::before {
+      float:none;width:auto;margin:0 0 .12rem;
+    }
+  }
+}
+
 /* В начале оглавление делит строку с вводной главой. Ниже работает весь лист. */
 @media screen and (min-width:901px) {
   html[data-journal] .article-spread:has(.diary-intro) {display:flow-root;margin-block:2rem}

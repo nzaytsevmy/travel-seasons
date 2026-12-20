@@ -531,15 +531,7 @@ if (faqs.length >= 2) {
   margin-bottom: 2.5rem;
 }
 
-/* Wide-таблицы (4+ колонок): на телефоне карточками, на компьютере таблицей.
-   ⛔ Раньше их держали строго в ширине текста, а не влезшие отдавали боковому
-   пролистыванию. Замер 23.08.2026 показал, чем это оборачивалось: трём таблицам
-   не хватало 82–278px, и ни у одной первая колонка не закреплялась — уехав
-   вправо, читатель видел числа без подписи строки. Признака, что справа есть
-   продолжение, тоже не было: таблица выглядела просто обрезанной.
-   Теперь они расширяются в поля до 190px с каждой стороны — тот же приём и тот
-   же лимит, что у карточек цен. Больше не берём намеренно: таблица, которая
-   заметно шире текста, рвёт ритм чтения. */
+/* Мобильные строки статей оформлены в journal/tables.css и journal/article.css. */
 .prose :global(.table-wrap.table-wide) {
   width: auto;
   max-width: calc(100% + 2 * min(var(--bleed), 190px));
@@ -554,7 +546,7 @@ if (faqs.length >= 2) {
    не отрывались от подписи строки, а тень у её края показывает, что справа
    есть ещё данные. Требование из разборов адаптивных таблиц у Nielsen Norman
    Group и Smashing Magazine. */
-@media (min-width: 721px) {
+@media (min-width: 768px) {
   .prose :global(.table-wrap.table-wide tbody td:first-child),
   .prose :global(.table-wrap.table-wide thead th:first-child) {
     position: sticky;
@@ -566,124 +558,13 @@ if (faqs.length >= 2) {
 /* Узкий ноутбук: полей по бокам мало, и таблице с длинными ячейками не хватает
    считанных пикселей. У четырёх колонок на боковые отступы уходит около 110px —
    ужимаем их, и таблица влезает целиком вместо пролистывания ради 19px. */
-@media (min-width: 721px) and (max-width: 1100px) {
+@media (min-width: 768px) and (max-width: 1100px) {
   .prose :global(.table-wrap.table-wide :is(th, td)) {
     padding-left: 0.5rem;
     padding-right: 0.5rem;
   }
 }
 .prose :global(.table-wrap.table-wide) { background:none; }
-@media (max-width: 720px) {
-  /* Editorial stacked pattern (как FlightRoutes): первая колонка = серифный
-     заголовок Newsreader, остальные колонки — compact rows с тонким uppercase
-     label сверху, золотой bullet слева. Без рамок и backgrounds — никаких
-     «карточек». */
-  .prose :global(.table-wrap.table-wide table),
-  .prose :global(.table-wrap.table-wide thead),
-  .prose :global(.table-wrap.table-wide tbody),
-  .prose :global(.table-wrap.table-wide tr),
-  .prose :global(.table-wrap.table-wide th),
-  .prose :global(.table-wrap.table-wide td) {
-    display: block;
-  }
-  .prose :global(.table-wrap.table-wide thead) {
-    position: absolute;
-    top: -9999px;
-    left: -9999px;
-  }
-  /* ⛔ Глобальные правила узкой таблицы (global.css, ≤720px) закрепляют первую
-     колонку для горизонтальной прокрутки: sticky + max-width 9rem + тень справа.
-     В карточном режиме прокрутки нет, и эти правила ломают вид: заголовок сжат
-     до 144px и рвётся на три строки, а тень читается как вертикальная линия
-     посреди текста. Отменяем их — здесь первая ячейка это заголовок карточки. */
-  .prose :global(.table-wrap.table-wide tbody td:first-child),
-  .prose :global(.table-wrap.table-wide thead th:first-child) {
-    position: static;
-    min-width: 0;
-    max-width: none;
-    box-shadow: none;
-    background: transparent;
-  }
-  .prose :global(.table-wrap.table-wide :is(th, td)) {
-    min-width: 0;
-  }
-  /* Прокрутки в карточном режиме нет — обёртка не должна её обещать */
-  .prose :global(.table-wrap.table-wide) {
-    overflow-x: visible;
-  }
-  .prose :global(.table-wrap.table-wide tbody) {
-    border-top: 1px solid var(--line);
-  }
-  .prose :global(.table-wrap.table-wide tr) {
-    padding: 1.4rem 0 1.2rem;
-    border-bottom: 1px solid var(--line);
-    background: transparent;
-  }
-  .prose :global(.table-wrap.table-wide tr:last-child) {
-    border-bottom: none;
-  }
-  /* Первая колонка — серифный заголовок Newsreader, как в FlightRoutes */
-  .prose :global(.table-wrap.table-wide tbody td:first-child) {
-    font-family: var(--ff-display, 'Golos Text Variable', Helvetica, Arial, sans-serif);
-    font-size: 1.35rem;
-    font-weight: 500;
-    letter-spacing: -0.01em;
-    line-height: 1.2;
-    color: var(--text);
-    margin-bottom: 0.85rem;
-    padding: 0;
-  }
-  .prose :global(.table-wrap.table-wide tbody td:first-child::before) {
-    content: none;
-  }
-  /* Остальные колонки — золотой bullet, тихий uppercase label сверху, текст ниже */
-  .prose :global(.table-wrap.table-wide tbody td:not(:first-child)) {
-    padding: 0 0 0 0.9rem;
-    margin-top: 0.55rem;
-    border: none;
-    font-size: 0.95rem;
-    color: var(--text);
-    line-height: 1.5;
-    position: relative;
-  }
-  /* Подпись и значение в одну строку: столбиком каждая пара занимала две
-     строки, и таблица из четырёх позиций уходила на полтора экрана. Флекс с
-     переносом — длинное значение всё равно упадёт под подпись, короткое
-     встанет рядом. */
-  .prose :global(.table-wrap.table-wide tbody td:not(:first-child)) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    column-gap: 0.5rem;
-    row-gap: 0.1rem;
-  }
-  .prose :global(.table-wrap.table-wide tbody td:not(:first-child))::before {
-    content: attr(data-label);
-    /* Full column names must wrap inside the card, including at 200% text size. */
-    flex: 0 1 auto;
-    min-width: 0;
-    max-width: 100%;
-    overflow-wrap: anywhere;
-    font-size: 0.62rem;
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--text-faint);
-    padding-left: 0;
-  }
-  .prose :global(.table-wrap.table-wide tbody td:not(:first-child))::after {
-    /* Золотой bullet слева */
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 0.55em;
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: var(--gold-dim, #1d40ae);
-    opacity: 0.55;
-  }
-}
 
 .post-meta-top { display: flex; justify-content: flex-start; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem; max-width: 100%; }
 /* Метки строкой, без рамок: промежуток между метками в несколько раз шире пробела внутри метки, чтобы «Новый Афон»
