@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { run, browserParts, browserProjects, BROWSER_SUITE_BUDGET_MS } from '../scripts/run-balanced-browser-shard.mjs';
+import { run, selectedPartKeys, browserParts, browserProjects, BROWSER_SUITE_BUDGET_MS } from '../scripts/run-balanced-browser-shard.mjs';
 
 test('a shared deadline retains diagnostics and fails incomplete browser coverage', () => {
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'browser-budget-'));
@@ -136,4 +136,48 @@ test('hotel scenarios are interleaved while every native non-hotel quarter remai
   assert.equal(all.length,3500);assert.equal(new Set(all).size,3500);
   assert.deepEqual([...all].sort(),rows.map(key).sort());
  }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('WebKit mix fits the two timeouts of #989 without losing or duplicating cases', () => {
+  // Native group times, seconds, including 25s for inventory. For unfinished
+  // WebKit Mobile, extrapolate at the observed rate, counting all unrun cases.
+  // Run 50512039326, jobs 155861147010 and 155884267412. Run 50494977953
+  // had a slow group 2, so the redistribution must leave that group alone.
+  const timings = [
+    [2594, 2540, 2928, 25 + 573 + 1283 + 467 + Math.ceil(1253 * 384 / 304)],
+    [2594, 2540, 2928, 25 + 538 + 1246 + 436 + Math.ceil(1354 * 378 / 342)],
+    [2649, 3556, 2922, 2915],
+  ];
+  for (const project of browserProjects) {
+    const keys = (file, title, size) => Array.from({ length: size }, (_, i) =>
+      JSON.stringify([project, file, file, title + ': ' + i, 0]));
+    const globals = [
+      ...keys('hotel-guides.spec.ts', 'галереи и бронирование десяти отелей', 70),
+      ...keys('hotel-guides.spec.ts', 'из страны к подборке', 76),
+      ...keys('hotel-guides.spec.ts', 'каталог', 1),
+      ...keys('hotel-referral-browser.spec.ts', 'заказ', 70),
+      ...keys('hotel-retina.spec.ts', 'фотографии', 70),
+    ].sort();
+    const planned = [];
+    for (let job = 1; job <= 4; job++) {
+      const part = browserParts(job).find(p => p.project === project);
+      const old = globals.filter((_, i) => i % 4 === Number(part.shard[0]) - 1);
+      const current = selectedPartKeys(globals, [], part);
+      planned.push(...current);
+      assert.equal(current.length, old.length);
+      const retina = k => JSON.parse(k)[1] === 'hotel-retina.spec.ts';
+      assert.deepEqual(current.filter(retina), old.filter(retina));
+      if (!project.startsWith('webkit-') || job === 2) assert.deepEqual(current, old);
+      // Two workers. Per exchanged case allow 30s desktop / 16s mobile
+      // extra on receiving runners and credit only 18s / 8s on group 4.
+      const hubs = list => list.filter(k => JSON.parse(k)[3].startsWith('из страны к подборке: ')).length;
+      const moved = hubs(old) - hubs(current);
+      const seconds = project === 'webkit-desktop' ? [30, 18] : [16, 8];
+      for (const row of timings) row[job - 1] += moved * seconds[moved < 0 ? 1 : 0] / 2;
+    }
+    assert.deepEqual(planned.sort(), globals);
+  }
+  for (const row of timings) {
+    assert(Math.max(...row) * 1000 < BROWSER_SUITE_BUDGET_MS, 'Projected seconds: ' + row.join(', '));
+  }
 });
