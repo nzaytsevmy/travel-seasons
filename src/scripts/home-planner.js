@@ -1,4 +1,4 @@
-import { formatRecommendationCount, homeCollections, readSelection, normalizeSelection, moscowMonth, MONTHS_PREP, VISA_LABELS, catalogHref, selectionParams  } from '../utils/destination-selection.js';
+import { SWIM_MIN_C, formatRecommendationCount, homeCollections, readSelection, normalizeSelection, moscowMonth, MONTHS_PREP, VISA_LABELS, catalogHref, selectionParams  } from '../utils/destination-selection.js';
 import { allocateHomePhotos, homeCardLayout } from '../data/home-journal.js';
 import { destinationStay } from '../utils/destination-stay.js';
 
@@ -74,7 +74,9 @@ function init() {
     document.getElementById('homeRecommendations').innerHTML = c.recommendations.map((r, i, rows) => card(r, 'recommendation', true, i, rows.length)).join('');
     document.getElementById('homeFree').innerHTML = c.free.map((r, i, rows) => card(r, 'visa_free', false, i, rows.length)).join('');
     document.getElementById('homeCheap').innerHTML = c.cheap.map((r, i, rows) => card(r, 'budget', true, i, rows.length)).join('');
-    document.getElementById('homeResultCount').textContent = `${formatRecommendationCount(c.recommendations.length)}${state.vibe ? ' под выбранный отдых' : ''} · хороший или пиковый сезон`;
+    document.getElementById('homeResultCount').textContent = state.vibe === 'swim'
+      ? formatRecommendationCount(c.recommendations.length) + ' · средняя температура воды от ' + SWIM_MIN_C + ' °C у указанного берега'
+      : `${formatRecommendationCount(c.recommendations.length)}${state.vibe ? ' под выбранный отдых' : ''} · хороший или пиковый сезон`;
     document.getElementById('homeEmpty').hidden = c.recommendations.length > 0;
     document.querySelectorAll('[data-home-month]').forEach(e => { e.textContent = MONTHS_PREP[state.m]; });
     document.querySelectorAll('[data-home-calculator]').forEach(a => { a.href = c.recommendations[0]?.calcUrl || `/calculator/?m=${state.m}`; });

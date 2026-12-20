@@ -1,5 +1,25 @@
-import { readSelection, normalizeSelection, selectDestinations, directionForMonth, selectionParams, destinationCountWord } from '../utils/destination-selection.js';
+import { swimmingGroups, SWIM_MIN_C, readSelection, normalizeSelection, selectDestinations, directionForMonth, selectionParams, destinationCountWord } from '../utils/destination-selection.js';
 const initialized = new WeakSet();
+// Эти списки зависят от фильтров. В исходной странице каталога ещё нет результатов.
+function renderWaterGroup(id, rows) {
+  const host = document.getElementById(id);
+  if (!rows.length) {
+    host.replaceChildren();
+    return;
+  }
+  let panel = host.querySelector('details');
+  if (!panel) {
+    panel = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = host.dataset.label;
+    panel.append(summary, document.createElement('p'));
+    host.append(panel);
+  }
+  panel.querySelector('p').textContent = rows.map(row =>
+    row.nom + (row.water.text ? ' (' + row.water.text + ')' : '')
+  ).join(' · ');
+}
+
 function init() {
   const host = document.getElementById('catalogData');
   if (!host || initialized.has(host)) return;
@@ -32,7 +52,18 @@ function init() {
   let state = readSelection(location.search);
   function apply(write = false) {
     const selected = selectDestinations(rows, state);
-    const shown = new Set(selected.map(r => r.slug));
+    const swim = state.vibe === 'swim';
+    const info = document.getElementById('waterInfo');
+    info.hidden = !swim;
+    const groups = swim ? swimmingGroups(rows, state) : { cool: [], unknown: [] };
+    renderWaterGroup('waterCool', groups.cool);
+    renderWaterGroup('waterUnknown', groups.unknown);
+    if (swim) {
+      document.getElementById('waterNote').textContent = state.m
+        ? 'В подборке средняя температура моря от ' + SWIM_MIN_C + ' °C у указанного берега. Месяцы с пометкой «не сезон» пропускаем. Перед купанием проверьте условия и флаги на пляже.'
+        : 'Выберите месяц поездки, чтобы сравнить температуру воды.';
+    }
+    const shown = new Map(selected.map(r => [r.slug,r]));
     for (const row of rows) {
       const c = cards.get(row.slug);
       c.hidden = !shown.has(row.slug);
@@ -42,7 +73,12 @@ function init() {
       a.textContent = `≈ ${(r.budget ?? r.knownBudget).toLocaleString('ru-RU')} ₽ ${r.budget === null ? 'без ' + r.budgetExclusions : '/ неделя'}`;
       a.href = r.calcUrl;
       const badge = c.querySelector('.cd-sq');
-      badge.hidden = !state.m;
+      badge.hidden = !state.m || swim;
+      const season = c.querySelector('.cd-season');
+      if (season) season.hidden = swim;
+      const water = c.querySelector('.cd-water');
+      water.textContent = shown.get(row.slug)?.water?.text || '';
+      water.hidden = !water.textContent;
       badge.textContent = r.code === 'P' ? 'Пик сезона' : r.code === 'G' ? 'Хороший сезон' : '';
     }
     for (const r of selected) grid.append(cards.get(r.slug));
@@ -60,7 +96,7 @@ function init() {
     document.querySelectorAll('[data-visa-count]').forEach(counter => {
       counter.textContent = String(selectDestinations(rows, { ...state, visa: counter.dataset.visaCount }).length);
     });
-    document.getElementById('catEmpty').hidden = selected.length > 0;
+    document.getElementById('catEmpty').hidden = selected.length > 0 || (swim && !state.m);
     if (write) {
       const u = new URL(location.href);
       for (const k of ['q', 'm', 'visa', 'vibe', 'max_budget', 'b', 'sort']) u.searchParams.delete(k);
