@@ -2,6 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import TourPicks from '../components/TourPicks.astro';
 import ClimateChart from '../components/ClimateChart.astro';
+import PricingCards from '../components/post/PricingCards.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 import Footer from '../components/Footer.astro';
 import { Image, getImage } from 'astro:assets';
@@ -164,7 +165,33 @@ const ldJson = {
         <li><strong>Декабрь и январь.</strong> Длинные световые дни. Если хочется снимать пингвинов, посмотрите, к каким колониям идёт судно и где планируют высадки.</li>
         <li><strong>Февраль и март.</strong> В конце сезона сюда часто едут за китами. Сравните, сколько дней каждый корабль проведёт у полуострова.</li>
       </ul>
-      <p class="hub-note">Даты меняются от рейса к рейсу. Например, <a href="https://antarpply.com/media/seasons/15/15.pdf">маршрут A270327</a> начинается 27 марта 2027 года и заканчивается в Ушуае 5 апреля.</p>
+    </section>
+
+    <section class="hub-section" id="voyages">
+      <h2>Три рейса из Ушуаи в сезоне 2026/27</h2>
+      <p>На Новый год и в конце марта судно USHUAIA идёт к Антарктическому полуострову и Южным Шетландским островам. В программе с отправлением 17 января есть ещё и море Уэдделла. На борту вы проведёте на две ночи больше.</p>
+      <p>Цены указаны за одного человека. Первая сумма в каждой карточке — за место в трёхместной каюте Standard Plus Triple, вторая — в двухместной Standard Twin.</p>
+      <PricingCards caption="Сравнение трёх рейсов USHUAIA из Ушуаи" tiers={[
+        {
+          tier: 'Новый год',
+          price: '$7 690–$8 390',
+          priceNote: '28 декабря 2026 — 6 января 2027',
+          features: ['9 ночей', 'Classic Antarctica, рейс A281226'],
+        },
+        {
+          tier: 'Море Уэдделла',
+          price: '$9 390–$10 260',
+          priceNote: '17–28 января 2027',
+          features: ['11 ночей', 'Weddell Sea Quest, рейс A170127'],
+        },
+        {
+          tier: 'Конец сезона',
+          price: '$6 390–$7 190',
+          priceNote: '27 марта — 5 апреля 2027',
+          features: ['9 ночей', 'Classic Antarctica, рейс A270327'],
+        },
+      ]} />
+      <p class="hub-note">Источник — <a href="https://antarpply.com/media/seasons/15/15.pdf">расписание и тарифы Antarpply</a> от 29 мая 2025 года. Перелёт до Ушуаи оплачивается отдельно. Перед бронированием уточните наличие мест, цену и возможный топливный сбор у оператора.</p>
     </section>
 
     <section class="hub-section">
@@ -182,7 +209,7 @@ const ldJson = {
       <h2>Как добраться из России</h2>
       <p>Для круиза с посадкой в Ушуае сравните билеты из Москвы до Буэнос-Айреса и дальше на юг. Если один рейс прилетает в Эсейсу (EZE), а следующий вылетает из Аэропарке (AEP), вам предстоит переезд через город.</p>
       <p>До покупки отдельных билетов проверьте время встречи в порту и условия на случай опоздания. В <a href="/blog/antarctica-cruise-2026/#как-добраться-из-москвы-до-ушуаи">гиде по Ушуае</a> я рассказываю, где оставил бы время про запас.</p>
-      <p>Пример маршрута с посадкой в Аргентине — <a href="https://poseidonexpeditions.com/uk/antarctica/antarctic-peninsula-best-of-antarctica/" rel="noopener" target="_blank">экспедиция Poseidon из Ушуаи</a>. Сверьте город встречи в документах своего рейса.</p>
+      <p>Пример маршрута с посадкой в Аргентине — <a href="https://poseidonexpeditions.com/uk/antarctica/antarctic-peninsula-best-of-antarctica/" rel="noopener" target="_blank">экспедиционный круиз Poseidon Expeditions из Ушуаи</a>. Сверьте город встречи в документах своего рейса.</p>
       <p><a href={aviasalesRoute('MOW', 'USH', 'hub_antarctica')} class="aff-btn" rel="sponsored noopener" target="_blank">Сравнить маршруты Москва — Ушуая</a></p>
     </section>
 
