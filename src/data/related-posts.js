@@ -138,6 +138,7 @@ export const RELATED_POSTS = {
     { slug: 'pay-abroad-2026', title: 'Как платить за границей россиянам 2026', kind: 'guide' },
   ],
   'argentina': [
+    { slug: 'iguasu-argentina', title: 'Водопады Игуасу в Аргентине. Что успеть за один день', kind: 'practical' },
     { slug: 'patagonia-2026', title: 'Патагония своим ходом: Фицрой, Перито-Морено и переход в Чили', kind: 'guide' },
     { slug: 'chile-guide-2026', title: 'Чили 2026: Патагония и Атакама за $1500, безвиз', kind: 'guide' },
     { slug: 'pay-abroad-2026', title: 'Как платить за границей россиянам 2026', kind: 'guide' },
