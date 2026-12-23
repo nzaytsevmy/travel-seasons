@@ -1,5 +1,5 @@
 import { test, expect } from './browser-fixture';
-import publishedPhotos from '../src/data/tour-published-photos.json';
+import publishedPhotos from '../src/data/tour-published-photos.json' with { type: 'json' };
 import { DIRECTIONS } from '../src/data/directions.js';
 import { tourCollection } from '../src/data/tour-picks.js';
 
