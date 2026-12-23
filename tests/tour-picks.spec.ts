@@ -1,4 +1,5 @@
 import { test, expect } from './browser-fixture';
+import publishedPhotos from '../src/data/tour-published-photos.json';
 import { DIRECTIONS } from '../src/data/directions.js';
 import { tourCollection } from '../src/data/tour-picks.js';
 
@@ -7,12 +8,17 @@ for (const destination of DIRECTIONS.map(d => d.slug)) {
     const tours = tourCollection(destination);
     await page.goto(`/${destination}/`);
     const section = page.locator('[data-tour-picks]');
-    if (tours.length < 3) {
+    const retained = (publishedPhotos as Record<string, { image: string, imageAlt: string }[]>)[destination] || [];
+    const images = await page.locator('img[alt]').evaluateAll(nodes => nodes.map(n => n.getAttribute('alt')));
+    for (const photo of retained) expect(images, photo.image).toContain(photo.imageAlt);
+    await expect(page.locator('[data-tour-gallery] a, [data-tour-gallery] [data-cta-id]')).toHaveCount(0);
+    if (!tours.length || (tours.length < 3 && !retained.length)) {
       await expect(section).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       return;
     }
     await expect(section.locator('.tour-card')).toHaveCount(tours.length);
+    await expect(section.locator('a[data-tour-id]')).toHaveCount(tours.length);
     await section.scrollIntoViewIfNeeded();
     for (const tour of tours) {
       const card = section.locator(`[data-tour-id="${tour.id}"].tour-card`);

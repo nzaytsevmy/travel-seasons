@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { tourErrors, tourCollection, tourAffiliateUrl, tourPrice, tourRatingLabel, TOUR_PICKS } from '../src/data/tour-picks.js';
+import { tourErrors, tourCollection, tourPresentation, tourAffiliateUrl, tourPrice, tourRatingLabel, TOUR_PICKS } from '../src/data/tour-picks.js';
 import { isGenericAffiliateUrl, addCtaAttribution } from '../src/data/monetization.js';
 import { prepareAffiliateLinks, monetizationPayload } from '../src/scripts/monetization-tracking.js';
 
@@ -44,6 +44,27 @@ test('selection excludes expired, future, duplicate, unapproved and unrelated of
   const records=[a,{...a,id:'duplicate'},expired,future,{...a,status:'candidate'},{...a,destination:'bali'}];
   assert.deepEqual(tourCollection('japan',{now,records}).map(t=>t.id),[a.id]);
   assert.equal(tourCollection('japan',{now,records:Array.from({length:12},(_,i)=>({...a,id:`tour-${i}`,experienceKey:`tour-${i}`}))}).length,10);
+});
+
+test('a published selection keeps verified links and all distinct photos after partial and full expiry', () => {
+  const a = { ...valid(), image:'a.jpg' };
+  const b = { ...a, id:'second', experienceKey:'second', image:'b.jpg' };
+  const c = { ...a, id:'third', experienceKey:'third', image:'c.jpg', checks:{ ...a.checks, reviewAfter:'2026-10-24' } };
+  const records = [a, b, c];
+  const published = { japan:records.map(({ image }) => ({ image, imageAlt:'Токио' })) };
+  const show = (options = {}) => tourPresentation('japan', { now, records, published, ...options });
+  assert.deepEqual(show({ published:{} }), { tours:[], photos:[] }, 'no new collection with only two offers');
+  assert.deepEqual(show({ now:new Date('2026-10-23'), published:{} }).tours, []);
+  assert.deepEqual(show().tours, [a, b]);
+  assert.deepEqual(show().photos, [published.japan[2]]);
+  assert.deepEqual(show({ attached:['c.jpg'] }).photos, []);
+  assert.deepEqual(show({ records:[a] }), { tours:[a], photos:published.japan.slice(1) });
+  const after = new Date('2026-11-24T00:00:00Z');
+  assert.deepEqual(show({ now:after }), { tours:[], photos:published.japan });
+  assert.deepEqual(show({ records:[], attached:['b.jpg'] }).photos.map(p=>p.image), ['a.jpg','c.jpg']);
+  assert.deepEqual(show({ records:[{ ...a, status:'withdrawn' }, { ...b, rating:1 }] }), { tours:[], photos:published.japan });
+  assert.deepEqual(show({ records:[a, { ...b, image:a.image }] }).photos, published.japan.slice(1));
+  assert.deepEqual(show({ published:{}, records:[a, b, { ...c, checks:a.checks }] }).tours.map(t=>t.id), [a.id,b.id,c.id]);
 });
 
 test('sparse-review programmes require corroborated reputation and keep statistics distinct', () => {
