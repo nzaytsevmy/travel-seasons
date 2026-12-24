@@ -1,5 +1,7 @@
 import { test, expect } from './browser-fixture';
 import { readFileSync } from 'node:fs';
+import { DIRECTIONS } from '../src/data/directions.js';
+import { isTravelPrepPilot, TRAVEL_PREP_UPDATED_AT } from '../src/data/travel-prep-pilot.js';
 import { NEWS_FEED_EDITORIAL_CHANGED_AT, feedModifiedMoscowDay } from '../src/data/news-discovery.js';
 
 // Даты в карте сайта.
@@ -77,9 +79,25 @@ test('3. страницы про одну страну не ходят дато�
   });
   expect(различаются,
     'дата сборов и дата «по месяцам» совпали у всех стран — значит раздача по типам страниц не работает').toBe(true);
-  // А у разных стран даты обязаны различаться: иначе это снова общая дата.
-  const по_странам = ['turkey', 'south-korea', 'georgia', 'japan', 'vietnam', 'egypt']
-    .map((с) => дата(`/packing/${с}/september/`)).filter(Boolean);
+  // Календарь может обновиться в один день у всех шести стран из прежней выборки.
+  // Сверяем каждую открытую страницу с датой её направления из истории Git.
+  // Отдельно ловим общую дату даже при ошибке в самом генераторе.
+  const история = JSON.parse(readFileSync('src/data/page-lastmod.generated.json', 'utf8'));
+  const по_странам: string[] = [];
+  for (const d of DIRECTIONS) {
+    const путь = `/packing/${d.slug}/september/`;
+    const фактическая = дата(путь);
+    if (d.r[8] === 'X') {
+      expect(фактическая, `Закрытый месяц в карте: ${путь}`).toBeUndefined();
+      continue;
+    }
+    const исходная = история.по_группам.packing[d.slug] || история.общая_по_группам.packing;
+    expect(исходная, `Нет даты сборов для ${d.slug}`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    const подготовка = d.domestic || isTravelPrepPilot(путь);
+    const ожидаемая = подготовка && TRAVEL_PREP_UPDATED_AT > исходная ? TRAVEL_PREP_UPDATED_AT : исходная;
+    expect(фактическая, `Дата в карте для ${путь}`).toBe(ожидаемая);
+    if (!d.domestic && фактическая) по_странам.push(фактическая);
+  }
   expect(new Set(по_странам).size,
     'у всех стран одна и та же дата — значит она снова общая, а не своя').toBeGreaterThan(1);
 });
