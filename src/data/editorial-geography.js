@@ -22,6 +22,7 @@ const COUNTRIES = {
   india:{label:'Индия',tag:'Индия'},
   canada:{label:'Канада'},
   italy:{label:'Италия'},
+  belarus:{label:'Беларусь',tag:'Беларусь'},
   russia:{label:'Россия',tag:'Россия'},
   azerbaijan:{label:'Азербайджан',tag:'Азербайджан'},
   montenegro:{label:'Черногория',tag:'Черногория'},

@@ -130,7 +130,7 @@ const ldJson = {
       // пиком сезона и с хорошей погодой, числами.
       "speakable": { "@type": "SpeakableSpecification", "cssSelector": ["h1", ".sub"] },
       "datePublished": "2026-04-30",
-      "dateModified": "2026-04-30"
+      "dateModified": yr === 2027 && ['january', 'february', 'march', 'may', 'june', 'november'].includes(M.slug) ? '2026-12-24' : '2026-04-30'
     },
     {
       "@type": "ItemList",
@@ -187,6 +187,43 @@ const ldJson = {
           <span>был лично на 7 континентах</span>
         </p>
       </header>
+
+      {yr === 2027 && M.slug === 'january' && (
+        <section class="sec">
+          <div class="shead"><h2>Куда поехать на новогодние каникулы</h2></div>
+          <p class="sintro">При пятидневке свободны 11 дней, с 31 декабря по 10 января. В <a href="/blog/novyy-god-2027-kuda-poehat/">маршрутах на Новый год</a> можно выбрать город по тому, куда получится сходить 1 января. В Вологде, например, Музей кружева в этот день открыт, а Семёнково закрыто.</p>
+        </section>
+      )}
+      {yr === 2027 && M.slug === 'february' && (
+        <section class="sec">
+          <div class="shead"><h2>Куда поехать на 21–23 февраля</h2></div>
+          <p class="sintro">Суббота 20 февраля рабочая. Если уезжаете вечером, сравните <a href="/blog/minsk-za-3-dnya/">Минск без машины за три дня</a> и <a href="/blog/gornyy-park-ruskeala-2026/">Рускеалу</a>. Для охоты за <a href="/blog/aurora-murmansk-2027/">сиянием под Мурманском</a> пригодится ещё одна ночь. Если берёте отпуск 24–26 февраля, на <a href="/blog/baikal-zimoy-2027/">зимний Байкал</a> есть восемь дней вместе с дорогой. <a href="/blog/kuda-poehat-na-3-dnya/">Куда успеть за три дня</a>, если отпуск брать не хочется.</p>
+        </section>
+      )}
+      {yr === 2027 && M.slug === 'march' && (
+        <section class="sec">
+          <div class="shead"><h2>Где провести 8 Марта</h2></div>
+          <p class="sintro">Субботу и воскресенье оставьте для музеев, в понедельник многие закрыты. Вот два варианта с планом на последний день — <a href="/blog/minsk-za-3-dnya/">Минск без машины за три дня</a> и <a href="/trips/march/armenia/">Ереван с выездом в Гарни</a>. В подборке <a href="/blog/kuda-poehat-na-8-marta/">«Поездки на 6–8 марта»</a> есть и маршруты на девять дней для тех, кто берёт отпуск 9–12 марта.</p>
+        </section>
+      )}
+      {yr === 2027 && M.slug === 'may' && (
+        <section class="sec">
+          <div class="shead"><h2>Как выбрать между первыми и вторыми майскими</h2></div>
+          <p class="sintro">Для поездки в Петербург за картинами удобнее первые выходные. На вторых из трёх дней Эрмитаж по обычному расписанию открыт только 8 мая. Сравните <a href="/blog/kuda-poehat-na-mayskie-prazdniki/">маршруты на 1–3 и 8–10 мая</a>. Если взять отпуск 4–7 мая, за десять дней можно успеть в Ташкент, Самарканд и Бухару. Посмотрите, какая погода в <a href="/trips/may/uzbekistan/">Узбекистане в мае</a>.</p>
+        </section>
+      )}
+      {yr === 2027 && M.slug === 'june' && (
+        <section class="sec">
+          <div class="shead"><h2>Куда поехать на 12–14 июня</h2></div>
+          <p class="sintro">Если едете из Москвы на утреннем поезде, в Петербурге и Нижнем Новгороде останется ещё полдня на прогулку. Для <a href="/blog/kareliya-guide-2026/">Карелии</a> сначала выберите день на <a href="/blog/ostrov-kizhi-2026/">Кижи</a>. От времени обратного рейса до Петрозаводска зависит, понадобится ли третья ночь. <a href="/blog/kuda-poehat-na-3-dnya/">Куда успеть за три дня</a> из Москвы и Петербурга.</p>
+        </section>
+      )}
+      {yr === 2027 && M.slug === 'november' && (
+        <section class="sec">
+          <div class="shead"><h2>Четыре или девять дней в ноябре</h2></div>
+          <p class="sintro">С 4 по 7 ноября можно слетать в Калининград или <a href="/trips/november/turkey/">Стамбул</a>. Если взять отпуск с 1 по 3 ноября, уехать получится уже в субботу 30 октября. Тогда даже с двумя днями на дорогу остаётся неделя на море в <a href="/trips/november/egypt/">Египте</a> или <a href="/trips/november/uae/">ОАЭ</a>.</p>
+        </section>
+      )}
 
       <dl class="legend">
         <div>
@@ -343,6 +380,7 @@ const ldJson = {
 .shead{display:flex;align-items:center;justify-content:space-between;gap:1rem;border-top:1px solid var(--line);padding-top:.8rem;margin-bottom:.5rem}
 .shead h2{font-weight:700;font-size:clamp(1.4rem,2.6vw,2rem);letter-spacing:-.02em;display:flex;align-items:baseline;gap:.6rem}
 .shead .cap{font-size:.78rem;font-weight:500;color:var(--mid)}
+.sintro a{color:var(--ink);font-weight:600;text-decoration:underline 1px var(--gold);text-underline-offset:.22em}
 .sintro{font-size:.92rem;color:var(--mid);line-height:1.55;max-width:74ch;margin-bottom:1.1rem}
 
 /* Index-rows (не карточки): широкая левая колонка + узкая правая мета */
