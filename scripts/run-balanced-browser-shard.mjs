@@ -69,14 +69,16 @@ export function browserParts(index) {
   const quarters = quartersByJob[index - 1];
   return browserProjects.map((project, i) => ({ project, shard: `${quarters[i]}/4` }));
 }
-export function caseKeys(report) {
+export function caseKeys(report, onTest) {
   const keys = [];
   function visit(suites, parents = []) {
     for (const suite of suites || []) {
       const titles = [...parents, suite.title];
       for (const spec of suite.specs || []) for (const test of spec.tests || []) {
         const file = path.isAbsolute(spec.file) ? path.relative(report.config.rootDir, spec.file) : spec.file;
-        keys.push(JSON.stringify([test.projectName, file, ...titles, spec.title, test.repeatEachIndex || 0]));
+        const key = JSON.stringify([test.projectName, file, ...titles, spec.title, test.repeatEachIndex || 0]);
+        keys.push(key);
+        onTest?.(key, test);
       }
       visit(suite.suites, titles);
     }
@@ -85,7 +87,14 @@ export function caseKeys(report) {
   assert.equal(keys.length, new Set(keys).size, 'Duplicate test identities');
   return keys.sort();
 }
-export function run(index, { command = spawnSync, now = Date.now, outputRoot = process.cwd() } = {}) {
+export function pilotParts(index, lane) {
+  const full = browserParts(index);
+  if (lane === 'control') return full;
+  assert(['pair-a', 'pair-b'].includes(lane), 'Unknown browser pilot lane');
+  return lane === 'pair-a' ? [full[0], full[3]] : [full[1], full[2]];
+}
+export function run(index, { lane = 'control', command = spawnSync, now = Date.now, outputRoot = process.cwd() } = {}) {
+  const plannedParts = pilotParts(index, lane);
   const startedAt = now(), deadline = startedAt + BROWSER_SUITE_BUDGET_MS;
   const reportRoot = path.resolve(outputRoot, 'tests/.html-report');
   const cli = 'node_modules/@playwright/test/cli.js';
@@ -104,14 +113,14 @@ export function run(index, { command = spawnSync, now = Date.now, outputRoot = p
   function save() {
     const proof = { shard: index, source: process.env.GITHUB_SHA || null, globalCaseKeys,
       globalCaseKeysSha256: createHash('sha256').update(JSON.stringify(globalCaseKeys)).digest('hex'),
-      plannedParts: browserParts(index), budgetMs: BROWSER_SUITE_BUDGET_MS,
+      plannedParts, lane, budgetMs: BROWSER_SUITE_BUDGET_MS,
       startedAt: new Date(startedAt).toISOString(), elapsedMs: now() - startedAt, parts,
-      passed: parts.length === browserProjects.length && parts.every(part => part.passed) };
+      passed: parts.length === plannedParts.length && parts.every(part => part.passed) };
     fs.writeFileSync(path.join(reportRoot, 'balanced-shard.json'), JSON.stringify(proof, null, 2));
     return proof;
   }
   save();
-  for (const part of browserParts(index)) {
+  for (const part of plannedParts) {
     const stockArgs = [`--project=${part.project}`, `--shard=${part.shard}`];
     const stockKeys = caseKeys(inventory(stockArgs, `${part.project}-stock-inventory.json`));
     const expected = selectedPartKeys(globalCaseKeys, stockKeys, part);
@@ -148,8 +157,8 @@ export function run(index, { command = spawnSync, now = Date.now, outputRoot = p
   }
   const proof = save();
   fs.writeFileSync(path.join(reportRoot, 'index.html'), `<!doctype html><meta charset="utf-8">
-    <title>Complete browser matrix: shard ${index}/4</title>
-    <h1>Complete browser matrix: shard ${index}/4</h1><p>${passed ? 'Passed' : 'Failed'}</p>
+    <title>Browser matrix: ${lane} shard ${index}/4</title>
+    <h1>Browser matrix: ${lane} shard ${index}/4</h1><p>${passed ? 'Passed' : 'Failed'}</p>
     <ul>${parts.map(p => `<li><a href="${p.project}/index.html">${p.project}, part ${p.shard}</a></li>`).join('')}</ul>
     <a href="balanced-shard.json">Exact coverage and exit codes</a>`);
   return proof;
