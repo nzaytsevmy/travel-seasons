@@ -16,7 +16,7 @@ test('eight independent workers feed the four required checks even on failure', 
   assert.equal(worker['timeout-minutes'], 75);
   assert.equal(worker.name, 'browser ${{ matrix.lane }} (${{ matrix.shard }}/4)');
   assert.deepEqual(gate.needs, ['prepare', 'visual']);
-  assert.match(gate.if, /^always\(\) && /);
+  assert.equal(gate.if, "always() && (github.event_name != 'workflow_dispatch' || (!inputs.gen_linux && !inputs.hotel_materials))");
   assert.match(gate.steps[0].run, /test "\$BUILD" = success && test "\$MATRIX" = success/);
   assert.deepEqual(gate.strategy.matrix, { shard: shards });
   assert.equal(gate.name, 'visual (${{ matrix.shard }}/4)');

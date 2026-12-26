@@ -524,7 +524,7 @@ jobs:
   # Existing required names stay stable. Each one checks all quarters of one browser.
   verify-visual:
     needs: [prepare, visual]
-    if: always() && (github.event_name != 'workflow_dispatch' || !inputs.gen_linux)
+    if: always() && (github.event_name != 'workflow_dispatch' || (!inputs.gen_linux && !inputs.hotel_materials))
     strategy:
       fail-fast: false
       matrix:
