@@ -314,3 +314,93 @@ test('bot schedules stay intact and every active writer uses the guarded publish
   assert.match(report, /fetch-depth: 0/);
   assert.match(report, /filter: blob:none/);
 });
+
+function pilot() {
+  const f = fixture();
+  const synthetic = 'd'.repeat(40), tree = 'e'.repeat(40);
+  f.pr.user = { login: OWNER, type: 'User' };
+  f.pr.head.ref = 'tt-publish/pilot30-1-2026-12-27';
+  f.pr.merge_commit_sha = synthetic;
+  f.files.push({ filename: 'src/content/blog/new-guide.mdx', status: 'added' });
+  f.pr.changed_files = f.files.length;
+  f.commits = Object.fromEntries([HEAD, NEW, synthetic].map(sha => [sha, {
+    sha, tree: { sha: tree }, parents: (sha === synthetic ? [BASE, HEAD] : [BASE]).map(sha => ({ sha })),
+  }]));
+  f.github.rest.git.getCommit = async ({commit_sha}) => ({data:f.commits[commit_sha]});
+  f.github.rest.git.getRef = async () => ({data:{object:{sha: f.main || BASE}}});
+  f.context = {repo:{owner:OWNER, repo:REPO}, ref:'refs/heads/main', sha:BASE,
+    actor:OWNER, eventName:'workflow_dispatch', payload:{inputs:{pr_number:'7', article_head:HEAD}}};
+  f.errors = [];
+  f.run = () => runCheckedController({github:f.github, context:f.context,
+    core:{info:()=>{},setFailed:msg=>f.errors.push(msg)}});
+  return f;
+}
+
+test('pilot PR stays open on green sweep, ready, ordinary dispatch or unapproved HEAD', async () => {
+  for (const mutate of [
+    f => { f.context.eventName='schedule'; f.context.payload={}; },
+    f => { f.context.eventName='pull_request_target'; f.context.payload={pull_request:f.pr,action:'ready_for_review'}; },
+    f => { delete f.context.payload.inputs.article_head; },
+    f => { f.context.actor='other'; }, f => { f.context.ref='refs/heads/other'; },
+    f => { f.context.payload.inputs.article_head=NEW; }, f => { f.context.sha=NEW; },
+    f => { f.pr.head.ref='tt-publish/pilot30-6-2026-12-27'; },
+    f => { f.pr.head.ref='tt-publish/normal'; }, f => { f.pr.draft=true; },
+    f => { f.pr.changed_files++; }, f => { f.files.at(-1).status='modified'; },
+    f => { f.state.checks.pop(); }, f => { f.state.checks[0].app.id=0; },
+    f => { f.state.checks[0].conclusion='skipped'; }, f => { f.state.checks[0].conclusion='failure'; },
+    f => { f.state.newHead=true; }, f => { f.main=NEW; },
+    f => { f.commits[HEAD].parents=[]; }, f => { f.pr.merge_commit_sha=null; },
+    f => { f.commits[f.pr.merge_commit_sha].parents.reverse(); },
+    f => { f.commits[f.pr.merge_commit_sha].tree.sha=NEW; },
+  ]) {
+    const f = pilot();
+    mutate(f);
+    await f.run();
+    assert.ok(!f.calls.some(c=>['merge','dispatch'].includes(c.kind)), String(mutate));
+  }
+});
+
+test('pilot dispatch qualifies one exact source, and verifies the squash before deployment', async () => {
+  for (const mismatch of ['none','base','tree']) {
+    const f = pilot();
+    if (mismatch==='base') f.commits[NEW].parents[0].sha=HEAD;
+    if (mismatch==='tree') f.commits[NEW].tree.sha=HEAD;
+    await f.run();
+    assert.deepEqual(f.calls.filter(c=>c.kind==='merge').map(c=>c.sha),[HEAD]);
+    assert.deepEqual(f.calls.filter(c=>c.kind==='dispatch').map(c=>c.inputs),
+      mismatch==='none' ? [{base_sha:BASE,expected_commit:NEW}] : []);
+    assert.equal(f.errors.length,mismatch==='none'?0:1);
+  }
+});
+
+test('pilot uses the same exact content and full check sets, including the aggregate', async () => {
+  const {parse} = await import('yaml');
+  const workflow = name => parse(readFileSync('.github/workflows/'+name+'.yml','utf8'));
+  assert.equal(workflow('auto-merge').on.workflow_dispatch.inputs.article_head.type,'string');
+  const deploy = workflow('deploy');
+  assert.equal(deploy.on.workflow_dispatch.inputs.expected_commit.type,'string');
+  const guard = deploy.jobs.scope.steps[0];
+  assert.match(guard.env.EXPECTED,/inputs\.expected_commit/);
+  assert.match(guard.run,/test "\$EXPECTED" = "\$GITHUB_SHA"/);
+  for (const full of [false,true]) {
+    for (const scenario of ['green','no-gate','stale','completion']) {
+      const f = pilot();
+      if (!full) f.files.splice(0,f.files.length-1);
+      f.pr.changed_files = f.files.length;
+      const names = [...requiredChecks(f.files.map(file=>file.filename)),GATE_NAME];
+      assert.equal(names.length,full?27:7);
+      f.state.checks = f.state.checks.filter(c=>names.includes(c.name));
+      if (scenario==='no-gate') f.state.checks.pop();
+      if (scenario==='stale') f.state.checks.push({...f.state.checks[0],id:2000,conclusion:'failure'});
+      if (scenario==='completion') {
+        f.context.eventName='workflow_run';
+        f.state.source = {id:142,name:'Required PR checks',event:'pull_request',status:'completed',
+          conclusion:'success',head_sha:HEAD,head_repository:{full_name:OWNER+'/'+REPO},
+          path:'.github/workflows/required-checks.yml',pull_requests:[{number:7}]};
+        f.context.payload={workflow_run:f.state.source};
+      }
+      await f.run();
+      assert.equal(f.calls.some(c=>c.kind==='merge'),scenario==='green',scenario);
+    }
+  }
+});

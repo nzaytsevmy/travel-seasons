@@ -9,6 +9,10 @@ on:
     - cron: '30 6 * * *'
   workflow_dispatch:
     inputs:
+      expected_commit:
+        description: 'Точный коммит выпуска пилотной статьи'
+        type: string
+        default: ''
       base_sha:
         description: 'Предыдущий main для проверки служебного учёта; пусто — полная ручная пересборка'
         type: string
@@ -29,6 +33,10 @@ jobs:
     outputs:
       mode: ${{ steps.scope.outputs.mode }}
     steps:
+      - name: Require the exact pilot commit before building
+        env:
+          EXPECTED: ${{ inputs.expected_commit }}
+        run: test -z "$EXPECTED" || test "$EXPECTED" = "$GITHUB_SHA"
       - uses: actions/checkout@v4
         with:
           # Accounting compares the whole range since the actual live commit.
