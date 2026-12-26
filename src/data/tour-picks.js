@@ -1,4 +1,5 @@
 import picks from './tour-picks.json' with { type: 'json' };
+import publishedPhotos from './tour-published-photos.json' with { type: 'json' };
 import { tpkDeep } from './affiliate.js';
 import { buildCtaId } from './monetization.js';
 
@@ -107,6 +108,22 @@ export function tourCollection(destination, { now = new Date(), records = picks 
     seen.add(tour.experienceKey);
     return true;
   }).slice(0, 10);
+}
+
+// The publication record is independent of the booking link and its review date.
+// A new destination needs three verified offers. An existing one keeps its
+// remaining offers, and every distinct photo stays on the page even at zero.
+export function tourPresentation(destination, { now = new Date(), records = picks, attached = [], published = publishedPhotos } = {}) {
+  const active = tourCollection(destination, { now, records });
+  const retained = Object.hasOwn(published, destination) ? published[destination] : [];
+  const tours = active.length >= 3 || retained.length ? active : [];
+  const visible = new Set([...attached, ...tours.map(tour => tour.image)]);
+  const photos = retained.filter(photo => {
+    if (visible.has(photo.image)) return false;
+    visible.add(photo.image);
+    return true;
+  });
+  return { tours, photos };
 }
 
 export function tourAffiliateUrl(tour, pathname) {

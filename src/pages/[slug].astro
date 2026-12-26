@@ -679,7 +679,7 @@ if (guide?.itinerary?.length) {
       </section>
     )}
 
-    <TourPicks destination={d.slug} />
+    <TourPicks destination={d.slug} attached={[широкий, ...(практика.length === 3 ? практика : []), ...виды].filter(Boolean).map(p => p.file)} />
 
     <section class="om-sec" id="dengi">
       <h2>Сколько стоит поездка {d.cases.vP}</h2>

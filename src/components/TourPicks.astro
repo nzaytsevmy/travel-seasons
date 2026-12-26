@@ -1,16 +1,16 @@
 ---
 import { Image } from 'astro:assets';
 import { TOUR_PHOTOS } from '../data/tour-photos.js';
-import { tourCollection, tourAffiliateUrl, tourPrice, tourRatingLabel, TOUR_PARTNERS } from '../data/tour-picks.js';
-interface Props { destination: string; }
-const { destination } = Astro.props;
-const tours = tourCollection(destination);
+import { tourPresentation, tourAffiliateUrl, tourPrice, tourRatingLabel, TOUR_PARTNERS } from '../data/tour-picks.js';
+interface Props { destination: string; attached?: string[]; }
+const { destination, attached } = Astro.props;
+const { tours, photos } = tourPresentation(destination, { attached });
 const groups = [
   { id: 'day', heading: 'Экскурсии и билеты', tours: tours.filter(t => t.kind !== 'multiday') },
   { id: 'multiday', heading: 'Авторские туры на несколько дней', tours: tours.filter(t => t.kind === 'multiday') },
 ].filter(group => group.tours.length);
 ---
-{tours.length >= 3 && <section class="tour-picks" id="ekskursii" aria-labelledby="tour-picks-title" data-tour-picks data-volatile>
+{tours.length > 0 && <section class="tour-picks" id="ekskursii" aria-labelledby="tour-picks-title" data-tour-picks data-volatile>
   <h2 id="tour-picks-title">Экскурсии и впечатления</h2>
   <p class="tour-intro">Выбрали по программе и отзывам путешественников. Даты, состав группы и окончательную стоимость проверьте перед бронированием.</p>
   {groups.map(group => <div class="tour-group">
@@ -43,7 +43,16 @@ const groups = [
     </ul>
   </div>)}
 </section>}
+{photos.length > 0 && <div class="tour-gallery" data-tour-gallery data-volatile>
+  {photos.map(({ image, imageAlt }) => (
+    <Image src={TOUR_PHOTOS[image]} alt={imageAlt} width={600} height={400}
+      widths={[320, 600, 960, 1200, 1280]} sizes="(max-width: 700px) 100vw, 640px"
+      format="webp" loading="lazy" class="tour-photo" />
+  ))}
+</div>}
 <style>
+  .tour-gallery { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:24px; padding-top:32px; }
+  .tour-gallery .tour-photo { max-width:640px; justify-self:center; }
   .tour-picks { padding-top:40px; min-width:0; }
   .tour-picks h2 { margin:0; padding-top:24px; border-top:2px solid var(--text); font-family:var(--ff-display); font-weight:400; font-size:clamp(1.8rem,3.4vw,2.9rem); line-height:1.15; scroll-margin-top:80px; }
   .tour-intro { max-width:65ch; margin:12px 0 24px; color:var(--text-dim); line-height:1.6; }
