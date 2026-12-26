@@ -180,9 +180,10 @@ test('the native aggregate completion wakes the exact PR immediately and retains
  await runCheckedController({github:f.github,context:{eventName:'workflow_run',repo:{owner:OWNER,repo:REPO},payload:{workflow_run:payload}},core:{info(){},setFailed(){}}});
  assert.equal(f.calls.filter(c=>c.kind==='merge').length,1);assert.equal(f.calls.filter(c=>c.kind==='dispatch').length,1);
  assert.equal(f.calls.find(c=>c.kind==='dispatch').inputs.base_sha,BASE);
- const {parse}=await import('yaml');const workflow=parse(readFileSync('.github/workflows/auto-merge.yml','utf8'));
- assert.deepEqual(workflow.on.workflow_run.workflows,['Required PR checks', 'Visual Regression']);assert.deepEqual(workflow.on.workflow_run.types,['completed']);
- assert.equal(workflow.concurrency['cancel-in-progress'],false,'A merge must reach its deploy dispatch without controller cancellation');
+ // Publisher workflows have no npm install. Also parse this YAML in deployment-scope.test.mjs.
+ const workflow = readFileSync('.github/workflows/auto-merge.yml','utf8');
+ assert.match(workflow,/^  workflow_run:\n    workflows: \[Required PR checks, Visual Regression\]\n    types: \[completed\]$/m);
+ assert.match(workflow,/^  cancel-in-progress: false(?: #.*)?$/m);
 });
 
 test('a successful Visual rerun restarts the matching failed aggregate and leaves merge to the normal gate', async () => {
@@ -374,14 +375,6 @@ test('pilot dispatch qualifies one exact source, and verifies the squash before 
 });
 
 test('pilot uses the same exact content and full check sets, including the aggregate', async () => {
-  const {parse} = await import('yaml');
-  const workflow = name => parse(readFileSync('.github/workflows/'+name+'.yml','utf8'));
-  assert.equal(workflow('auto-merge').on.workflow_dispatch.inputs.article_head.type,'string');
-  const deploy = workflow('deploy');
-  assert.equal(deploy.on.workflow_dispatch.inputs.expected_commit.type,'string');
-  const guard = deploy.jobs.scope.steps[0];
-  assert.match(guard.env.EXPECTED,/inputs\.expected_commit/);
-  assert.match(guard.run,/test "\$EXPECTED" = "\$GITHUB_SHA"/);
   for (const full of [false,true]) {
     for (const scenario of ['green','no-gate','stale','completion']) {
       const f = pilot();
