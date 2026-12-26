@@ -128,8 +128,8 @@ jobs:
       # 19.08.2026 два прогона висели по 40 минут на «playwright install
       # --with-deps»: apt перебирал недоступные зеркала Ubuntu (Ign: строками
       # на весь лог) и упирался в таймаут задачи. До тестов дело не доходило
-      # вовсе. А ставятся браузеры в каждой заявке два десятка раз — четыре
-      # визуальных шарда плюс шестнадцать замеров скорости.
+      # вовсе. А ставятся браузеры в каждой заявке в двух десятках заданий — восемь
+      # визуальных заданий плюс шестнадцать замеров скорости.
       #
       # Кеш снимает время скачивания браузеров и зависимость от чужих зеркал
       # ровно в этой части.
@@ -313,17 +313,14 @@ jobs:
     needs: prepare
     if: github.event_name != 'workflow_dispatch' || !inputs.gen_linux
     runs-on: ubuntu-24.04
-    # Без лимита job наследовал дефолтные 6 ч — зависший прогон крутился часами.
-    # Balanced native work projects about47m. Keep60m inside Playwright and
-    # another15m for setup, exact build transfer, teardown and original reports.
+    # Two independent pairs per shard, with the original 60m suite + 15m setup budget.
     timeout-minutes: 75
-    # Four runners retain the complete matrix. Native non-hotel quarters keep
-    # their grouping; interleaved hotel cases avoid concentrating Retina work.
     strategy:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
-    name: visual (${{ matrix.shard }}/4)
+        lane: [pair-a, pair-b]
+    name: browser ${{ matrix.lane }} (${{ matrix.shard }}/4)
     steps:
       - uses: actions/checkout@v4
         with:
@@ -353,8 +350,8 @@ jobs:
       # 19.08.2026 два прогона висели по 40 минут на «playwright install
       # --with-deps»: apt перебирал недоступные зеркала Ubuntu (Ign: строками
       # на весь лог) и упирался в таймаут задачи. До тестов дело не доходило
-      # вовсе. А ставятся браузеры в каждой заявке два десятка раз — четыре
-      # визуальных шарда плюс шестнадцать замеров скорости.
+      # вовсе. А ставятся браузеры в каждой заявке в двух десятках заданий — восемь
+      # визуальных заданий плюс шестнадцать замеров скорости.
       #
       # Кеш снимает время скачивания браузеров и зависимость от чужих зеркал
       # ровно в этой части.
@@ -456,7 +453,7 @@ jobs:
       # gen-linux-baselines — расхождений нет). Playwright сам берёт *-linux.png на
       # ubuntu по суффиксу платформы. Раньше здесь стоял --grep-invert "— visual" —
       # скриншоты в CI не сравнивались вообще, потому что linux-эталонов не было.
-      # Полный набор на четырёх машинах; время берём из native receipts, не из старой оценки2–3мин.
+      # Полный набор на восьми машинах; время берём из native receipts, не из старой оценки2–3мин.
       # Отдельный прогон content-gate дублирует ОТСЮДА только контентную часть —
       # она идёт секунды, и это дешевле, чем городить деление без пересечений.
       - name: Early hotel Retina regression in all four browsers
@@ -497,18 +494,65 @@ jobs:
           SKIP_PAGE_MTIME_TESTS: '1'
 
       - name: Run visual regression tests
-        run: node scripts/run-balanced-browser-shard.mjs ${{ matrix.shard }}
+        run: node scripts/browser-pairs.mjs ${{ matrix.lane }} ${{ matrix.shard }}
         env:
+          ARTIFACT_DIGEST: ${{ needs.prepare.outputs.digest }}
+          ARTIFACT_PRODUCER_ATTEMPT: ${{ needs.prepare.outputs.producer_attempt }}
           PREVIEW_URL: http://localhost:4322
           SKIP_PAGE_MTIME_TESTS: '1'
+
+      - name: Save exact inventory and outcomes
+        uses: actions/upload-artifact@v4
+        with:
+          name: pair-proof-${{ matrix.lane }}-${{ matrix.shard }}
+          overwrite: true
+          path: pair-proof.json
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload complete browser reports and failure artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report-${{ matrix.shard }}
+          name: playwright-report-${{ matrix.lane }}-${{ matrix.shard }}-${{ github.run_attempt }}
           path: |
             tests/.html-report/
             test-results/
           include-hidden-files: true
           retention-days: 14
+
+  # Existing required names stay stable. Each one checks all quarters of one browser.
+  verify-visual:
+    needs: [prepare, visual]
+    if: always() && (github.event_name != 'workflow_dispatch' || (!inputs.gen_linux && !inputs.hotel_materials))
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    name: visual (${{ matrix.shard }}/4)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require the build and all eight workers
+        env:
+          BUILD: ${{ needs.prepare.result }}
+          MATRIX: ${{ needs.visual.result }}
+        run: test "$BUILD" = success && test "$MATRIX" = success
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: pair-proof-*
+          path: pair-proofs
+          merge-multiple: false
+          digest-mismatch: error
+      - name: Verify exact project coverage across both pairs
+        run: node scripts/browser-pairs.mjs verify ${{ matrix.shard }}
+        env:
+          ARTIFACT_DIGEST: ${{ needs.prepare.outputs.digest }}
+          ARTIFACT_PRODUCER_ATTEMPT: ${{ needs.prepare.outputs.producer_attempt }}
