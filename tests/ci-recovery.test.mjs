@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {parse} from 'yaml';
-import {recover, transportFailure, waitForArticle} from '../scripts/ci-recovery.mjs';
+import {recover, transportFailure, waitForArticle, verifyHistory} from '../scripts/ci-recovery.mjs';
 
 const h='a'.repeat(40), b='b'.repeat(40), repo='owner/site', branch='tt-publish/pilot30-1-2026-12-27';
 const eof='##[error]error: 2905 bytes of body are still expected\n##[error]fatal: early EOF';
@@ -65,7 +65,7 @@ function recovered(){
 test('only reopen a failed aggregate that named the freshly successful native check',async()=>{
   const f=recovered();await f.run();assert.deepEqual(f.writes,['actions/jobs/42/rerun']);
   for(const change of [
-    f=>f.gate.run_attempt++,f=>f.gate.conclusion='success',f=>f.gate.head_sha=b,
+    f=>f.db['actions/jobs/41/logs']='Assertion failed',f=>f.gate.run_attempt++,f=>f.gate.conclusion='success',f=>f.gate.head_sha=b,
     f=>f.db['actions/jobs/42/logs']='##[error]Other failure',
     f=>f.db['actions/jobs/42/logs']+=', build',
     f=>f.db['commits/'+h+'/check-runs?filter=latest&per_page=100'].check_runs[0].app.id=1,
@@ -87,7 +87,9 @@ test('deploy recovery is limited to the newest current main before any upload',a
 });
 test('pre-authorized article survives a transient failure, stale and missing approvals fail closed',async()=>{
   const f=recovered();
-  const params={repo,read:f.read,number:17,head:h,base:b,actor:'owner'};
+  f.db['actions/runs/92']={...f.source,id:92,run_attempt:1,path:'.github/workflows/article-release.yml',head_sha:b,
+    event:'workflow_dispatch',head_branch:'main',created_at:'1970-01-01T00:00:00Z'};
+  const params={repo,read:f.read,number:17,head:h,base:b,actor:'owner',runId:92,now:()=>1};
   let count=0;
   await waitForArticle({...params,sleep:async()=>{assert.equal(++count,1);f.gate.run_attempt=2;f.gate.conclusion='success';}});
   for(const wrong of [{actor:'writer'},{head:b},{base:h},{number:0}]){
@@ -96,6 +98,7 @@ test('pre-authorized article survives a transient failure, stale and missing app
   f.gate.conclusion='failure';
   await assert.rejects(waitForArticle(params),/not recoverable/);
   f.gate.status='in_progress';
+  await assert.rejects(waitForArticle({...params,now:()=>7200002}),/expired/);
   let now=0;
   await assert.rejects(waitForArticle({...params,now:()=>now,sleep:async()=>{now+=7200001;}}),/expired/);
   assert.deepEqual(f.writes,[]);
@@ -116,7 +119,7 @@ test('recovery has no merge rights, and publication is behind the real controlle
   assert.equal(a.jobs.publish.needs,'wait-for-ci');
   assert.equal(a.jobs['wait-for-ci'].permissions.actions,'read');
   assert.deepEqual(a.jobs.publish.concurrency,workflow('auto-merge').concurrency);
-  assert.match(a.jobs.publish.steps.at(-1).with.script,/runCheckedController\(\{github, context, core\}\)/);
+  assert.match(a.jobs.publish.steps.at(-1).with.script,/runCheckedController\(\{github, context, core, deadline\}\)/);
 });
 
 test('the transport guard is confined to checkout, not Lighthouse measurements',()=>{
@@ -126,4 +129,14 @@ test('the transport guard is confined to checkout, not Lighthouse measurements',
   assert.equal(steps[0].env.GIT_HTTP_LOW_SPEED_TIME,'180');
   assert.ok(transportFailure(fixture().job,'##[error]error: RPC failed; curl 28 Operation too slow'));
   assert.ok(!transportFailure(fixture().job,'##[error]HTTP 403 connection reset'));
+});
+
+test('a green manual retry after a quality failure cannot consume earlier permission',async()=>{
+  const f=recovered();
+  const approved={repo,read:f.read,head:h,branch};
+  f.db['actions/runs?event=pull_request&head_sha='+h+'&per_page=100']={total_count:2,
+    workflow_runs:[f.source,{...f.gate,conclusion:'success',run_attempt:2}]};
+  await verifyHistory(approved);
+  f.db['actions/jobs/41/logs']='##[error]Lighthouse assertion failed';
+  await assert.rejects(verifyHistory(approved),/transport/);
 });

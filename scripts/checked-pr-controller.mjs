@@ -95,6 +95,7 @@ export async function handleCheckedPr({ github, owner, repo, number, eventHead, 
         const main = await read(() => github.rest.git.getRef({ ...params, ref: 'heads/main' }));
         if (main.data.object.sha !== base) return { status: 'base_changed' };
       }
+      if (article?.deadline !== undefined && (!Number.isSafeInteger(article.deadline) || now() >= article.deadline)) return { status: 'expired' };
       let merged;
       try { merged = (await github.rest.pulls.merge({ ...params, pull_number: number, merge_method: 'squash', sha: head })).data; }
       catch (error) {
@@ -158,7 +159,7 @@ async function recoverRequiredChecks({ github, core, owner, repo, completion }) 
   core.info(`PR #${pr.number}: required checks run ${gate.id} restarted after visual attempt ${visual.run_attempt}`);
 }
 
-export async function runCheckedController({ github, context, core }) {
+export async function runCheckedController({ github, context, core, deadline }) {
   const { owner, repo } = context.repo;
   const eventPr = context.payload.pull_request;
   const input = context.payload.inputs?.pr_number || '';
@@ -185,7 +186,7 @@ export async function runCheckedController({ github, context, core }) {
     core.setFailed('Pilot requires an owner dispatch on main for one PR and exact SHA');
     return;
   }
-  const article = articleHead ? { head: articleHead, base: context.sha } : undefined;
+  const article = articleHead ? { head: articleHead, base: context.sha, deadline } : undefined;
   let numbers;
   if(completion&&completion.pull_requests?.length)numbers=[...new Set(completion.pull_requests.map(p=>p.number))];
   else if (eventPr) numbers = [eventPr.number];

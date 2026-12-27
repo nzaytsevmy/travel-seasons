@@ -59,9 +59,24 @@ function matches(r,repo){
     r.path===pathFor(r.name)&&r.status==='completed'&&r.head_branch;
 }
 
+async function originalFailure(read,run){
+  const all=await jobs(read,{...run,run_attempt:1});
+  const failed=all.filter(j=>j.conclusion==='failure');
+  if(failed.length!==1)return;
+  const job=failed[0];
+  const log=await read('actions/jobs/'+job.id+'/logs',true);
+  if(transportFailure(job,log))return {job,transport:true};
+  if(run.name==='Required PR checks'&&job.name==='Обязательные проверки'){
+    const dependencies=log.match(/##\[error\](?:Unhandled error: Error: )?Required checks failed: ([^\r\n]+)/)?.[1].trim().split(', ');
+    if(dependencies?.length)return {job,dependencies};
+  }
+}
+
 // Reopen only the native aggregate which actually reported this dependency.
 // It re-reads ALL checks. The recovery token cannot approve, merge or publish.
 async function resumeGate({read,write,repo},run){
+  const original=await originalFailure(read,run);
+  if(!original?.transport)return;
   const p='actions/workflows/required-checks.yml/runs?event=pull_request&head_sha='+run.head_sha+'&per_page=30';
   const gates=(await read(p)).workflow_runs.filter(g=>g.head_branch===run.head_branch);
   if(gates.length!==1)return;
@@ -119,10 +134,42 @@ export async function recover({repo,event,read,write}){
   await write('actions/jobs/'+bad.id+'/rerun');
 }
 
-export async function waitForArticle({repo,read,base,head,number,actor,now=Date.now,sleep=ms=>new Promise(r=>setTimeout(r,ms))}){
+export async function authorizationDeadline({repo,read,base,actor,runId}){
+  if(!id(runId))throw Error('Missing authorization');
+  const run=await read('actions/runs/'+runId);
+  const start=Date.parse(run.created_at);
+  if(!Number.isFinite(start)||run.path!=='.github/workflows/article-release.yml'||run.id!==runId||
+     run.head_repository?.full_name!==repo||run.head_sha!==base||run.head_branch!=='main'||
+     run.event!=='workflow_dispatch'||run.run_attempt!==1||run.actor?.login!==actor||actor!==repo.split('/')[0])
+    throw Error('Invalid authorization');
+  return start+120*60000;
+}
+
+// A later manual retry cannot turn an assertion failure into unattended consent.
+export async function verifyHistory({repo,read,head,branch}){
+  const runs=await read('actions/runs?event=pull_request&head_sha='+head+'&per_page=100');
+  if(!runs.total_count||runs.total_count!==runs.workflow_runs.length)throw Error('Incomplete history');
+  const recovered=new Set(),required=[];
+  let foundGate=false;
+  for(const run of runs.workflow_runs){
+    if(run.head_branch!==branch)continue;
+    if(run.name==='Required PR checks'&&matches(run,repo)&&success(run))foundGate=true;
+    if(run.run_attempt===1&&success(run))continue;
+    if(run.run_attempt!==2||!matches(run,repo)||!success(run)||run.head_sha!==head)
+      throw Error('Unverified check history');
+    const first=await originalFailure(read,run);
+    if(!first)throw Error('First attempt did not fail in transport');
+    if(first.transport){
+      for(const j of await jobs(read,run))if(success(j))recovered.add(j.name);
+    }else required.push(...first.dependencies);
+  }
+  if(!foundGate||required.some(name=>!recovered.has(name)))throw Error('Unverified gate recovery');
+}
+
+export async function waitForArticle({repo,read,base,head,number,actor,runId,now=Date.now,sleep=ms=>new Promise(r=>setTimeout(r,ms))}){
   const [owner,name]=repo.split('/');
   if(actor!==owner||!sha(base)||!sha(head)||!id(number))throw Error('Invalid release request');
-  const until=now()+120*60000;
+  const until=await authorizationDeadline({repo,read,base,actor,runId});
   while(now()<until){
     const pr=await read('pulls/'+number);
     if(!isInternalPr(pr,owner,name)||pr.user.login!==owner||pr.base.sha!==base||
@@ -153,8 +200,19 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
       throw e;
     }
   },{attempts:2});
-  if(type==='workflow_run')await recover({repo,event:payload.workflow_run,read,write:p=>request(['-X','POST'],p)});
-  else if(type==='workflow_dispatch')await waitForArticle({repo,read,actor,base,
+  const runId=Number(process.env.GITHUB_RUN_ID);
+  if(type==='workflow_dispatch'&&process.argv[2]==='confirm'){
+    const head=payload.inputs.article_head;
+    const number=Number(payload.inputs.pr_number);
+    if(!id(number)||!sha(head))throw Error('Invalid PR or source');
+    const until=await authorizationDeadline({repo,read,base,actor,runId});
+    const pr=await read('pulls/'+number);
+    if(pr.head.sha!==head||pr.base.sha!==base||Date.now()>=until)throw Error('Release changed or expired');
+    await verifyHistory({repo,read,head,branch:pr.head.ref});
+    console.log(until);
+  }
+  else if(type==='workflow_run')await recover({repo,event:payload.workflow_run,read,write:p=>request(['-X','POST'],p)});
+  else if(type==='workflow_dispatch')await waitForArticle({repo,read,actor,base,runId,
     number:Number(payload.inputs.pr_number),head:payload.inputs.article_head});
   else throw Error('Unsupported event');
 }
