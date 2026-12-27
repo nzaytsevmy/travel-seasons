@@ -23,6 +23,9 @@ const rates = await getBudgetRates();
 const plans = direction.r[monthMeta.num - 1] === 'X' ? [] :
   [0, 1, 2].map(level => planFor(direction, rates, monthMeta.num, 7, level));
 const week = plans[0];
+// Keep the historical flight range separate from the current trip budget.
+const { flight: archivedFare } = data;
+const [fare, fareNote] = !week && archivedFare ? archivedFare.split(/\s+(?=\([^()]+\)$)/) : [];
 const costs = week
   ? `На неделю одному понадобится примерно ${money(week.known)} в экономном варианте. Учтены перелёт из Москвы туда и обратно, семь ночей, питание и известные сборы. Отдельно заложите деньги на другие расходы (${week.missing.join(', ').toLowerCase()}).`
   : 'Для этого месяца нет типовой оценки. Уточните стоимость дороги до места старта, снаряжения и сопровождения для выбранного маршрута.';
@@ -155,6 +158,10 @@ const otherMonths = seasonMonthKeys(country).filter(m => m !== monthKey);
         <div class="fact-label">Багаж</div>
         <div class="fact-value"><a href={`/packing/${country.slug}/${monthKey}/`}>Что взять</a></div>
       </div>
+      {fare && <div class="fact">
+        <div class="fact-label">Перелёт · архивная оценка</div>
+        <div class="fact-value">{fare}{fareNote && <span class="fact-note"> {fareNote}</span>}</div>
+      </div>}
     </section>
 
     <section class="seasons-section">

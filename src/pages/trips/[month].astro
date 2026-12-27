@@ -201,14 +201,16 @@ const ldJson = {
           <dd>Откройте правила въезда, чтобы проверить документы, срок пребывания и необходимость электронного разрешения.</dd>
         </div>
         <div>
-          <dt>Неделя на одного</dt>
-          <dd>Оценка в рублях за перелёт из Москвы туда и обратно, семь ночей, питание и известные сборы. Остальные расходы добавьте в калькуляторе. Курс на {rates.date.split('-').reverse().join('.')}.</dd>
+          <dt>Бюджет на день</dt>
+          <dd class="tiers"><span><b>$</b> до $80</span> <span><b>$$</b> $80–250</span> <span><b>$$$</b> от $250</span></dd>
+          <dd>Так отмечены расходы на месте в справочнике стран.</dd>
         </div>
         <div>
-          <dt>Поиск билетов</dt>
-          <dd>Откроется поиск рейсов из Москвы в одну сторону на 15-е число. Укажите свои даты и обратный рейс.</dd>
+          <dt>Перелёт</dt>
+          <dd>Поиск рейсов из Москвы на 15-е число в одну сторону. Выберите даты и обратный рейс.</dd>
         </div>
       </dl>
+      <p class="sintro"><strong>Неделя на одного.</strong> Оценка в рублях за перелёт из Москвы туда и обратно, семь ночей, питание и известные сборы. Остальные расходы добавьте в калькуляторе. Курс на {rates.date.split('-').reverse().join('.')}.</p>
 
       {SECTIONS.map((s, si) => (
         <section class="sec">
@@ -231,9 +233,9 @@ const ldJson = {
                 </div>
                 <div class="iright">
                   <a href={`/visa/${d.slug}/`} class={`visa ${VISA_CLS[d.visa] || 'other'}`}>{d.entryLabel}</a>
-                  {d.slug === 'antarctica' ? <a class="find" href="/blog/antarctica-cruise-2026/#budget-moscow">Бюджет экспедиции</a> :
-                  <a class="find" href={d.plan.href} aria-label={`${d.cases.nom}, расчёт на неделю — ${money(d.plan.known)}`}>{money(d.plan.known)}</a>}
-                  {d.slug !== 'antarctica' && d.iata && <a class="find" href={aviasalesRoute('MOW', d.iata, `trips_${month}_${d.slug}_flight`, monthIdx)} data-destination={d.slug} data-cta-id={`trips_${month}_${d.slug.replaceAll("-", "_")}_flight`} rel="sponsored noopener" target="_blank" aria-label={`Билеты из Москвы, ${d.cases.nom} (${d.iata}) на Aviasales`}>Билеты</a>}
+                  {d.slug === 'antarctica' ? <a class="find" aria-label="Бюджет экспедиции, Москва — Ушуая — Антарктида" href="/blog/antarctica-cruise-2026/#budget-moscow">Бюджет экспедиции</a> :
+                  <a class="find" href={d.plan.href} aria-label={`Москва — ${d.cases.nom}, расчёт на неделю — ${money(d.plan.known)}`}>{money(d.plan.known)}</a>}
+                  {d.slug !== 'antarctica' && d.iata && <a class="find" href={aviasalesRoute('MOW', d.iata, `trips_${month}_${d.slug}_flight`, monthIdx)} data-destination={d.slug} data-cta-id={`trips_${month}_${d.slug.replaceAll("-", "_")}_flight`} rel="sponsored noopener" target="_blank" aria-label={`Билеты Москва — ${d.cases.nom} (${d.iata}) на Aviasales`}>Билеты</a>}
                 </div>
               </li>
             ))}
@@ -251,7 +253,7 @@ const ldJson = {
               {cheapest.map(d => (
                 <li>
                   <a class="pk-l" href={`/trips/${month}/${d.slug}/`}>{d.cases.nom}</a>
-                  <a class="find" href={d.plan.href}>≈ {money(d.plan.flight)}</a>
+                  <a class="find" href={d.plan.href} aria-label={`Москва — ${d.cases.nom} и обратно, ≈ ${money(d.plan.flight)}. Открыть расчёт`}>≈ {money(d.plan.flight)}</a>
                 </li>
               ))}
             </ul>

@@ -374,7 +374,7 @@ const ldJson = {
         <p id="panelNegativeText"></p>
       </div>
       <div id="panelPrice" class="panel-block panel-price" hidden>
-        <span class="panel-block-label">Билет из Москвы</span>
+        <span class="panel-block-label">Минимальная цена из Москвы за месяц</span>
         <p id="panelPriceText"></p>
       </div>
       <nav class="panel-plan" aria-label="Подготовка к поездке">
@@ -581,7 +581,8 @@ function openPanel(cell) {
   if (slug !== 'antarctica' && !cell.classList.contains('off') && /^[A-Z]{3}$/.test(iata)) {
     avBtn.href = aviasalesRoute('MOW', iata, 'seasons_panel', monthIdx);
     avBtn.classList.toggle("panel-cta-primary", Boolean(price));
-    avBtn.textContent = `Рейсы Москва — ${iata} на 15 ${MONTH_GEN[monthIdx]}`;
+    avBtn.textContent = `Искать рейсы Москва — ${iata} на 15 ${MONTH_GEN[monthIdx]}` +
+      (price ? ` · за ${MONTH_NAMES[monthIdx].toLowerCase()} находили от ${Number(price).toLocaleString('ru-RU')} ₽ в одну сторону` : '');
     avBtn.dataset.ctaId = 'seasons_panel';
     avBtn.dataset.placement = 'seasons_panel';
     avBtn.removeAttribute('hidden');

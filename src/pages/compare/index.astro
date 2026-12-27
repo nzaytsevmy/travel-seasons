@@ -179,6 +179,8 @@ const ldJson = {
     const i = month.selectedIndex;
     const m = months[i];
     const table = element('div', 'cmp-table');
+    table.setAttribute('role','group');
+    table.setAttribute('aria-label',a.nom + ' и ' + b.nom + ' — сравнение на ' + m.nom);
     const row = (label, value, cls='') => {
       table.append(element('div', 'cmp-row ' + cls,
         element('div','cmp-cell cmp-cell--label',label),
@@ -204,7 +206,7 @@ const ldJson = {
     })));
     const query = new URLSearchParams({r:a.index, d:7, l:0, c:'rub', t:1, m:i+1, cmp:b.index});
     resultEl.replaceChildren(table);
-    if (usual(a) && usual(b)) resultEl.append(element('p','cp-deep',link('Изменить расчёт обеих поездок','/calculator/?' + query)));
+    if (usual(a) && usual(b)) resultEl.append(element('p','cp-budget',link('Изменить расчёт обеих поездок','/calculator/?' + query)));
     const pair = CURATED[a.slug + '|' + b.slug];
     if (pair) resultEl.append(element('p','cp-deep',link(a.nom + ' или ' + b.nom + ' — подробное сравнение','/compare/' + pair + '/')));
     const actions = element('div','cp-cta-row');
@@ -310,8 +312,8 @@ const ldJson = {
 </style>
 <style is:global>
 .cp-result .cp-same { color: var(--text-dim); padding: 1rem 0; }
-.cp-result .cp-deep { margin-top: 1rem; }
-.cp-result .cp-deep a { color: var(--gold); font-weight: 700; text-decoration: underline; text-underline-offset:.22em; }
+.cp-result :is(.cp-deep,.cp-budget) { margin-top: 1rem; }
+.cp-result :is(.cp-deep,.cp-budget) a { color: var(--gold); font-weight: 700; text-decoration: underline; text-underline-offset:.22em; }
 .cp-result .cp-cta-row { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; margin-top: 1.4rem; }
 .cp-result .cp-aff { font-weight: 700; color: var(--gold); text-decoration: underline 1px var(--gold); text-underline-offset:.22em; display: inline-flex; align-items: center; min-height: 44px; }
 .cp-result .cp-aff:hover { color: var(--gold-dim); }

@@ -452,7 +452,7 @@ if (faqs.length >= 2) {
         <h2 class="post-next-title">{primaryDir ? `Спланировать поездку ${planVP}` : 'Куда дальше'}</h2>
         <ul class="post-next-grid">
           {nextLinks.map(({ href, title, note, tracked }) => (
-            <li><a href={href} data-prep-route={tracked ? 'blog_after_article' : undefined}><b>{title}</b>{note && <span>{note}</span>}</a></li>
+            <li><a href={href} data-prep-route={tracked ? 'blog_after_article' : undefined}><b>{title}</b></a>{note && <span>{note}</span>}</li>
           ))}
         </ul>
         {siblingPosts.length > 0 && (
@@ -753,7 +753,9 @@ h1 {
 .post-next { margin-top: 3rem; }
 .post-next-title { font-family: var(--ff-head, var(--ff-display)); font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 1.2rem; text-align: left; scroll-margin-top: 80px; }
 .post-next-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
-.post-next-grid a { display: block; min-height: 44px; padding: 0.6rem 0; color: var(--text); text-decoration: none; }
+.post-next-grid li { position: relative; min-height: 44px; padding: 0.6rem 0; }
+.post-next-grid a::after { content: ""; position: absolute; inset: 0; }
+.post-next-grid a { display: block; color: var(--text); text-decoration: none; }
 .post-next-grid a:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .post-next-grid b { display: block; font-weight: 600; font-size: 0.95rem; color: var(--gold); }
 .post-next-grid span { display: block; font-size: .9rem; color: var(--text-dim); margin-top: 0.15rem; line-height: 1.4; }
