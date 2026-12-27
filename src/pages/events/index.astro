@@ -91,8 +91,8 @@ const ldJson = {
       </ul>
     </section>
 
-    <section class="evh-section" id="by-country">
-      <div class="evh-shead"><h2>Праздники по странам</h2></div>
+    <nav class="evh-section" id="by-country" aria-labelledby="countries-heading">
+      <div class="evh-shead"><h2 id="countries-heading">Праздники по странам</h2></div>
       {byCountry.map(country => (
         <details class="evh-country">
           <summary>{country.name} · {country.events.length} {plural(country.events.length, 'событие', 'события', 'событий')}</summary>
@@ -102,7 +102,7 @@ const ldJson = {
           <a href={`/${country.slug}/`}>Когда ехать — {country.name}</a>
         </details>
       ))}
-    </section>
+    </nav>
 
     <section class="evh-section">
       <div class="evh-shead"><h2>Что почитать дальше</h2></div>

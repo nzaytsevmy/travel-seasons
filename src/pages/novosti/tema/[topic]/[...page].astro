@@ -4,8 +4,8 @@ import Layout from '../../../../layouts/Layout.astro';
 import Breadcrumbs from '../../../../components/Breadcrumbs.astro';
 import Footer from '../../../../components/Footer.astro';
 import NewsCompact from '../../../../components/NewsCompact.astro';
-import { newsUrl, addedAt, formatDateRu } from '../../../../data/news.js';
-import { activeNewsTopics, newsTopicRoutes, newsTopicUrl } from '../../../../data/news-topics.js';
+import { newsUrl } from '../../../../data/news.js';
+import { activeNewsTopics, newsTopicDescription, newsTopicRoutes, newsTopicUrl } from '../../../../data/news-topics.js';
 
 export async function getStaticPaths() {
   const all = await getCollection('news');
@@ -17,11 +17,7 @@ export async function getStaticPaths() {
 const { topic, page, totalPages, items, topics, retired = false } = Astro.props;
 const title = `${topic.title}${page > 1 ? ` — страница ${page}` : ''}`;
 const url = `https://traveltribe.ru${newsTopicUrl(topic.slug, page)}`;
-const dates = items.map(item => addedAt(item));
-const first = dates.length ? formatDateRu(Math.min(...dates)) : '';
-const last = dates.length ? formatDateRu(Math.max(...dates)) : '';
-const description = page === 1 || !dates.length ? topic.description
-  : `${topic.title}. Публикации ${first === last ? 'за ' + first : 'с ' + first + ' по ' + last}. Страница ${page} из ${totalPages}.`;
+const description = newsTopicDescription(Astro.props);
 const ldJson = { '@context': 'https://schema.org', '@graph': [
   { '@type': 'CollectionPage', '@id': `${url}#page`, url, name: title,
     description, inLanguage: 'ru-RU',

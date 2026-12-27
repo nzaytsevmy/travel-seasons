@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { newsTopicDescription } from '../src/data/news-topics.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { readyHotelCollections, hotelBookingUrl } from '../src/data/hotels.js';
@@ -90,7 +91,12 @@ test('calendar deep links select exactly one event in the month',async()=>{
 
 test('news archive dates match grouping while topic pages show publication spans',()=>{
   const topic=source('novosti/tema/[topic]/[...page]');
-  assert.ok(topic.includes('addedAt('));
+  assert.match(topic, /description = newsTopicDescription\(Astro.props\)/);
+  const items = [12, 9].map(day => ({data: {
+    added: new Date(Date.UTC(2026, 10, day)), date: new Date('2026-01-01'), title: 'Открыта тропа',
+  }}));
+  const span = newsTopicDescription({topic: {title:'Новости'}, page:2, totalPages:3, items});
+  assert.match(span, /с 9 ноября 2026 по 12 ноября 2026/);
   assert.match(topic,/description=\{description\}/);
   assert.ok(source('novosti/[month]').includes('<NewsCompact entry={entry} eventDate'));
 });

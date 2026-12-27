@@ -7,7 +7,7 @@ import { parse, transform } from '@astrojs/compiler';
 import { build, transformSync } from 'esbuild';
 import { parse as parseJs } from 'acorn';
 import { addedAt, formatDateRu, newsCompactGist, newsUrl, feedEntries } from '../src/data/news.js';
-import { NEWS_TOPICS, NEWS_TOPIC_PAGE_SIZE, newsTopicUrl } from '../src/data/news-topics.js';
+import { NEWS_TOPICS, NEWS_TOPIC_PAGE_SIZE, newsTopicDescription, newsTopicUrl } from '../src/data/news-topics.js';
 import { newsFrontmatter } from '../src/data/news-frontmatter.js';
 import { gitEnvironment } from './release-scope.mjs';
 
@@ -20,7 +20,7 @@ export const TOPIC_BASE_DATES = Object.freeze({});
 // rendered page changed. Hold such a release for page-by-page reconciliation
 // instead of automatically advancing every lastmod. Plain news edits and
 // literal topic titles/descriptions are handled by the content projection.
-export const TOPIC_PROJECTION_HASH = '8d66d0d3ce60df5190d63bf2b81c800bc23102a37aaf45aa2ba0c4caaaaedf4e';
+export const TOPIC_PROJECTION_HASH = 'ebd6ddc0628665fa4544088bd6b08a9b87d5c66a9b587f40d4f6a23988b68f9f';
 // Exact published b947d98 projection, retained only to verify the one-way
 // personal -> editorial authorship migration. Unknown versions still fail.
 export const TOPIC_LEGACY_PERSON_PROJECTION_HASH = '82e7a926173bfd958a4567aea6df1f1e4c6a367827f46f23bad6271fa5e5d522';
@@ -180,10 +180,11 @@ async function normalizeHelpers(sources) {
   for (const [start, end, replacement] of definitions.spans.sort((a, b) => b[0] - a[0]))
     topicSource = topicSource.slice(0, start) + replacement + topicSource.slice(end);
   sources = { ...sources, [HELPERS[1]]: topicSource };
+  const descriptionExport = topicSource.includes('export function newsTopicDescription(') ? ', newsTopicDescription' : '';
   const paths = { 'virtual:news': HELPERS[0], 'virtual:topics': HELPERS[1] };
   try {
     const result = await build({
-      stdin: { contents: "export { addedAt, formatDateRu, newsCompactGist, newsUrl, feedEntries } from 'virtual:news'; export { NEWS_TOPICS, activeNewsTopics, newsTopicPages, newsTopicUrl } from 'virtual:topics';", resolveDir: '/' },
+      stdin: { contents: "export { addedAt, formatDateRu, newsCompactGist, newsUrl, feedEntries } from 'virtual:news'; export { NEWS_TOPICS, activeNewsTopics, newsTopicPages, newsTopicUrl" + descriptionExport + " } from 'virtual:topics';", resolveDir: '/' },
       bundle: true, write: false, format: 'esm', platform: 'node', minify: true, legalComments: 'none', logLevel: 'silent',
       plugins: [{ name: 'committed-topic-code', setup(b) {
         b.onResolve({ filter: /^virtual:/ }, args => ({ path: paths[args.path], namespace: 'topic-snapshot' }));
@@ -249,12 +250,8 @@ export function topicFingerprints(entries, layoutHash, definitions = { topics: N
   });
   return Object.fromEntries(pages.map(page => {
     const url = newsTopicUrl(page.topic.slug, page.page);
-    let description = page.topic.description;
-    if (layoutHash === TOPIC_PROJECTION_HASH && page.page > 1 && page.items.length) {
-      const dates = page.items.map(entry => addedAt(entry));
-      const first = formatDateRu(Math.min(...dates)), last = formatDateRu(Math.max(...dates));
-      description = `${page.topic.title}. Публикации ${first === last ? 'за ' + first : 'с ' + first + ' по ' + last}. Страница ${page.page} из ${page.totalPages}.`;
-    }
+    const description = layoutHash === TOPIC_PROJECTION_HASH
+      ? newsTopicDescription(page) : page.topic.description;
     const visible = { nav, authorship, title: page.topic.title,
       description, page: page.page, totalPages: page.totalPages,
       items: page.items.map(entry => {

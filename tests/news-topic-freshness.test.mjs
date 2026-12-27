@@ -563,3 +563,19 @@ test('date ranges change continuation pages only and replace the static descript
     assert.equal(current[url] === edited[url], page !== 1);
   }
 });
+
+test('archive descriptions identify a real story, retain dates and fit the search metadata budget', async () => {
+  const { newsTopicDescription } = await import('../src/data/news-topics.js');
+  const items = [story('В Амазонии описали два новых вида ревунов', 'nature')];
+  const topic = NEWS_TOPICS.find(t => t.topic === 'nature');
+  const page = { topic, items, page: 2, totalPages: 2 };
+  assert.equal(newsTopicDescription({ ...page, page: 1 }), topic.description);
+  const text = newsTopicDescription(page);
+  assert.ok(text.includes(items[0].data.title));
+  assert.match(text, /8 ноября 2026/);
+  assert.match(text, /Страница 2 из 2/);
+  for (const title of ['Коротко', 'Слово '.repeat(50), items[0].data.title]) {
+    const desc = newsTopicDescription({ ...page, items: [story(title, 'nature')] });
+    assert.ok(desc.length >= 100 && desc.length <= 200);
+  }
+});
