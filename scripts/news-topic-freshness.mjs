@@ -20,14 +20,16 @@ export const TOPIC_BASE_DATES = Object.freeze({});
 // rendered page changed. Hold such a release for page-by-page reconciliation
 // instead of automatically advancing every lastmod. Plain news edits and
 // literal topic titles/descriptions are handled by the content projection.
-export const TOPIC_PROJECTION_HASH = 'c4ce0fd59790c4df8453c088455801839af01987bce53a59ccdc7f6a41777a7e';
+export const TOPIC_PROJECTION_HASH = '8d66d0d3ce60df5190d63bf2b81c800bc23102a37aaf45aa2ba0c4caaaaedf4e';
 // Exact published b947d98 projection, retained only to verify the one-way
 // personal -> editorial authorship migration. Unknown versions still fail.
 export const TOPIC_LEGACY_PERSON_PROJECTION_HASH = '82e7a926173bfd958a4567aea6df1f1e4c6a367827f46f23bad6271fa5e5d522';
 // The last Astro 5 release (cb7de6f7) already used the editorial byline.
 // The new glob loader keeps the same slugs. Neither change redates the archive.
 const ASTRO5_EDITORIAL_HASH = '643f0c27fa3a71c6fc7978b40b9fcf5937372ccd819bdbed61cc2f6c33ab1d83';
-const isEditorial = hash => hash === TOPIC_PROJECTION_HASH || hash === ASTRO5_EDITORIAL_HASH;
+// Before paginated descriptions, every page reused its topic's introduction.
+const STATIC_DESCRIPTION_HASH = 'c4ce0fd59790c4df8453c088455801839af01987bce53a59ccdc7f6a41777a7e';
+const isEditorial = hash => hash === TOPIC_PROJECTION_HASH || hash === STATIC_DESCRIPTION_HASH || hash === ASTRO5_EDITORIAL_HASH;
 const knownProjection = hash => isEditorial(hash) || hash === TOPIC_LEGACY_PERSON_PROJECTION_HASH;
 const COLLECTIONS = ['src/data/collections.ts', 'src/content.config.ts'];
 const TEMPLATES = ['src/pages/novosti/tema/[topic]/[...page].astro', 'src/components/NewsCompact.astro'];
@@ -247,8 +249,14 @@ export function topicFingerprints(entries, layoutHash, definitions = { topics: N
   });
   return Object.fromEntries(pages.map(page => {
     const url = newsTopicUrl(page.topic.slug, page.page);
+    let description = page.topic.description;
+    if (layoutHash === TOPIC_PROJECTION_HASH && page.page > 1 && page.items.length) {
+      const dates = page.items.map(entry => addedAt(entry));
+      const first = formatDateRu(Math.min(...dates)), last = formatDateRu(Math.max(...dates));
+      description = `${page.topic.title}. Публикации ${first === last ? 'за ' + first : 'с ' + first + ' по ' + last}. Страница ${page.page} из ${page.totalPages}.`;
+    }
     const visible = { nav, authorship, title: page.topic.title,
-      description: page.topic.description, page: page.page, totalPages: page.totalPages,
+      description, page: page.page, totalPages: page.totalPages,
       items: page.items.map(entry => {
         const date = new Date(addedAt(entry));
         return { url: newsUrl(entry), title: entry.data.title, date: date.toISOString().slice(0, 10),
@@ -346,7 +354,9 @@ export async function topicLastmodFromGit({ root = '.', head = 'HEAD', base, anc
     const nextHash = await topicLayoutHashFromTree(commit.after, root);
     if (!knownProjection(nextHash))
       throw new Error('Historical topic rendering code changed: reconcile actual rendered page dates before release');
-    if (previousHash === TOPIC_PROJECTION_HASH && nextHash === ASTRO5_EDITORIAL_HASH)
+    if (previousHash === TOPIC_PROJECTION_HASH && nextHash === STATIC_DESCRIPTION_HASH)
+      throw new Error('Historical topic projection reverted to static descriptions');
+    if ((previousHash === TOPIC_PROJECTION_HASH || previousHash === STATIC_DESCRIPTION_HASH) && nextHash === ASTRO5_EDITORIAL_HASH)
       throw new Error('Historical topic projection reverted to Astro 5');
     if (isEditorial(previousHash) && nextHash === TOPIC_LEGACY_PERSON_PROJECTION_HASH)
       throw new Error('Historical editorial projection reverted to legacy personal authorship');

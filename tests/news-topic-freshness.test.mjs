@@ -545,3 +545,21 @@ test('topic review covers the collection slug mapping', async t => {
   const head = f.commit('2026-11-02');
   await assert.rejects(f.scan(head, f.anchor), /rendering code changed/);
 });
+
+test('date ranges change continuation pages only and replace the static description there', async () => {
+  const { TOPIC_PROJECTION_HASH } = await import('../scripts/news-topic-freshness.mjs');
+  const previous = 'c4ce0fd59790c4df8453c088455801839af01987bce53a59ccdc7f6a41777a7e';
+  const rows = Array.from({ length: 61 }, (_, i) => story('post-' + i));
+  const before = topicFingerprints(rows, previous);
+  const current = topicFingerprints(rows, TOPIC_PROJECTION_HASH);
+  const edited = topicFingerprints(rows, TOPIC_PROJECTION_HASH, {
+    topics: NEWS_TOPICS.map(t => ({ ...t, description: 'Обновлено' })), pageSize: 30,
+  });
+  const topic = NEWS_TOPICS.find(t => t.topic === 'culture');
+  for (const page of [1,2,3]) {
+    const url = newsTopicUrl(topic.slug, page);
+    assert.ok(current[url]);
+    assert.equal(current[url] === before[url], page === 1);
+    assert.equal(current[url] === edited[url], page !== 1);
+  }
+});
