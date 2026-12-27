@@ -13,13 +13,20 @@ on:
     - cron: '*/10 * * * *'
   workflow_dispatch:
     inputs:
+      article_head:
+        description: 'Только для пилота статьи. Полный проверенный SHA заявки'
+        type: string
+        default: ''
       pr_number:
         description: 'Одна заявка; пусто — проверить все доверенные заявки'
         type: string
         default: ''
 
 concurrency:
-  group: auto-merge-${{ github.event.pull_request.number || inputs.pr_number || github.event.workflow_run.pull_requests[0].number || github.event.workflow_run.head_sha || 'sweep' }}
+  # Serialize the short merge decision across PRs, sweeps and manual releases.
+  # Tests run in separate workflows. Do not replace a waiting release with a newer event.
+  group: auto-merge-main
+  queue: max
   cancel-in-progress: false # Do not interrupt a confirmed merge before its deploy dispatch.
 
 permissions:

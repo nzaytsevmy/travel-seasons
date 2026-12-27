@@ -73,3 +73,19 @@ test('accounting skips the artifact only when the whole diff from live is accoun
     assert.equal(await publishedDeploymentScope(latest, async () => ({ commit: lastParent })), 'accounting');
   });
 });
+
+test('trusted merge and deployment workflows retain exact pilot inputs and triggers', () => {
+  const workflow = name => parse(fs.readFileSync('.github/workflows/'+name+'.yml','utf8'));
+  const controller = workflow('auto-merge');
+  assert.deepEqual(controller.on.workflow_run.workflows, ['Required PR checks', 'Visual Regression']);
+  assert.deepEqual(controller.on.workflow_run.types, ['completed']);
+  assert.equal(controller.concurrency['cancel-in-progress'], false);
+  assert.equal(controller.concurrency.group, 'auto-merge-main');
+  assert.equal(controller.concurrency.queue, 'max');
+  assert.equal(workflow('auto-merge').on.workflow_dispatch.inputs.article_head.type,'string');
+  const deploy = workflow('deploy');
+  assert.equal(deploy.on.workflow_dispatch.inputs.expected_commit.type,'string');
+  const guard = deploy.jobs.scope.steps[0];
+  assert.match(guard.env.EXPECTED,/inputs\.expected_commit/);
+  assert.match(guard.run,/test "\$EXPECTED" = "\$GITHUB_SHA"/);
+});

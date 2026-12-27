@@ -5,7 +5,17 @@ import {
 import { evaluateChecks, requiredChecks } from './auto-merge-policy.mjs';
 import { retryGitHubRead } from './github-read-retry.mjs';
 
-export async function handleCheckedPr({ github, owner, repo, number, eventHead,
+// A pilot PR runs the usual CI immediately. No automatic event can authorize it.
+const pilotPrefix = 'tt-publish/pilot30';
+const pilotRef = /^tt-publish\/pilot30-[1-5]-\d{4}-\d{2}-\d{2}(?:-\d+)?$/;
+const isSha = value => typeof value === 'string' && /^[0-9a-f]{40}$/.test(value);
+
+function sameCommit(commit, sha, parents, tree) {
+  return isSha(sha) && commit?.sha === sha && isSha(tree) && commit.tree?.sha === tree &&
+    commit.parents?.length === parents.length && parents.every((p, i) => p === commit.parents[i].sha);
+}
+
+export async function handleCheckedPr({ github, owner, repo, number, eventHead, article,
   waitMs = 0, sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   now = Date.now, log = console.log, retrySleep = sleep }) {
   const params = { owner, repo };
@@ -19,9 +29,17 @@ export async function handleCheckedPr({ github, owner, repo, number, eventHead,
     if ((eventHead && pr.head.sha !== eventHead) || (head && pr.head.sha !== head)) {
       return { status: 'head_changed' };
     }
+    const pilot = pr.head.ref?.startsWith(pilotPrefix);
+    if (pilot && !article) return { status: 'awaiting_article_release' };
+    if (article && (!pilotRef.test(pr.head.ref) || pr.user.login !== owner ||
+        pr.head.sha !== article.head || pr.base.sha !== article.base)) return { status: 'article_mismatch' };
     if (!head) {
       const files = await read(()=>github.paginate(github.rest.pulls.listFiles, { ...params, pull_number: number, per_page: 100 }));
       if (!files.length || files.length >= 3000) throw new Error(`PR #${number}: неполный список файлов`);
+      if (pilot) {
+        const posts = files.filter(f => f.status === 'added' && /^src\/content\/blog\/[^/]+\.mdx$/.test(f.filename));
+        if (pr.changed_files !== files.length || posts.length !== 1) return { status: 'article_scope' };
+      }
       const ownerPr = pr.user.login === owner;
       const botPr = !ownerPr && await read(()=>validateBotPr(github, owner, repo, pr, files));
       if (!ownerPr && !botPr) return { status: 'untrusted' };
@@ -62,6 +80,21 @@ export async function handleCheckedPr({ github, owner, repo, number, eventHead,
         await sleep(10_000);
         continue;
       }
+      const getCommit = async sha => (await read(() => github.rest.git.getCommit({ ...params, commit_sha: sha }))).data;
+      let tree;
+      if (pilot) {
+        const base = article.base;
+        if (fresh.base.sha !== base || fresh.user.login !== owner || fresh.head.ref !== pr.head.ref ||
+            fresh.mergeable !== true || !isSha(fresh.merge_commit_sha)) return { status: 'article_changed' };
+        const source = await getCommit(head);
+        tree = source.tree?.sha;
+        if (!sameCommit(source, head, [base], tree) ||
+            !sameCommit(await getCommit(fresh.merge_commit_sha), fresh.merge_commit_sha, [base, head], tree)) {
+          return { status: 'article_tree_changed' };
+        }
+        const main = await read(() => github.rest.git.getRef({ ...params, ref: 'heads/main' }));
+        if (main.data.object.sha !== base) return { status: 'base_changed' };
+      }
       let merged;
       try { merged = (await github.rest.pulls.merge({ ...params, pull_number: number, merge_method: 'squash', sha: head })).data; }
       catch (error) {
@@ -77,6 +110,12 @@ export async function handleCheckedPr({ github, owner, repo, number, eventHead,
       const dispatch={ ...params, workflow_id: 'deploy.yml', ref: 'main' };
       // This exact native base lets deploy recognize accounting. Missing/unknown base stays a full rebuild.
       if(/^[a-f0-9]{40}$/.test(fresh.base.sha||''))dispatch.inputs={base_sha:fresh.base.sha};
+      if (pilot) {
+        if (!isSha(merged.sha) || !sameCommit(await getCommit(merged.sha), merged.sha, [article.base], tree)) {
+          return { status: 'merged_tree_mismatch' };
+        }
+        dispatch.inputs.expected_commit = merged.sha;
+      }
       await github.rest.actions.createWorkflowDispatch(dispatch);
       log(`PR #${number}: слит ${merged.sha}; production deploy запущен`);
       return { status: 'merged', head, merge_sha: merged.sha, required: names.length };
@@ -140,6 +179,13 @@ export async function runCheckedController({ github, context, core }) {
     completion={...native,pull_requests:completion.pull_requests||native.pull_requests};
   }
   if (input && !/^[1-9]\d*$/.test(input)) throw new Error('Некорректный номер заявки');
+  const articleHead = context.payload.inputs?.article_head;
+  if (articleHead && (!input || !isSha(articleHead) || !isSha(context.sha) || context.actor !== owner ||
+      context.eventName !== 'workflow_dispatch' || context.ref !== 'refs/heads/main' || completion || eventPr)) {
+    core.setFailed('Pilot requires an owner dispatch on main for one PR and exact SHA');
+    return;
+  }
+  const article = articleHead ? { head: articleHead, base: context.sha } : undefined;
   let numbers;
   if(completion&&completion.pull_requests?.length)numbers=[...new Set(completion.pull_requests.map(p=>p.number))];
   else if (eventPr) numbers = [eventPr.number];
@@ -152,9 +198,10 @@ export async function runCheckedController({ github, context, core }) {
   if(numbers.some(n=>!Number.isSafeInteger(n)||n<1))throw new Error('Invalid completed-gate PR number');
   core.info(`Контроллер: заявок ${numbers.length}`);
   for (const number of numbers) {
-    const result = await handleCheckedPr({ github, owner, repo, number, eventHead: completion?.head_sha||eventPr?.head.sha,
+    const result = await handleCheckedPr({ github, owner, repo, number, article, eventHead: completion?.head_sha||eventPr?.head.sha,
       waitMs: 0, log: (line) => core.info(line) });
     core.info(`PR #${number}: ${result.status}`);
-    if (result.status === 'failed') core.setFailed(`PR #${number}: ${result.failed.join(', ')}`);
+    if (article && result.status !== 'merged') core.setFailed(`Pilot PR #${number}: ${result.status}`);
+    else if (result.status === 'failed') core.setFailed(`PR #${number}: ${result.failed.join(', ')}`);
   }
 }
