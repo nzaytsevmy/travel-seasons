@@ -91,7 +91,9 @@ const FAQS = [
     a: 'Выберите месяц и сравните температуру в начале и в конце дня. Если за поездку смените несколько городов, проверьте прогноз для каждого.' },
   { q: `Как обойтись ручной кладью?`,
     a: 'Проверьте вес и размеры сумки по своему тарифу. Отложите вещи, которые наденете в дорогу, и соберите остальные в сумку. Взвесьте её вместе с зарядками и косметичкой.' },
-  { q: `Как выбрать страховку ${d.cases.vP}?`, a: PACKING_INSURANCE_ADVICE },
+  { q: `Как выбрать страховку ${d.cases.vP}?`, a: d.domestic
+      ? 'Для поездки по России сохраните номер полиса ОМС. Если собираетесь в поход или на сплав, проверьте, входит ли в дополнительную страховку ваше занятие и кто оплачивает эвакуацию с маршрута.'
+      : PACKING_INSURANCE_ADVICE + ' Если медпомощь платная, уточните, кто оплачивает приём и какие документы понадобятся для возмещения расходов.' },
 ];
 
 const ldJson = {
@@ -193,7 +195,11 @@ const ldJson = {
         {!prep && d.docsMode === 'abroad' && (<li><strong>Загранпаспорт</strong> — {d.slug === 'uzbekistan' ? 'действующий; требования к сроку действия проверьте перед поездкой' : 'проверьте срок действия для стран въезда и транзита'}.</li>)}
         {!prep && needsVisa && visa && (<li><strong>Виза/eVisa:</strong> {visa.duration}, {visa.cost}, {visa.timing}. Детали — <a href={`/visa/${d.slug}/`}>на странице визы {d.cases.prep}</a>.</li>)}
         {!prep && !d.domestic && !needsVisa && (d.slug === 'uzbekistan' ? <li><strong>Въезд и регистрация.</strong> {UZBEKISTAN_PACKING_ENTRY}</li> : <li><strong>Виза не нужна</strong> — {visa?.duration || 'безвизовый въезд'}, {visa?.timing || 'штамп на границе'}.</li>)}
-        <li><strong>Страховка.</strong> Сверьте даты поездки и занятия с условиями полиса. <a href={cherehapaCountry(d.slug, affiliateSubId)} class="aff-cta" target="_blank" rel="sponsored noopener">Сравнить страховки {d.cases.vP}</a></li>
+        <li>
+          {d.domestic
+            ? <><strong>Полис ОМС</strong> действует по всей России. В клиниках системы ОМС помощь по базовой программе бесплатна. Сохраните номер полиса.</>
+            : <><strong>Страховка.</strong> Сверьте даты поездки и занятия с условиями полиса.</>}
+          {' '}<a href={cherehapaCountry(d.slug, affiliateSubId)} class="aff-cta" target="_blank" rel="sponsored noopener">Сравнить страховки {d.cases.vP}</a></li>
         <li>{d.domestic ? <><strong>Билет</strong> — сохраните номер брони и документ, на который оформлена поездка.</> : <><strong>Обратный билет</strong> или бронь выезда — проверьте требования к своему маршруту.</>} <a href={aviasalesRoute('MOW', d.iata, affiliateSubId)} target="_blank" rel="sponsored noopener">Проверить рейсы из Москвы {d.cases.vP} ({d.iata})</a>.</li>
         <li><strong>Копии документов</strong> — храните отдельно от оригиналов.</li>
       </ul>
