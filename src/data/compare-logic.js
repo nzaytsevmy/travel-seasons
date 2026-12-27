@@ -8,7 +8,7 @@ import realBudgets from './real-budgets-2026.json';
 import { PLUG_TYPES } from './country-plug-types.js';
 
 export const RANK = { P: 4, G: 3, O: 2, B: 1, X: 0 };
-export const RANK_LABEL = { P: 'Пик сезона', G: 'Хорошо', O: 'Нормально', B: 'Не лучший месяц', X: 'Закрыто' };
+export const RANK_LABEL = { P: 'Пик сезона', G: 'Хорошо', O: 'Нормально', B: 'Не лучший месяц', X: 'Вне сезона' };
 
 // Строит плоский сериализуемый объект по slug — на нём и держится вся страница
 // сравнения. Если каких-то данных нет в репо (RF-направления без real-budgets) —

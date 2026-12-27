@@ -8,6 +8,13 @@ const PAGE_TYPES = new Set(['home','hotels_country','hotels_index','blog_article
 
 // Article destinations. Missing city keeps the country catalogue; null airport uses general search.
 const CITY_POSTS = {
+  // A connection may use two airports. Offer the city and leave both flight fields open.
+  'peresadka-v-pekine': { destination:'china', country:'china', city:'beijing', iata:null, loc:'в Пекине', transit:true },
+  'peresadka-v-shankhae': { destination:'china', country:'china', city:'shanghai', iata:null, loc:'в Шанхае', transit:true },
+  'peresadka-v-stambule': { destination:'turkey', country:'turkey', city:'istanbul', iata:null, loc:'в Стамбуле', transit:true },
+  'peresadka-v-dokhe': { destination:'qatar', iata:null, transit:true },
+  'paromy-stambula': { destination:'turkey', country:'turkey', city:'istanbul', iata:null, loc:'в Стамбуле' },
+  'nikko-iz-tokio-za-odin-den': { destination:'japan', country:'japan', city:'tokyo', iata:null, loc:'в Токио' },
   'sao-paulo-two-three-days': { destination:'brazil', country:'brazil', city:'sao_paulo', iata:'GRU', loc:'в Сан-Паулу', route:'Сан-Паулу' },
   'zion-bryce-horseshoe-bend-usa': { destination:'usa', iata:'LAS', route:'Лас-Вегас' },
   'norway-trolltunga-lofoten': { destination:'norway', iata:null },
@@ -66,17 +73,21 @@ export function tripServices({ pathname='/', destination, placement='planning', 
   };
   return [
     make(stayPartner,'stay', dest==='antarctica' ? 'Найти жильё перед экспедицией' : staySpecific ? `Выбрать жильё ${loc}`.trim() : 'Выбрать жильё',
-      dest==='antarctica' ? 'Выберите город ночёвки до и после экспедиции, даты и условия отмены.'
+      city?.transit ? 'Для ночной пересадки проверьте время заселения, дорогу до терминала и условия выхода в город.'
+        : city?.city ? 'Сверьте адрес на карте, время заселения и условия отмены.'
+        : dest==='antarctica' ? 'Выберите город ночёвки до и после экспедиции, даты и условия отмены.'
         : dest==='hainan' ? 'Выберите Санью или Хайкоу, затем свои даты и число гостей. Сравните адрес и полный тариф.'
         : stayPartner === 'ostrovok' && REGIONAL_STAY_CATALOG[dest] ? `В каталоге ${REGIONAL_STAY_CATALOG[dest]} сначала выберите нужный регион или город, затем даты и число гостей; проверьте адрес и отмену.`
         : staySpecific ? 'Выберите нужный город, даты и число гостей; сравните адрес, полный тариф и отмену.' : 'Выберите город, даты и число гостей.', !staySpecific,
       id => city?.city ? preferredStayCity(city.country,city.city,id) : dest==='hong-kong' ? preferredStayCity('china','hong_kong',id) : staySpecific ? preferredStayCountry(dest,id) : yandexStaySearch(id)),
     make('aviasales','flight', flightSpecific ? `Посмотреть билеты Москва — ${route}` : 'Найти авиабилеты',
-      dest==='antarctica' ? 'Это перелёт до Ушуаи перед экспедицией. Измените город вылета и даты; дальнейший маршрут согласуйте с оператором.'
+      city?.transit ? 'Сравните коды аэропортов прилёта и вылета. Если они разные, заложите время на дорогу между ними.'
+        : dest==='antarctica' ? 'Это перелёт до Ушуаи перед экспедицией. Измените город вылета и даты; дальнейший маршрут согласуйте с оператором.'
         : flightSpecific ? 'В поиске задан вылет из Москвы. Измените город вылета и дату под свою поездку.' : 'Выберите город вылета, направление и свои даты.', !flightSpecific,
       id => flightSpecific ? aviasalesRoute('MOW',airport,id,monthIdx >= 0 ? monthIdx : undefined) : aviasalesUrl('',id)),
     make('cherehapa','insurance', 'Сравнить страховки для поездки',
-      dest === 'tanzania' ? 'Проверьте даты и риски. Этот подбор не заменяет обязательную въездную страховку Танзании и Занзибара.'
+      city?.transit ? 'Проверьте, входят ли в покрытие страна пересадки и день обратного рейса.'
+        : dest === 'tanzania' ? 'Проверьте даты и риски. Этот подбор не заменяет обязательную въездную страховку Танзании и Занзибара.'
         : dest === 'nepal' ? 'До оплаты проверьте покрытие трекинга, высоты маршрута и эвакуации.'
         : dest === 'antarctica' ? 'Для экспедиции подтвердите у страховой территорию, активности и эвакуацию до оплаты.'
         : known ? 'Укажите даты, проверьте территорию и нужные риски перед оплатой.' : 'Выберите все страны поездки, даты и нужные риски.', !known,

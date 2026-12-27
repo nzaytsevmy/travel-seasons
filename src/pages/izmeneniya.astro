@@ -14,10 +14,10 @@ import { CHANGES_SORTED, IMPACT_LABEL, formatDateRu } from '../data/visa-changes
 import { bySlug } from '../data/directions.js';
 
 const url = 'https://traveltribe.ru/izmeneniya/';
-const title = 'Изменения визовых правил 2026: что поменялось и когда';
-const description = 'Что изменилось во въездных правилах для россиян: сроки безвиза, сборы, страховка, подача документов. Каждый пункт с датой изменения.';
-
 const latest = CHANGES_SORTED[0];
+const period = [...new Set(CHANGES_SORTED.map(change => change.date.slice(0, 4)))].reverse().join('–');
+const title = `Визы и въезд для россиян — изменения за ${period} годы`;
+const description = 'Как менялись сроки безвизового въезда, сборы и подача документов. Хронология по странам и ссылки на требования для следующей поездки.';
 
 const ldJson = {
   "@context": "https://schema.org",
@@ -51,6 +51,8 @@ const ldJson = {
 };
 
 const countryName = (slug) => bySlug(slug)?.cases?.nom ?? slug;
+const countries = [...new Set(CHANGES_SORTED.flatMap(c => c.countries))]
+  .sort((a, b) => countryName(a).localeCompare(countryName(b), 'ru'));
 ---
 <Layout title={title} description={description} canonical={url} ldJson={ldJson}>
   <Breadcrumbs crumbs={[{ label: 'Изменения визовых правил' }]} />
@@ -59,8 +61,7 @@ const countryName = (slug) => bySlug(slug)?.cases?.nom ?? slug;
     <header class="ch-head">
       <h1 class="ch-h1">Что изменилось во въездных правилах</h1>
       <p class="ch-lead">
-        Правила меняются быстрее, чем обновляются гайды, и обычно человек узнаёт об этом
-        уже на границе.
+        Здесь собраны решения за {period} годы. Даты показывают последовательность изменений. Перед вылетом сверьте условия в <a href="/visa/">справочнике по странам</a>.
       </p>
       <p class="ch-byline">
         Ведёт <a href="/about/">Никита Зайцев</a> ·
@@ -68,6 +69,9 @@ const countryName = (slug) => bySlug(slug)?.cases?.nom ?? slug;
       </p>
     </header>
 
+    <nav class="ch-nav" aria-label="Перейти к последнему изменению по стране">
+      {countries.map(slug => <a href={'#' + CHANGES_SORTED.find(c => c.countries.includes(slug)).id}>{countryName(slug)}</a>)}
+    </nav>
     <ol class="ch-list">
       {CHANGES_SORTED.map((c) => (
         <li class="ch-item" id={c.id}>
@@ -79,6 +83,7 @@ const countryName = (slug) => bySlug(slug)?.cases?.nom ?? slug;
 
           <h2 class="ch-title">{c.title}</h2>
           <p class="ch-what">{c.what}</p>
+          {c.supersededBy && <p class="ch-refs"><a href={'#' + c.supersededBy}>Перейти к более позднему решению</a></p>}
 
           {/* Разделители склеиваем без переносов строк: JSX сохраняет пробелы между
               выражениями, и «страна , страна» получает пробел перед запятой.
@@ -98,16 +103,14 @@ const countryName = (slug) => bySlug(slug)?.cases?.nom ?? slug;
     <section class="ch-section">
       <h2>Как читать сроки</h2>
       <p class="ch-what">
-        Сроки здесь — в формулировке соглашения: «90 дней в течение каждого периода
-        в 180 дней». Подмена этого на «90 дней в год» — самая частая ошибка в рунете, и из-за
-        неё человек считает, что после выезда счётчик обнуляется.
+        Проверьте отдельно дату вступления правила в силу, разрешённую длительность поездки и период, за который считают дни. Если в условиях указан период в 180 дней, учитывайте и предыдущие поездки, попавшие в него.
       </p>
     </section>
 
     <section class="ch-section">
       <h2>Куда дальше</h2>
       <ul class="ch-links">
-        <li><a href="/novosti/">Новости путешествий</a> — ежедневная лента, а не разобранная хронология</li>
+        <li><a href="/novosti/">Новости путешествий</a> — сообщения о рейсах, въезде и событиях</li>
         <li><a href="/visa/">Визы по странам</a> — что нужно и сколько стоит</li>
         <li><a href="/bezviz/">Куда без визы</a> — сроки и условия по направлениям</li>
         <li><a href="https://t.me/traveltriberu" rel="noopener" target="_blank">@traveltriberu</a> — пишу туда, когда что-то меняется</li>
@@ -126,6 +129,9 @@ const countryName = (slug) => bySlug(slug)?.cases?.nom ?? slug;
   .ch-byline { font-size: .85rem; color: var(--text-dim); margin: 0; }
   .ch-byline a { color: var(--gold); text-decoration: underline 1px var(--gold); text-underline-offset: .22em; }
 
+  .ch-nav { display: flex; flex-wrap: wrap; gap: 0 1.2rem; margin-bottom: 1.5rem; }
+  .ch-nav a { min-height: 44px; display: inline-flex; align-items: center; color: var(--gold); text-underline-offset: .2em; }
+  .ch-item { scroll-margin-top: 6rem; }
   .ch-list { list-style: none; margin: 0; padding: 0; counter-reset: none; }
   .ch-item { border-top: 1px solid var(--line-strong, var(--line)); padding: 1.5rem 0; scroll-margin-top: 80px; }
 

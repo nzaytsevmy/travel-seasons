@@ -508,6 +508,11 @@ test('сравнение недели ставит цену рядом с кад
     await page.evaluate(() => document.fonts.ready);
     for (const card of await cards.all()) {
       await card.scrollIntoViewIfNeeded();
+      // Chromium can resolve scrollIntoView before native lazy loading has
+      // selected a srcset candidate. A broken or missing image must still fail.
+      await expect.poll(() => card.locator('img').evaluate((image: HTMLImageElement) =>
+        Boolean(image.currentSrc && image.complete && image.naturalWidth && image.naturalHeight)
+      )).toBe(true);
       const info = await card.evaluate(async c => {
         const image = c.querySelector('img')!;
         await image.decode();

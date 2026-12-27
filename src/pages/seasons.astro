@@ -6,19 +6,20 @@ import Footer from '../components/Footer.astro';
 import AviasalesWidget from '../components/post/AviasalesWidget.astro';
 import { data } from '../data/regions.js';
 import { NOUN } from '../data/plural.js';
+import { getBudgetRates } from '../utils/budget-rates.js';
+import { priceIndex, planFor, money } from '../utils/route-plan.js';
+import { planningDirections } from '../utils/planning-directions.js';
+const DIRECTIONS = planningDirections();
 import { MONTHS as tripMonths } from '../data/directions.js';
 import { regionMeta } from '../data/regions-meta.js';
 import { regionsRich } from '../data/regions-rich.js';
 import pricesData from '../data/prices-cache.json';
 import { freshPrices } from '../data/price-freshness.js';
 
-const VISA_LABEL = { free: 'Без визы', evisa: 'eVisa', required: 'Виза' };
 const VISA_CLASS = { free: 'tag-free', evisa: 'tag-evisa', required: 'tag-visa' };
-const BUDGET_LABEL = { low: '$ Дёшево', mid: '$$ Средне', high: '$$$ Дорого' };
-const BUDGET_CLASS = { low: 'tag-low', mid: 'tag-mid', high: 'tag-high' };
 const CLASSES = { P: 'peak', G: 'good', O: 'ok', B: 'bad', X: 'off' };
-const LABELS = { P: 'Пик', G: 'Хор.', O: 'Норм.', B: 'Слаб.', X: 'Закр.' };
-const SEASON = { P: 'Пик сезона', G: 'Хорошо', O: 'Нормальные условия', B: 'Слабый сезон', X: 'Закрыто' };
+const LABELS = { P: 'Пик', G: 'Хор.', O: 'Норм.', B: 'Слаб.', X: 'Вне сез.' };
+const SEASON = { P: 'Пик сезона', G: 'Хорошо', O: 'Нормальные условия', B: 'Слабый сезон', X: 'Вне сезона' };
 const groupTitle = (name) => name.replace(/^[^\p{L}\p{N}]+/u, '').replaceAll(' & ', ' и ').trim();
 const RANK    = { P: 4, G: 3, O: 2, B: 1, X: 0 };
 
@@ -40,54 +41,33 @@ function findBestWorst(r) {
   return { bestIdx, worstIdx };
 }
 
-// 12 месяцев вперёд для мапинга ячейка → YYYY-MM (для prices)
-function priceMonthFor(monthIdx) {
-  const target = (currentMonth + ((monthIdx - currentMonth + 12) % 12));
-  const year = now.getFullYear() + (target < currentMonth ? 1 : 0);
-  // target overflow → next year
-  const realMonth = target % 12;
-  const realYear = year + Math.floor(target / 12);
-  return `${realYear}-${String(realMonth + 1).padStart(2, '0')}`;
-}
-
 // Простая версия: 0=янв, цена нужна на ближайший такой месяц
 function nearestPriceKey(monthIdx) {
   const targetYear = monthIdx >= currentMonth ? now.getFullYear() : now.getFullYear() + 1;
   return `${targetYear}-${String(monthIdx + 1).padStart(2, '0')}`;
 }
 
-// Aviasales deep-link для месяца: формат MOW{DD}{MM}{IATA}1 (1 пассажир)
-// Aviasales через tpk.mx-обёртку (трекинг кликов + erid + .ru). Прямой ?marker со статичным
-// sub-id давал 0 кликов в TP (проверено 2026-06-04). search-путь /search/ уходит внутри &u=.
-const AVIASALES_TPK = 'https://aviasales.tpk.mx/JCSPlC17?erid=2Vtzqxkn4LF&sub_id=seasons_table&u=';
-function aviasalesUrl(iata, monthIdx) {
-  if (!iata) return null;
-  const yr = monthIdx >= currentMonth ? now.getFullYear() : now.getFullYear() + 1;
-  const mm = String(monthIdx + 1).padStart(2, '0');
-  // Середина месяца
-  return AVIASALES_TPK + encodeURIComponent(`https://www.aviasales.ru/search/MOW15${mm}${iata}1`);
-}
-
 // Подготовка данных для рендера: для каждого региона предвычисляем enriched-объект
+const rates = await getBudgetRates();
 const enrichedRows = data.map(row => {
   if (row.group) return row;
-  const meta = regionMeta[row.sub] || { slug: '', iata: null, blogSlug: null };
+  const d = DIRECTIONS.find(item => item.sub === row.sub && item.region === row.region);
+  if (!d) throw new Error('Нет направления в календаре ' + row.region);
+  const meta = { ...regionMeta[row.sub], slug: d.slug, iata: d.iata, index: priceIndex(d), domestic: d.domestic };
   const rich = regionsRich[meta.slug] || { events: Array(12).fill(null), notes: Array(12).fill(null), negatives: Array(12).fill(null) };
   const { bestIdx, worstIdx } = findBestWorst(row.r);
   const prices = freshPrices(pricesData, meta.iata);
-  return { ...row, meta, rich, bestIdx, worstIdx, prices };
+  const baseline = d.slug === 'antarctica' ? null : planFor(d, rates).known;
+  const weekly = d.slug === 'antarctica' ? [] : d.r.map((code, i) =>
+    code === 'X' ? null : planFor(d, rates, i + 1).known);
+  return { ...row, weekly, baseline, visa: d.visa, entryLabel: d.entryLabel, meta, rich, bestIdx, worstIdx, prices };
 });
 
 // Все НЕ-group строки для TouristDestination Schema
 const destinationRows = enrichedRows.filter(r => !r.group);
-// Four Russian rows have no destination landing-page mapping. Give each entity
-// its own stable identifier without inventing a landing-page URL.
-const seasonEntitySlugs = { 'Камчатка': 'kamchatka', 'Карелия': 'karelia', 'Дагестан': 'dagestan', 'Алтай': 'altai' };
-if (destinationRows.some(r => !(r.meta.slug || seasonEntitySlugs[r.region]))) {
-  throw new Error('Season destination needs a stable entity slug');
-}
-
-const seasonHelp = 'Выбери месяц, чтобы выделить его в календаре. В ячейках отмечены пик сезона, хорошие, приемлемые и плохие условия, а также закрытые направления. Нажми на ячейку, чтобы узнать о погоде и событиях.';
+const seasonHelp = 'Выбери месяц, чтобы выделить его в календаре. В ячейках отмечены пик сезона, хорошие, приемлемые и плохие условия, а также месяцы вне сезона. Нажми на ячейку, чтобы узнать о погоде и событиях.';
+const seasonAnswer = 'Для зимнего пляжного отдыха сравните Таиланд и Мальдивы. Летом посмотрите Турцию и Грузию. Для поездки в Японию за осенней листвой выберите ноябрь. Сравните погоду в нужном городе и соседние месяцы.';
+const entryAnswer = 'В каталоге выберите месяц и фильтр «Без визы» или «Онлайн». Откройте раздел документов для выбранного направления. Проверьте срок пребывания и нужно ли заранее получить разрешение на въезд.';
 const hasPrices = destinationRows.some(row => Object.values(row.prices).some(value => Number(value) > 0));
 // JSON-LD: WebPage + ItemList + все TouristDestination + FAQPage + Breadcrumbs
 const ldJson = {
@@ -118,8 +98,8 @@ const ldJson = {
         "position": i + 1,
         "item": {
           "@type": "TouristDestination",
-          "@id": `https://traveltribe.ru/seasons/#${r.meta.slug || seasonEntitySlugs[r.region]}`,
-          "identifier": r.meta.slug || seasonEntitySlugs[r.region],
+          "@id": `https://traveltribe.ru/seasons/#${r.meta.slug}`,
+          "identifier": r.meta.slug,
           "name": `${r.region} — ${r.sub}`,
           "description": `Лучшее время для поездки в ${r.region}: ${MONTH_NAMES[r.bestIdx]}. ${r.t[r.bestIdx]}`,
           "touristType": ["Russian travelers"],
@@ -132,10 +112,10 @@ const ldJson = {
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "Когда лучше ехать в путешествие из России в 2026?",
+          "name": "Когда лучше ехать в путешествие из России?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Зависит от направления. Для пляжного отдыха зимой — Бали (апрель–октябрь), Таиланд (ноябрь–февраль), Доминикана (декабрь–апрель). Летом без визы — Грузия, Армения, Турция, Узбекистан, Казахстан. Осенью — Япония (момидзи в ноябре), Канада (foliage в Квебеке в октябре), Чили (март)."
+            "text": seasonAnswer
           }
         },
         {
@@ -143,7 +123,7 @@ const ldJson = {
           "name": "Куда поехать без визы или с eVisa?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Без визы: Турция, Грузия, Армения, Узбекистан, Казахстан, Кыргызстан, ОАЭ, Таиланд, Вьетнам, Мальдивы, ЮАР, Марокко, Куба, Доминикана, Мексика, Чили. С eVisa онлайн: Индонезия (Бали), Шри-Ланка, Индия (Гоа), Кения, Египет, Корея."
+            "text": entryAnswer
           }
         },
         {
@@ -237,13 +217,13 @@ const ldJson = {
           ))}
         </tr>
       </thead>
-      <tbody id="tbody">
+      <tbody id="tbody" data-months={tripMonths.map(m => m.slug).join(",")}>
         {enrichedRows.map(row => row.group ? (
           <tr class="group-header">
             <td colspan="13">{groupTitle(row.group)}</td>
           </tr>
         ) : (
-          <tr data-region={row.region.toLowerCase()} data-sub={row.sub.toLowerCase()} data-slug={row.meta.slug}>
+          <tr data-weekly={row.weekly.join(',')} data-price-index={row.meta.index} data-region={row.region.toLowerCase()} data-sub={row.sub.toLowerCase()} data-slug={row.meta.slug}>
             <td class="region-cell">
               {row.meta.slug ? (
                 <a href={`/${row.meta.slug}/`} class="region-link">{row.region}</a>
@@ -252,18 +232,15 @@ const ldJson = {
               )}
               <span class="region-sub">{row.sub}</span>
               <div class="tags">
-                {row.region === 'Япония'
-                  ? <a href="/blog/japan-visa-2026/" class={`tag ${VISA_CLASS[row.visa]}`}>{VISA_LABEL[row.visa]}</a>
-                  : <span class={`tag ${VISA_CLASS[row.visa]}`}>{VISA_LABEL[row.visa]}</span>
-                }
-                <span class={`tag ${BUDGET_CLASS[row.budget]}`}>{BUDGET_LABEL[row.budget]}</span>
+                <a href={`/visa/${row.meta.slug}/`} class={`tag ${VISA_CLASS[row.visa] || 'tag-visa'}`}>{row.entryLabel}</a>
+                {row.weekly.length > 0 && <span class="tag tag-mid">Неделя ≈ {money(row.baseline)}</span>}
               </div>
             </td>
             {row.r.map((code, i) => {
               const isBest = i === row.bestIdx;
               const isWorst = i === row.worstIdx;
               const priceKey = nearestPriceKey(i);
-              const price = row.prices[priceKey] ?? null;
+              const price = code === 'X' || row.meta.slug === 'antarctica' ? null : row.prices[priceKey] ?? null;
               const shortMonth = MONTH_NAMES[i].slice(0, 3).toLowerCase();
               const shortPrice = price ? `${Math.round(price / 1000)}к` : '';
               const visibleLabel = [LABELS[code], shortMonth, isWorst && '×', shortPrice].filter(Boolean).join(' ');
@@ -280,10 +257,8 @@ const ldJson = {
                   data-note={row.rich.notes[i] ?? ''}
                   data-negative={row.rich.negatives[i] ?? ''}
                   data-iata={row.meta.iata ?? ''}
-                  data-blog={row.meta.blogSlug ?? ''}
                   data-price={price ?? ''}
                   data-visa={row.visa}
-                  data-budget={row.budget}
                   tabindex="0"
                   role="button"
                   aria-label={`${visibleLabel} — ${row.region}, ${MONTH_NAMES[i]}, ${SEASON[code]}${isBest ? ", лучший месяц" : isWorst ? ", худший месяц" : ""}${price ? `, перелёт от ${price} рублей в одну сторону` : ""}: ${row.t[i]}`}
@@ -316,11 +291,11 @@ const ldJson = {
   </div>
 
   <p class="climate-disclaimer">
-    Классические сезоны дождей и муссонов <strong>сдвинулись на 2–3 недели</strong> относительно «учебников» 2010-х. {hasPrices && 'Показаны самые дешёвые билеты в одну сторону из Москвы.'}
+    Откройте ячейку месяца, чтобы проверить погоду, рассчитать поездку и собрать вещи. {hasPrices && 'Указаны найденные цены на билеты в одну сторону из Москвы.'}
   </p>
 
   <footer class="table-footer">
-    <p>{hasPrices && 'Цены указаны в тысячах рублей за перелёт из Москвы в одну сторону. '}Бюджет на неделю с перелётом, проживанием и питанием — до 1 500 $ ($), 1 500–3 000 $ ($$), свыше 3 000 $ ($$$).</p>
+    <p>{hasPrices && 'Цены указаны в тысячах рублей за перелёт из Москвы в одну сторону. '}Рядом со страной — оценка недели без привязки к месяцу. В ячейке месяца — расчёт для выбранного сезона. Учтены перелёт из Москвы туда и обратно, семь ночей, питание и известные сборы на одного. Курс на {rates.date.split('-').reverse().join('.')}.</p>
     <p>Условия въезда указаны для граждан России. eVisa оформляется онлайн.</p>
   </footer>
 
@@ -343,16 +318,20 @@ const ldJson = {
         <dt><span class="dot dot-bad">●</span> Плохо</dt>
         <dd>Критичные условия: сезон дождей, экстремальная жара или холод. Не рекомендуется без веской причины.</dd>
       </div>
+      <div>
+        <dt>Вне сезона</dt>
+        <dd>Основной маршрут может быть недоступен в этом месяце. Уточните расписание и условия на месте.</dd>
+      </div>
     </dl>
-    <p>Зимой для пляжной поездки выбирают Таиланд и Мальдивы, летом — Турцию и Грузию. За цветением сакуры в Японию и Корею едут весной, а за осенней листвой в Японию — в ноябре.</p>
-    <h2>Когда лучше ехать в путешествие из России в 2026?</h2>
-    <p>Зависит от направления и того, что ты ищешь. Для <strong>пляжного отдыха зимой</strong> (декабрь–февраль) лучшие варианты — Таиланд, Бали (апрель–октябрь сухой сезон), Доминикана, Мальдивы, ОАЭ, Куба. <strong>Летом без визы</strong> — Грузия, Армения, Турция, Узбекистан, Казахстан, Кыргызстан. <strong>Осенью</strong> — Япония (момидзи в ноябре), Канада (foliage в Квебеке в октябре), Чили (март–апрель в Патагонии). <strong>Весной</strong> — Узбекистан в апреле, цветение сакуры в Японии и Корее.</p>
+    <h2>Когда лучше ехать в путешествие из России?</h2>
+    <p>{seasonAnswer}</p>
+    <p class="faq-hubs"><a href="/compare/?a=thailand&b=maldives&m=1">Таиланд и Мальдивы в январе</a> · <a href="/compare/?a=turkey&b=georgia&m=7">Турция и Грузия в июле</a></p>
 
     <h2>Куда поехать без визы или с eVisa?</h2>
-    <p><strong>Без визы для россиян:</strong> <a href="/turkey/">Турция</a>, <a href="/georgia/">Грузия</a>, <a href="/armenia/">Армения</a>, <a href="/uzbekistan/">Узбекистан</a>, <a href="/kazakhstan/">Казахстан</a>, <a href="/kyrgyzstan/">Кыргызстан</a>, <a href="/uae/">ОАЭ</a>, <a href="/thailand/">Таиланд</a>, <a href="/vietnam/">Вьетнам</a>, <a href="/maldives/">Мальдивы</a>, <a href="/south-africa/">ЮАР</a>, <a href="/morocco/">Марокко</a>, <a href="/cuba/">Куба</a>, <a href="/dominican-republic/">Доминикана</a>, <a href="/mexico/">Мексика</a>, <a href="/chile-patagonia/">Чили</a>, <a href="/switzerland/">Швейцария</a> по Шенгену.<br /><strong>С eVisa онлайн:</strong> <a href="/bali/">Индонезия (Бали)</a>, <a href="/sri-lanka/">Шри-Ланка</a>, <a href="/india-goa/">Индия (Гоа)</a>, <a href="/kenya/">Кения</a>, <a href="/egypt/">Египет</a>, <a href="/south-korea/">Южная Корея</a>, <a href="/tajikistan/">Таджикистан</a>.<br /><strong>Стандартная виза:</strong> <a href="/japan/">Япония</a>, страны Шенгена, <a href="/canada-east/">Канада</a>, <a href="/australia-north/">Австралия</a>.</p>
-    <p class="faq-hubs"><a href="/visa/"><strong>Все визовые требования по странам</strong></a> · <a href="/countries/"><strong>Каталог всех 70+ направлений</strong></a></p>
+    <p>{entryAnswer}</p>
+    <p class="faq-hubs"><a href="/countries/?visa=free">Направления без визы</a> · <a href="/countries/?visa=evisa">Оформление онлайн</a> · <a href="/visa/">Документы по странам</a></p>
 
-    <p class="faq-note">Виза и бюджет актуальны для граждан России на 2026 год. Всегда уточняйте визовые требования на сайте консульства перед покупкой билетов.</p>
+    <p class="faq-note">Бюджет указан для ориентира. Всегда уточняйте визовые требования на сайте консульства перед покупкой билетов.</p>
 
     <h2>Что взять в поездку</h2>
     <p>Чек-листы по 70+ странам и 12 месяцам — одежда под погоду, документы, аптечка, техника, переходник. <a href="/packing/"><strong>Открыть чек-листы поездок</strong></a></p>
@@ -398,6 +377,11 @@ const ldJson = {
         <span class="panel-block-label">Билет из Москвы</span>
         <p id="panelPriceText"></p>
       </div>
+      <nav class="panel-plan" aria-label="Подготовка к поездке">
+        <a id="panelTrip">Погода и маршрут</a>
+        <a id="panelBudget">Рассчитать неделю</a>
+        <a id="panelPacking">Что взять с собой</a>
+      </nav>
     </div>
     <footer class="panel-footer">
       <a id="panelAviasales" class="panel-cta panel-cta-primary" href="#" target="_blank" rel="noopener sponsored">Найти билет на эти даты</a>
@@ -412,6 +396,8 @@ const ldJson = {
 </Layout>
 
 <script>
+import { calculatorHref } from '../utils/trip-budget.js';
+import { aviasalesRoute } from '../data/affiliate.js';
 import { journalTypography } from '../utils/typo.js';
 // Идемпотентная инициализация: на первой загрузке И после каждого SPA-перехода
 // ClientRouter (иначе вся интерактивность таблицы умирала при навигации внутри сайта).
@@ -421,6 +407,7 @@ function _seasonsInit() {
   _tb._seasonsReady = true;
 
 const MONTH_NAMES = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const MONTH_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 const MONTH_NAMES_LOCATIVE = ['январе','феврале','марте','апреле','мае','июне','июле','августе','сентябре','октябре','ноябре','декабре'];
 
 let activeMonth = null;
@@ -540,10 +527,7 @@ function openPanel(cell) {
   const note = cell.dataset.note;
   const negative = cell.dataset.negative;
   const iata = cell.dataset.iata;
-  const blog = cell.dataset.blog;
-  const price = cell.dataset.price;
-  const visa = cell.dataset.visa;
-  const budget = cell.dataset.budget;
+  const price = cell.classList.contains('off') ? '' : cell.dataset.price;
   const slug = cell.dataset.slug;
   const isBest = cell.classList.contains('is-best');
   const isWorst = cell.classList.contains('is-worst');
@@ -558,7 +542,7 @@ function openPanel(cell) {
   else if (cell.classList.contains('good')) statusText = 'Хорошо';
   else if (cell.classList.contains('ok')) statusText = 'Нормально';
   else if (cell.classList.contains('bad')) statusText = 'Плохо';
-  else if (cell.classList.contains('off')) statusText = 'Закрыто';
+  else if (cell.classList.contains('off')) statusText = 'Вне сезона';
   if (isBest) statusText += ' · Лучший месяц года';
   if (isWorst && !isBest) statusText += ' · Худший месяц года';
   status.textContent = statusText;
@@ -594,16 +578,10 @@ function openPanel(cell) {
   delete avBtn.dataset.attributionHref;
   delete avBtn.dataset.impressionWatched;
   avBtn.dataset.destination = slug || '';
-  if (/^[A-Z]{3}$/.test(iata)) {
-    const mm = String(monthIdx + 1).padStart(2, '0');
-    avBtn.href = atob('aHR0cHM6Ly9hdmlhc2FsZXMudHBrLm14L0pDU1BsQzE3P2VyaWQ9MlZ0enF4a240TEYmc3ViX2lkPXNlYXNvbnNfcGFuZWwmdT0=') + encodeURIComponent(`https://www.aviasales.ru/search/MOW15${mm}${iata}1`);
-    // Анкор с выгодой и цифрой вместо бренда: цена уже посчитана выше для
-    // блока panelPrice, берём её же — «Найти билет от 18 000 ₽» кликают охотнее,
-    // чем «Найти билет на Aviasales».
+  if (slug !== 'antarctica' && !cell.classList.contains('off') && /^[A-Z]{3}$/.test(iata)) {
+    avBtn.href = aviasalesRoute('MOW', iata, 'seasons_panel', monthIdx);
     avBtn.classList.toggle("panel-cta-primary", Boolean(price));
-    avBtn.textContent = price
-      ? `Найти билет от ${parseInt(price, 10).toLocaleString('ru-RU')}\u00A0₽`
-      : 'Найти билет на эти даты';
+    avBtn.textContent = `Рейсы Москва — ${iata} на 15 ${MONTH_GEN[monthIdx]}`;
     avBtn.dataset.ctaId = 'seasons_panel';
     avBtn.dataset.placement = 'seasons_panel';
     avBtn.removeAttribute('hidden');
@@ -618,11 +596,23 @@ function openPanel(cell) {
   const guideBtn = document.getElementById('panelBlog');
   if (slug) {
     guideBtn.href = `/${slug}/`;
-    guideBtn.textContent = blog ? 'Полный гид по стране' : 'Виза, сезоны и бюджет';
+    guideBtn.textContent = 'Путеводитель';
     guideBtn.removeAttribute('hidden');
   } else {
     guideBtn.setAttribute('hidden', '');
   }
+
+  const monthSlug = _tb.dataset.months.split(',')[monthIdx];
+  const index = Number(cell.closest('tr').dataset.priceIndex);
+  document.getElementById('panelTrip').href = `/trips/${monthSlug}/${slug}/`;
+  document.getElementById('panelPacking').href = `/packing/${slug}/${monthSlug}/`;
+  const budget = document.getElementById('panelBudget');
+  budget.hidden = cell.classList.contains('off') && slug !== 'antarctica';
+  const weekly = Number(cell.closest('tr').dataset.weekly.split(',')[monthIdx]);
+  budget.textContent = slug === 'antarctica' ? 'Бюджет экспедиции'
+    : weekly > 0 ? 'Неделя на одного ≈ ' + weekly.toLocaleString('ru-RU') + ' ₽' : 'Рассчитать неделю';
+  budget.href = slug === 'antarctica' ? '/blog/antarctica-cruise-2026/#budget-moscow' : calculatorHref(index, {month:monthIdx+1,days:7,level:0,travelers:1,currency:'rub'});
+  document.querySelector('.panel-body').scrollTop = 0;
 
   // Show panel
   document.getElementById('cellPanel').removeAttribute('inert');
@@ -742,6 +732,7 @@ document.addEventListener('astro:page-load', _seasonsInit);
 </script>
 
 <style>
+.panel-plan a[hidden], #panelAviasales[hidden] { display: none; }
 /* ─── Side-panel (desktop) / Bottom-sheet (mobile) ─── */
 .panel-overlay {
   position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 998;
@@ -809,6 +800,8 @@ document.addEventListener('astro:page-load', _seasonsInit);
 .panel-negative { border-left-color: var(--ink); }
 .panel-price { border-left-color: var(--ink); }
 
+.panel-plan { display: grid; margin-top: 1rem; }
+.panel-plan a { display: flex; align-items: center; min-height: 44px; border-top: 1px solid var(--line); color: var(--ink); text-decoration: underline; text-underline-offset: .2em; }
 .panel-footer {
   flex-shrink: 0;
   display: flex; flex-direction: column; gap: 0.5rem;

@@ -1,4 +1,7 @@
 ---
+import { DIRECTIONS } from '../../../data/directions.js';
+import { topicsFor } from '../../../utils/guide-topics.js';
+import { NOUN } from '../../../data/plural.js';
 import { getCollection } from '../../../data/collections';
 import { Image } from 'astro:assets';
 import Layout from '../../../layouts/Layout.astro';
@@ -8,19 +11,15 @@ import { byCreationDate, formatPublicationDate } from '../../../data/blog-chrono
 
 export async function getStaticPaths() {
   const posts = await getCollection('blog');
-  const tagSet = new Set(posts.flatMap(p => p.data.tags));
-  return [...tagSet].map(tag => ({
+  return [...topicsFor(posts)].map(([tag, group]) => ({
     params: { tag },
-    props: {
-      tag,
-      posts: posts
-        .filter(p => p.data.tags.includes(tag))
-        .sort(byCreationDate),
-    },
+    props: { tag, related: group.related, posts: group.posts.sort(byCreationDate) },
   }));
 }
 
-const { tag, posts } = Astro.props;
+const { tag, posts, related } = Astro.props;
+const destination = DIRECTIONS.find(d => d.cases.nom === tag);
+const summary = `${tag} — ${posts.length} ${NOUN.post(posts.length)}. ${posts[0].data.title}`;
 
 function readingTime(body: string) {
   return Math.max(1, Math.ceil(body.trim().split(/\s+/).length / 200));
@@ -35,7 +34,7 @@ const ldJson = {
       "@id": `${tagUrl}#page`,
       "url": tagUrl,
       "name": `${tag} — Блог TravelTribe`,
-      "description": `Все статьи блога TravelTribe по теме «${tag}».`,
+      "description": summary,
       "inLanguage": "ru-RU",
       "isPartOf": { "@id": "https://traveltribe.ru/#website" },
       "mainEntity": { "@id": `${tagUrl}#list` }
@@ -64,7 +63,7 @@ const ldJson = {
 ---
 <Layout
   title={`${tag} — Блог TravelTribe`}
-  description={`Статьи TravelTribe по теме «${tag}»: личный опыт поездок, цены 2026, маршруты и визы для российских путешественников.`}
+  description={summary}
   canonical={`https://traveltribe.ru/blog/tag/${tag}/`}
   ldJson={ldJson}
   noindex={true}
@@ -76,7 +75,12 @@ const ldJson = {
     <header class="blog-header">
       <div class="hero-tag">Тег</div>
       <h1>{tag}</h1>
-      <p class="blog-lead">{posts.length} {posts.length === 1 ? 'статья' : posts.length < 5 ? 'статьи' : 'статей'}</p>
+      <p class="blog-lead">{posts.length} {NOUN.post(posts.length)}</p>
+      {destination && <nav class="tag-tools" aria-label="Планирование поездки">
+        <a href={`/${destination.slug}/`}>Когда ехать</a>
+        <a href={`/visa/${destination.slug}/`}>Документы</a>
+        <a href={`/packing/${destination.slug}/`}>Что взять</a>
+      </nav>}
     </header>
 
     <div class="posts-grid">
@@ -111,6 +115,12 @@ const ldJson = {
         </a>
       ))}
     </div>
+    {related.length > 0 && <section class="tag-more">
+      <h2>Смежные темы</h2>
+      <nav class="tag-tools" aria-label="Другие темы блога">
+        {related.map(topic => <a href={`/blog/tag/${encodeURIComponent(topic)}/`}>{topic}</a>)}
+      </nav>
+    </section>}
   </main>
 
   <Footer />
@@ -119,6 +129,10 @@ const ldJson = {
 <style>
 .blog-wrap { max-width: 960px; margin: 0 auto; padding: 2.5rem 2rem 6rem; }
 
+.tag-tools { display: flex; flex-wrap: wrap; gap: 0 1.2rem; }
+.tag-tools a { min-height: 44px; display: inline-flex; align-items: center; color: var(--gold); text-underline-offset: .2em; }
+.tag-more { padding-top: 2rem; margin-top: 2rem; border-top: 1px solid var(--line); }
+.tag-more h2 { font-family: var(--ff-head); font-size: 1.45rem; margin: 0 0 .5rem; }
 .blog-header { margin-bottom: 2.5rem; }
 .hero-tag {
   display: inline-block; font-size: 0.8rem;
@@ -152,16 +166,16 @@ const ldJson = {
    плотность держим разделителем, а не коробочками. */
 .post-tags { display: block; }   /* не flex: разделитель должен переноситься вместе с тегом */
 .ptag {
-  font-size: 0.62rem; letter-spacing: 0.06em; text-transform: uppercase;
+  font-size: .78rem; letter-spacing: 0.06em; text-transform: uppercase;
   color: var(--gold-dim);
 }
 /* точка приклеена к предыдущему тегу — иначе на узком экране уезжает в начало строки */
 .ptag:not(:last-child)::after { content: ' · '; color: var(--line); }
 .post-title { font-family: var(--ff-display); font-size: 1.15rem; font-weight: 400; line-height: 1.25; }
-.post-desc { color: var(--text-dim); font-size: 0.8rem; line-height: 1.6; flex: 1; }
+.post-desc { color: var(--text-dim); font-size: .95rem; line-height: 1.55; flex: 1; }
 .post-meta {
-  display: flex; align-items: center; gap: 0.4rem;
-  font-size: 0.63rem; color: var(--text-faint); letter-spacing: 0.03em;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 0.4rem;
+  font-size: .82rem; color: var(--text-faint); letter-spacing: 0.03em;
   margin-top: auto; padding-top: 0.5rem;
 }
 .meta-sep { color: var(--gold-dim); }

@@ -14,6 +14,10 @@ import Footer from '../../components/Footer.astro';
 import JournalSpot from '../../components/post/JournalSpot.astro';
 import TableOfContents from '../../components/post/TableOfContents.astro';
 import authorPhoto from '../../assets/author/nikita.webp';
+import { calculatorHref } from '../../utils/trip-budget.js';
+import { priceIndex } from '../../utils/route-plan.js';
+import { hotelCollection, hotelCountrySlug } from '../../data/hotels.js';
+import ReaderTool from '../../components/post/ReaderTool.astro';
 import { blogGeography } from '../../data/editorial-geography.js';
 import { articleNextSteps } from '../../data/article-next-steps.js';
 import { classifyPage, EXPENSIVE_DESTINATIONS } from '../../data/monetization.js';
@@ -121,6 +125,17 @@ function extractFAQs(body: string): Array<{ q: string; a: string }> {
 }
 
 const faqs = extractFAQs(post.body);
+const readerTool = /^peresadka-v-(pekine|shankhae|stambule|dokhe)$/.test(post.slug) ? 'connection'
+  : ['ostrovok-2026','sutochno-ru-2026','yandex-puteshestviya-2026'].includes(post.slug) ? 'stay'
+  : ['kuba-tury-2027','ostrov-valaam-2026'].includes(post.slug) ? 'offers'
+  : post.slug === 'pegas-touristik-2026' ? 'rate' : null;
+const articleSearch = new Map([
+  ['pegas-touristik-2026', ['Внутренний курс Пегас Туристик — расчёт доплаты за тур','Сравните два курса для остатка в валюте и посчитайте разницу в рублях. Пример от 31 августа 2026 года, сроки оплаты и условия отмены тура.']],
+  ['ostrovok-2026', ['Островок — комиссия, скидки и возврат денег за отель','Что входит в цену номера и как проверить скидку. Сравнение 45 вариантов в трёх городах, условия отмены и расчёт остатка к оплате.']],
+  ['sutochno-ru-2026', ['Суточно.ру — комиссия, предоплата, залог и возврат','Как отделить уже внесённую сумму от оплаты при заселении. Расчёт доплаты и залога, пример бронирования в Сочи и условия возврата предоплаты.']],
+  ['peresadka-v-shankhae', ['Пересадка в Шанхае — выход в город, Пудун и Хунцяо','Посчитайте, сколько времени останется на город. Где получить багаж, как сменить аэропорт и что проверить перед выходом из транзитной зоны.']],
+  ['yandex-puteshestviya-2026', ['Яндекс Путешествия — отмена брони и возврат денег',post.data.description]],
+]).get(post.slug);
 
 // One editorial context drives breadcrumbs, country navigation and travel services.
 const geography = blogGeography(post);
@@ -137,11 +152,21 @@ const packingNext = {
 type PlanningLink = { href: string; title: string; note: string; tracked?: boolean };
 const planningLinks: PlanningLink[] = primaryDir ? [
   packingNext,
-  { href: `/visa/${primaryDir.slug}/`, title: 'Виза и въезд для россиян', note: 'Нужна ли виза, сроки, документы' },
+  { href: `/visa/${primaryDir.slug}/`, title: primaryDir.domestic ? 'Документы для поездки' : 'Виза и въезд для россиян', note: primaryDir.domestic ? 'Что взять взрослому и ребёнку' : 'Условия въезда и официальные источники' },
   { href: `/${primaryDir.slug}/`, title: 'Когда ехать', note: 'Сезоны, погода и цены по месяцам' },
-  { href: '/calculator/', title: 'Рассчитать бюджет', note: 'Перелёт, жильё и еда на поездку' },
+  primaryDir.slug === 'antarctica'
+    ? { href: '/blog/antarctica-cruise-2026/#budget-moscow', title: 'Бюджет экспедиции', note: 'Каюта и дорога до места посадки' }
+    : { href: calculatorHref(priceIndex(primaryDir)), title: 'Рассчитать бюджет', note: 'Перелёт из Москвы, жильё и питание на неделю' },
+  ...(hotelCollection(primaryDir.slug) ? [{
+    href: `/hotels/${hotelCountrySlug(primaryDir.slug)}/`,
+    title: 'Сравнить отели', note: 'Расположение, фотографии и особенности каждого отеля',
+  }] : []),
 ] : [
   ...(cubaRoutePilot ? [packingNext] : []),
+  ...(geography.directions.length === 2 && geography.places.length === 2 ? [{
+    href: `/compare/?a=${geography.directions[0].slug}&b=${geography.directions[1].slug}`,
+    title: 'Сравнить два направления', note: 'Погода и стоимость недели в одном месяце',
+  }] : []),
   ...geography.places.flatMap(place => place.href
     ? [{ href: place.href, title: place.label, note: 'Статьи и планирование поездки' }]
     : []),
@@ -294,8 +319,8 @@ if (faqs.length >= 2) {
 // (CLAUDE.md). Данные howto оставлены в frontmatter под будущий видимый блок.
 ---
 <Layout
-  title={post.data.title}
-  description={post.data.description}
+  title={articleSearch?.[0] ?? post.data.title}
+  description={articleSearch?.[1] ?? post.data.description}
   canonical={url}
   ogType="article"
   ogTitle={post.data.title}
@@ -386,6 +411,7 @@ if (faqs.length >= 2) {
         </p>
       )}
 
+      {readerTool && <ReaderTool kind={readerTool} />}
       <JournalSection active class="article-spread">
       <TableOfContents headings={headings}>
         <JournalSpot slug={post.slug} />
@@ -426,7 +452,7 @@ if (faqs.length >= 2) {
         <h2 class="post-next-title">{primaryDir ? `Спланировать поездку ${planVP}` : 'Куда дальше'}</h2>
         <ul class="post-next-grid">
           {nextLinks.map(({ href, title, note, tracked }) => (
-            <li><a href={href} data-prep-route={tracked ? 'blog_after_article' : undefined}><b>{title}</b></a></li>
+            <li><a href={href} data-prep-route={tracked ? 'blog_after_article' : undefined}><b>{title}</b>{note && <span>{note}</span>}</a></li>
           ))}
         </ul>
         {siblingPosts.length > 0 && (
@@ -442,7 +468,7 @@ if (faqs.length >= 2) {
       {!editorialAuthor && <aside class="author-bio" aria-label="Об авторе">
         <Image src={authorPhoto} fit="cover" alt="Никита Зайцев — автор TravelTribe" width={96} height={96} format="webp" quality={80} class="bio-avatar-img" />
         <div class="bio-text">
-          <strong>Никита Зайцев</strong> — был на всех 7 континентах, включая Антарктиду, посетил 60+ стран. В блоге — реальные цены 2026, личный опыт поездок и без воды. Рассказываю про путешествия в <a href="https://t.me/traveltriberu" target="_blank" rel="noopener">Telegram-канале @traveltriberu</a>. <a href="/about/">Подробнее об авторе</a>
+          <strong>Никита Зайцев</strong> — был на всех 7 континентах, включая Антарктиду, посетил 60+ стран. В блоге — расходы на поездки, личный опыт поездок и без воды. Рассказываю про путешествия в <a href="https://t.me/traveltriberu" target="_blank" rel="noopener">Telegram-канале @traveltriberu</a>. <a href="/about/">Подробнее об авторе</a>
         </div>
       </aside>}
 
@@ -730,7 +756,7 @@ h1 {
 .post-next-grid a { display: block; min-height: 44px; padding: 0.6rem 0; color: var(--text); text-decoration: none; }
 .post-next-grid a:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .post-next-grid b { display: block; font-weight: 600; font-size: 0.95rem; color: var(--gold); }
-.post-next-grid span { display: block; font-size: 0.78rem; color: var(--text-faint); margin-top: 0.15rem; line-height: 1.4; }
+.post-next-grid span { display: block; font-size: .9rem; color: var(--text-dim); margin-top: 0.15rem; line-height: 1.4; }
 .post-next-read { margin-top: 1.6rem; }
 .post-next-read h3 { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-faint); margin: 0 0 0.6rem; font-weight: 500; }
 .post-next-read ul { list-style: none; padding: 0; margin: 0; }

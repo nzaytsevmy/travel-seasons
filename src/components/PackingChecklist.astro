@@ -23,7 +23,7 @@ interface Props {
   /** Режим документов направления: 'ru' | 'id' | 'abroad'. Не задан — список общий. */
   docsMode?: 'ru' | 'id' | 'abroad';
   /** Денежная точка у пункта про страховку: {href, label}. Одна на весь список. */
-  insuranceCta?: { href: string; label: string } | null;
+  insuranceCta?: { href: string; label: string; ctaId?: string } | null;
 }
 
 const {
@@ -197,7 +197,7 @@ const defaultCount = editorial ? allItems.filter(visibleDefault).length : 0;
                 {it.note && <span class="pck-note">{it.note}</span>}
               </label>
               {insuranceCta && it.id === 'insurance' && (
-                <a class="pck-cta aff-cta" href={insuranceCta.href} rel="sponsored nofollow noopener" target="_blank">{insuranceCta.label}</a>
+                <a class="pck-cta aff-cta" href={insuranceCta.href} data-cta-id={insuranceCta.ctaId} rel="sponsored nofollow noopener" target="_blank">{insuranceCta.label}</a>
               )}
             </li>
           ))}
@@ -530,15 +530,12 @@ const defaultCount = editorial ? allItems.filter(visibleDefault).length : 0;
        визуальным гейтом на мобильном WebKit, в Chromium вылета не было). */
     flex: 0 0 100%;
     box-sizing: border-box;
-    display: none;                    /* на телефоне ту же страховку даёт липкая панель */
+    display: flex;
     align-items: center;
     margin: .1rem 0 .2rem;
     padding: .1rem 0 .1rem 1.85rem;
     min-height: 44px;
     font-size: .82rem;
-  }
-  @media (min-width: 768px) {
-    .pck-cta { display: flex; }       /* панели здесь нет — кнопка нужна в тексте */
   }
   .pck-foot {
     margin-top: 1.2rem;
@@ -571,7 +568,7 @@ const defaultCount = editorial ? allItems.filter(visibleDefault).length : 0;
     :global(body:has([data-prep-checklist]) > :not(main)),
     :global(main:has([data-prep-checklist]) > :not([data-prep-checklist])),
     :global([data-prep-checklist] > :not(.pck)),
-    .pck--editorial .pck-cta { display: none !important; }
+    .pck-cta { display: none !important; }
     .pck--editorial { --text: #15171a; --text-dim: #26282d; --text-faint: #555b64; --line: #d5d8dd; }
     .pck-print-title { display: block; margin: 0 0 .8rem; font: 700 20pt/1.2 var(--ff-display); }
     .pck-item { break-inside: avoid; }

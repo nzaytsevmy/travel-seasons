@@ -14,7 +14,13 @@ export function initTripJourney(doc = document, win = window) {
     if (!Number.isInteger(state.m) || state.m < 1 || state.m > 12) return;
     for (const a of doc.querySelectorAll('a[href^="/calculator/"]')) {
       const url = new URL(a.href, win.location.origin);
-      if (!url.searchParams.has('m')) url.searchParams.set('m', String(state.m));
+      if (!url.searchParams.has('m')) {
+        url.searchParams.set('m', String(state.m));
+        if (a.dataset?.journeyCosts) {
+          const label = JSON.parse(a.dataset.journeyCosts)[state.m - 1];
+          if (typeof label === 'string') a.textContent = label;
+        }
+      }
       a.href = url.href;
     }
   } catch { /* Отказ storage не блокирует гиды и калькулятор. */ }

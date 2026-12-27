@@ -7,11 +7,13 @@ const brandYear = new Date().getFullYear();
 // все семь конкурентов выше в выдаче — пустые формы «введите свои цифры». Отличие
 // страницы: цены уже подставлены. Число направлений берём из PRICES, чтобы заголовок
 // не устарел при добавлении направления. Вердикт 21.09.2026 и 05.10.2026.
+import CruiseBudget from '../components/post/CruiseBudget.astro';
 import Layout from '../layouts/Layout.astro';
 import JournalIntro from '../components/JournalIntro.astro';
 import Footer from '../components/Footer.astro';
 import { PRICES } from '../data/prices.js';
 import { DIRECTIONS } from '../data/directions.js';
+import { getVisaCatalogueEntry } from '../data/entry-requirements.js';
 import { VISA_DETAILS } from '../data/visa-details.js';
 import { DATA_UPDATED } from '../data/meta.js';
 import { getBudgetRates } from '../utils/budget-rates.js';
@@ -61,6 +63,8 @@ Object.keys(groups).sort((a, b) => a.localeCompare(b, 'ru')).forEach(g => {
 // Маппинг по NAME (а не iata) — потому что разные направления могут шарить iata
 // (например, Australia-East и Australia-North в DIRECTIONS оба ссылаются на SYD).
 // PRICES — источник истины: у каждого свой name + iata.
+const priceIdxToAirport: Record<number, string> = {};
+const priceIdxToEntry: Record<number, string> = {};
 const priceIdxToSlug: Record<number, string> = {};
 const priceIdxToSeasons: Record<number, any> = {};
 const priceIdxToVisa: Record<number, any> = {};
@@ -71,6 +75,8 @@ PRICES.forEach((p, i) => {
   const dir: any = DIRECTIONS.find((d: any) => d.price?.name === p.name);
   if (!dir) return;
   priceIdxToSlug[i] = dir.slug;
+  priceIdxToEntry[i] = getVisaCatalogueEntry(dir).label;
+  priceIdxToAirport[i] = dir.iata || p.iata;
   priceIdxToSeasons[i] = dir.r;
   if ((VISA_DETAILS as any)[dir.slug]) {
     priceIdxToVisa[i] = { ...(VISA_DETAILS as any)[dir.slug], slug: dir.slug };
@@ -277,6 +283,7 @@ const ldJson = {
       <p class="ticket-title">TravelTribe · Смета поездки</p>
       <div class="tc-container">
         <div id="calcResult" class="tc-result ym-hide-content" tabindex="-1"></div>
+        <div id="tcCruise" class="ym-hide-content" hidden><CruiseBudget standalone /></div>
         <div id="calcNotice" class="tc-notice ym-hide-content" role="status" aria-live="polite"></div>
       </div>
     </section>
@@ -363,7 +370,7 @@ const ldJson = {
   <Footer />
 </Layout>
 
-<script id="calculatorData" type="application/json" set:html={JSON.stringify({ PRICES, MONTH_NAMES, MONTH_FULL, priceIdxToSeasons, priceIdxToVisa, priceIdxToSlug, priceIdxToRecorded, rates }).replace(/</g, '\\u003c')} />
+<script id="calculatorData" type="application/json" set:html={JSON.stringify({ PRICES, MONTH_NAMES, MONTH_FULL, priceIdxToSeasons, priceIdxToVisa, priceIdxToSlug, priceIdxToEntry, priceIdxToAirport, priceIdxToRecorded, rates }).replace(/</g, '\\u003c')} />
 <script is:inline data-astro-rerun set:html={calculatorBundle.outputFiles[0].text} />
 
 <style is:global>
@@ -378,6 +385,11 @@ const ldJson = {
 .tc .tc-work,.tc .tc-result-section { min-width:0; }
 .tc .tc-workbench .tc-container { padding:0; max-width:none; }
 .tc .tc-form { padding:20px 0; border-top:2px solid var(--text); border-bottom:1px solid var(--line); }
+.tc .tc-workbench:has(.tc-expedition-only) { grid-template-columns:minmax(0,1fr); max-width:48rem; gap:16px; }
+.tc .tc-workbench:has(.tc-expedition-only) .tc-result-section { position:static; }
+.tc .tc-form.tc-expedition-only .tc-field--country { grid-column:1/-1; }
+.tc .tc-form.tc-expedition-only .tc-field:not(.tc-field--country),
+.tc .tc-form.tc-expedition-only .tc-form-extra { display:none; }
 .tc .tc-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
 .tc .tc-field { min-width:0; }
 .tc .tc-field-label { display:block; font-size:14px; font-weight:600; margin-bottom:6px; }

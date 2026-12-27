@@ -2,10 +2,10 @@ import { calculateTripBudget, calculatorHref, budgetExclusions } from './trip-bu
 
 export const MONTHS = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
 export const MONTHS_PREP = ['', 'январе', 'феврале', 'марте', 'апреле', 'мае', 'июне', 'июле', 'августе', 'сентябре', 'октябре', 'ноябре', 'декабре'];
-export const VISA_LABELS = { free: 'Без визы', evisa: 'Электронная виза', required: 'Нужна виза' };
+export const VISA_LABELS = { free: 'Без визы', evisa: 'Оформление онлайн', required: 'Виза заранее', arrival: 'По прибытии', domestic: 'По России', route: 'Особый маршрут', unknown: 'Условия въезда' };
 export const VIBES = { beach: 'К морю', swim: 'Купаться', mountains: 'Горы', city: 'Города', nature: 'Природа' };
 const VIBE_MAP = { beach: 'beach', mountain: 'mountains', altitude: 'mountains', ski: 'mountains', city: 'city', culture: 'city', food: 'city', jungle: 'nature', safari: 'nature', dive: 'nature', desert: 'nature', photo: 'nature' };
-const VISA_FILTERS = new Set(['any', 'free', 'free_evisa', 'evisa', 'required']);
+const VISA_FILTERS = new Set(['any', 'free', 'free_evisa', 'evisa', 'required', 'arrival', 'domestic', 'route']);
 
 const recommendationForms = { one: 'рекомендация', few: 'рекомендации', many: 'рекомендаций', other: 'рекомендаций' };
 const recommendationPlural = new Intl.PluralRules('ru');
@@ -74,7 +74,7 @@ export function createDestinationRows(directions, prices, visas, rates, activity
     return {
       ...(coast.length ? {coast} : {}),
       slug: d.slug, nom: d.cases.nom, sub: d.sub || '', group: d.group, order,
-      visa: d.visa, r: d.r || [], seasonReasons: d.t || [], priceIndex,
+      visa: d.visa, entryLabel: d.entryLabel, r: d.r || [], seasonReasons: d.t || [], priceIndex,
       budgets: totals.map(t => t.grand), knownBudgets: totals.map(t => t.knownTotal),
       budgetExclusions: totals[0].exclusions || '',
       vibe: [...new Set((activityTags[d.slug] || []).map(t => VIBE_MAP[t]).filter(Boolean))],
@@ -85,7 +85,9 @@ export function createDestinationRows(directions, prices, visas, rates, activity
 export function directionForMonth(row, month = 0) {
   const m = normalizeSelection({ m: month }).m;
   return {
-    ...row, budget: row.budgets[m] ?? null, knownBudget: row.knownBudgets[m] ?? null,
+    ...row,
+    expeditionHref: row.slug === 'antarctica' ? '/blog/antarctica-cruise-2026/#budget-moscow' : null,
+    budget: row.budgets[m] ?? null, knownBudget: row.knownBudgets[m] ?? null,
     seasonReason: m ? row.seasonReasons?.[m - 1] || '' : '',
     code: m ? row.r[m - 1] : '', calcUrl: calculatorHref(row.priceIndex, { month: m }),
   };
@@ -109,10 +111,10 @@ function candidates(rows, input) {
     if (s.vibe === 'swim') {
       if (!s.m || !row.vibe.includes('beach') || !['P', 'G', 'O'].includes(row.code)) return false;
     } else if (s.m && !['P', 'G'].includes(row.code)) return false;
-    if (q && !searchable(row.nom).includes(q)) return false;
+    if (q && !searchable(row.nom + ' ' + (row.sub || '')).includes(q)) return false;
     if (s.visa === 'free_evisa' && !['free', 'evisa'].includes(row.visa)) return false;
     if (!['any', 'free_evisa'].includes(s.visa) && row.visa !== s.visa) return false;
-    if (s.max_budget && (row.budget === null || row.budget > s.max_budget)) return false;
+    if (s.max_budget && (row.expeditionHref || row.budget === null || row.budget > s.max_budget)) return false;
     return !s.vibe || s.vibe === 'swim' || row.vibe.includes(s.vibe);
   });
 }

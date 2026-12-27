@@ -5,7 +5,12 @@ import { Image, getImage } from 'astro:assets';
 import Layout from '../../layouts/Layout.astro';
 import Footer from '../../components/Footer.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import { DIRECTIONS } from '../../data/directions.js';
+import { createDestinationRows, selectDestinations, catalogHref } from '../../utils/destination-selection.js';
+import { getBudgetRates } from '../../utils/budget-rates.js';
+import { PRICES } from '../../data/prices.js';
+import { VISA_DETAILS } from '../../data/visa-details.js';
+import { planningDirections } from '../../utils/planning-directions.js';
+const DIRECTIONS = planningDirections();
 
 // Кадры направлений: те же файлы, что на страницах стран — новых не заводим.
 const destPhotos = import.meta.glob('../../assets/destinations/*.jpg', { eager: true, import: 'default' });
@@ -50,8 +55,8 @@ const monthSummary = MONTHS.map((m, i) => {
 // ── Разрезы: те же данные, что в фильтре на главной ──────────────────────
 const визовыеГруппы = [
   { key: 'free',     name: 'Без визы',                  href: '/bezviz/',          test: d => d.visa === 'free' },
-  { key: 'evisa',    name: 'Виза онлайн или по прилёту', href: '/countries/?v=evisa', test: d => d.visa === 'evisa' },
-  { key: 'required', name: 'Виза заранее',              href: '/countries/?v=required', test: d => d.visa === 'required' },
+  { key: 'evisa',    name: 'Оформление онлайн', href: '/countries/?visa=evisa', test: d => d.visa === 'evisa' },
+  { key: 'required', name: 'Виза заранее',              href: '/countries/?visa=required', test: d => d.visa === 'required' },
 ].map(г => {
   const список = DIRECTIONS.filter(г.test);
   const сФото = список.find(d => фотоНаправления(d.slug));
@@ -59,15 +64,16 @@ const визовыеГруппы = [
            photo: сФото ? фотоНаправления(сФото.slug) : null, photoName: сФото?.cases.nom };
 });
 
+const rows = createDestinationRows(DIRECTIONS, PRICES, VISA_DETAILS, await getBudgetRates(), {});
 const бюджетныеГруппы = [
-  { key: 'low',  name: 'До 100 тысяч',       href: '/countries/?b=low' },
-  { key: 'mid',  name: '100–200 тысяч',      href: '/countries/?b=mid' },
-  { key: 'high', name: 'Дороже 200 тысяч',   href: '/countries/?b=high' },
+  { key: 'low', name: 'До 100 тысяч ₽', options: { max_budget: 100000, sort: 'asc' } },
+  { key: 'mid', name: 'До 200 тысяч ₽', options: { max_budget: 200000, sort: 'desc' } },
+  { key: 'all', name: 'Все бюджеты', options: { sort: 'asc' } },
 ].map(г => {
-  const список = DIRECTIONS.filter(d => d.budget === г.key);
+  const список = selectDestinations(rows, г.options);
   const сФото = список.find(d => фотоНаправления(d.slug));
-  return { ...г, count: список.length, examples: список.slice(0, 4).map(d => d.cases.nom),
-           photo: сФото ? фотоНаправления(сФото.slug) : null, photoName: сФото?.cases.nom };
+  return { ...г, href: catalogHref(г.options), count: список.length, examples: список.slice(0, 4).map(d => d.nom),
+           photo: сФото ? фотоНаправления(сФото.slug) : null, photoName: сФото?.nom };
 });
 
 const группыСвета = [...new Set(DIRECTIONS.map(d => d.group))]
@@ -79,22 +85,22 @@ const cur = monthSummary[curIdx];
 
 const faqs = [
   {
-    q: 'Как выбрать месяц для поездки в 2026?',
-    a: 'Открой нужный месяц — для каждого собраны направления с пиком сезона, хорошей погодой, ценой перелёта из Москвы и визовым режимом для россиян. Сначала смотри блок «Пик сезона»: там погода и инфраструктура работают на 100%.',
+    q: 'Как выбрать месяц для поездки?',
+    a: 'Откройте месяц и сравните направления с пиком сезона и хорошей погодой. На странице направления есть температура по месяцам и список вещей.',
   },
   {
     q: 'В каком месяце дешевле всего путешествовать?',
-    a: 'Цена зависит не от месяца вообще, а от связки направление + сезон: низкий сезон в конкретной стране даёт перелёт и отели на 20–30% дешевле пика. На странице каждого месяца дешёвые перелёты подсвечены.',
+    a: 'Сравните соседние месяцы для одного направления. Перед покупкой проверьте стоимость билетов на свои даты и цену номера с теми же условиями отмены.',
   },
   {
     q: 'Где смотреть визу и бюджет по месяцу?',
-    a: 'На странице месяца у каждого направления указан визовый режим для россиян и ориентир бюджета на день. Точную сумму под свои даты считает калькулятор бюджета.',
+    a: 'Нажмите на условия въезда рядом с направлением, чтобы открыть справочник документов. По сумме откроется расчёт недели с выбранным месяцем.',
   },
 ];
 
 const url = 'https://traveltribe.ru/trips/';
-const title = 'Куда поехать по месяцам 2026 — календарь';
-const description = 'Календарь поездок 2026: где сезон в каждом месяце года для россиян. 70+ направлений, актуальные цены, виза и бюджет — выбери свой месяц.';
+const title = 'Куда поехать по месяцам — календарь сезонов';
+const description = 'Выберите месяц отпуска и сравните погоду, сезон и расходы на поездку из Москвы. В календаре есть варианты для пляжа, прогулок и поездок в горы.';
 
 const ldJson = {
   "@context": "https://schema.org",
@@ -125,7 +131,7 @@ const ldJson = {
     },
     {
       "@type": "ItemList",
-      "name": "Месяцы для путешествий 2026",
+      "name": "Месяцы для путешествий",
       "numberOfItems": 12,
       "itemListElement": MONTHS.map((m, i) => ({
         "@type": "ListItem",
@@ -141,7 +147,7 @@ const ldJson = {
   title={title}
   description={description}
   canonical={url}
-  ogTitle="Календарь поездок 2026 — куда лететь по месяцам"
+  ogTitle="Календарь поездок — куда лететь по месяцам"
   ogDescription={description}
   ldJson={ldJson}
 >
@@ -151,7 +157,7 @@ const ldJson = {
     <div class="wrap">
       <header class="hero grid">
         <h1 class="h1">Куда поехать <span class="rd">по месяцам</span></h1>
-        <p class="sub">Отпуск в марте? Планируешь декабрь? Выбери месяц — покажу, где сейчас пик сезона, цены на перелёт из Москвы и какая нужна виза. 70+ направлений, реальные данные.</p>
+        <p class="sub">Выберите месяц отпуска. Внутри — направления с хорошей погодой, расходы на неделю с перелётом из Москвы и документы для поездки.</p>
         <p class="byl">
           <a href="/about/" class="byl-a">Никита Зайцев</a> ·
           <a href="https://t.me/traveltriberu" target="_blank" rel="noopener">@traveltriberu</a> ·
@@ -161,7 +167,7 @@ const ldJson = {
 
       <section class="sec" aria-labelledby="h-now">
         <div class="shead">
-          <h2 id="h-now">Сейчас — {cur.nom} 2026</h2>
+          <h2 id="h-now">Сейчас — {cur.nom.toLowerCase()}</h2>
           <a href={`/trips/${cur.slug}/`}>Все направления {cur.prep}</a>
         </div>
         <p class="lead"><b>{cur.totalGood}</b> {plural(cur.totalGood)} в сезоне {cur.prep}.{cur.peak.length ? ` На пике: ${cur.peak.slice(0, 6).join(', ')}.` : ''}</p>
@@ -205,7 +211,7 @@ const ldJson = {
         <div class="shead"><h2 id="h-visa">Нужна ли виза</h2></div>
         <p class="lead">Что спросят на границе.</p>
         <ul class="wgrid">
-          {визовыеГруппы.map(г => (
+          {визовыеГруппы.filter(г => г.count).map(г => (
             <li class="wc">
               {г.photo && <div class="wc-ph"><Image src={г.photo} alt={г.photoName ?? г.name} widths={[220]} sizes="112px"
                             formats={['webp']} quality={70} loading="lazy" decoding="async" /></div>}
@@ -221,7 +227,7 @@ const ldJson = {
 
       <section class="sec" aria-labelledby="h-money">
         <div class="shead"><h2 id="h-money">Сколько стоит поездка</h2></div>
-        <p class="lead">Вся поездка на двоих на неделю с перелётом — те же пороги, что в фильтре на главной.</p>
+        <p class="lead">Оценка на неделю для одного человека с перелётом из Москвы. В подборки с лимитом попали только направления с известными обязательными расходами.</p>
         <ul class="wgrid">
           {бюджетныеГруппы.map(г => (
             <li class="wc">

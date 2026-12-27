@@ -7,10 +7,8 @@
 // +28 под муссоном. Кастомные хабы разрешены каноном (так же сделаны Япония и
 // Антарктида), слуг исключён из общего шаблона.
 //
-// ⛔ Все числа берутся из тех же данных, что и остальные 75 стран: виза из
-//    visa-details, перелёт из живой выгрузки цен, жильё и еда из справочника
-//    бюджетов, климат из country-climate-chart. Ни одного вписанного руками
-//    числа — иначе страница застынет в день публикации и через полгода соврёт.
+// Бюджет — тот же справочный расчёт, что и в калькуляторе.
+// Не смешиваем минимальную цену отдельного рейса с поездкой туда и обратно.
 import { Image, getImage } from 'astro:assets';
 import Layout from '../layouts/Layout.astro';
 import TourPicks from '../components/TourPicks.astro';
@@ -19,15 +17,15 @@ import Footer from '../components/Footer.astro';
 import BestHotels from '../components/BestHotels.astro';
 import MonthlyEvents from '../components/MonthlyEvents.astro';
 import { DIRECTIONS, MONTHS, VISITED } from '../data/directions.js';
-import { PRICES } from '../data/prices.js';
+import { getBudgetRates } from '../utils/budget-rates.js';
+import { planFor, money, journeyCosts } from '../utils/route-plan.js';
 import { getVisaDetails } from '../data/visa-details.js';
 import { climateChart } from '../data/country-climate-chart.js';
 import { typo } from '../utils/typo.js';
 import { PLUG_TYPES, plugVerdict } from '../data/country-plug-types.js';
 import { DATA_UPDATED } from '../data/meta.js';
 import { aviasalesRoute, cherehapaCountry, ostrovokCity, sputnik8City } from '../data/affiliate.js';
-import livePrices from '../data/prices-cache.json';
-import { freshPrices } from '../data/price-freshness.js';
+
 
 import hero from '../content/blog/_images/oman-v2/hero.jpg';
 import darbatKhareef from '../content/blog/_images/oman-v2/darbat-khareef.jpg';
@@ -57,17 +55,10 @@ const monthsRanked = MONTHS.map((m, i) => ({ ...m, status: d.r[i], text: d.t[i],
 const bestMonths = monthsRanked.filter((m) => m.rank >= 3).slice(0, 3);
 const worstMonths = monthsRanked.filter((m) => m.rank <= 1).slice(0, 2);
 
-// ⛔ Перелёт — из ЖИВОЙ выгрузки, не из прикидки справочника: на 16 странах из 51
-// прикидка обещала вдвое меньше реального (замер 29.08.2026). Курс тот же, что
-// у справочника бюджетов.
-const КУРС = 90;
-const живыеМесяцы = Object.values(freshPrices(livePrices, d.price?.iata)).filter(Boolean);
-const живойМинимум = живыеМесяцы.length ? Math.round(Math.min(...живыеМесяцы) / КУРС) : null;
-const flightFrom = живойМинимум ?? d.price?.flight?.[0];
-const hotelFrom = d.price?.hotel?.[0];
-const foodFrom = d.price?.food?.[0];
-const weekTotal = flightFrom ? flightFrom + (hotelFrom || 0) * 7 + (foodFrom || 0) * 7 : null;
-const priceIdx = PRICES.findIndex((p) => p.iata === d.price?.iata);
+const rates = await getBudgetRates();
+const week = planFor(d, rates);
+const estimate = `Неделя на одного с перелётом из Москвы туда и обратно, проживанием и питанием обойдётся примерно в ${money(week.known)}. В расчёт не вошли ${week.missing.join(', ').toLowerCase()}.`;
+const description = `Когда ехать в Маскат и Салалу, где купаться летом и что проверить перед вылетом. Неделя в Омане на одного с перелётом из Москвы — около ${money(week.known)}.`;
 
 // Разница температур между севером и югом — из проверенных климатических рядов.
 const разрыв = cc
@@ -99,8 +90,7 @@ const faqs = [
   },
   {
     q: `Сколько стоит поездка в Оман в ${yr}?`,
-    a: `Перелёт из Москвы от $${flightFrom}, жильё от $${hotelFrom} за ночь, еда от $${foodFrom} в день. ` +
-       `Неделя на одного выходит от $${weekTotal}.`,
+    a: estimate,
   },
   {
     q: 'Когда в Омане сезон для купания?',
@@ -124,7 +114,7 @@ const ldJson = {
       '@id': `${url}#collection`,
       url,
       name: `Оман ${yr}: погода по месяцам, когда ехать, виза, цены`,
-      description: `Оман для россиян в ${yr}: ${vd.duration} без визы, перелёт от $${flightFrom}, лучшие месяцы — ${bestMonths.map((m) => m.nom).join(', ')}. Север и юг живут по разным календарям.`,
+      description: description,
       inLanguage: 'ru-RU',
       isPartOf: { '@id': 'https://traveltribe.ru/#website' },
       primaryImageOfPage: { '@id': `${url}#hero` },
@@ -156,7 +146,7 @@ const ldJson = {
 <Layout
   destinationFontProfile="full"
   title={`Оман ${yr}: погода по месяцам, когда ехать, виза, цены`}
-  description={`Оман для россиян в ${yr}: ${vd.duration} без визы, перелёт от $${flightFrom}, лучшие месяцы — ${bestMonths.map((m) => m.nom).join(', ')}. Север и юг живут по разным календарям.`}
+  description={description}
   canonical={url}
   ogType="article"
   ogImage={`https://traveltribe.ru${hero.src}`}
@@ -185,10 +175,10 @@ const ldJson = {
             <div><dt>Виза россиянам</dt><dd>{typo(`не нужна, до ${vd.duration.split(' (')[0]}`)}</dd></div>
             <div><dt>Лучшие месяцы</dt><dd>{bestMonths.map((m) => m.nom).join(', ')}</dd></div>
             <div><dt>Летом</dt><dd>{typo(`только Салала: ${Math.round(cc.cities[1].tMax[7])} °C под муссоном`)}</dd></div>
-            <div><dt>Перелёт из Москвы</dt><dd>от ${flightFrom}</dd></div>
-            <div><dt>Неделя на одного</dt><dd>от ${weekTotal}</dd></div>
+            <div><dt>Из Москвы и обратно</dt><dd>≈ {money(week.flight)}</dd></div>
+            <div><dt>Неделя на одного</dt><dd>≈ {money(week.known)}</dd></div>
           </dl>
-          <a class="om-btn" href={билеты} rel="sponsored nofollow noopener" target="_blank">Билеты Москва — Маскат от ${flightFrom}</a>
+          <a class="om-btn" href={билеты} rel="sponsored nofollow noopener" target="_blank">Проверить билеты Москва — Маскат</a>
         </div>
         <div class="om-byline">
           <Image src={author} fit="cover" alt="Никита Зайцев" width={52} height={64} format="webp" quality={80} />
@@ -245,30 +235,30 @@ const ldJson = {
       <h2>Сколько стоит поездка в Оман</h2>
       <div class="om-money">
         <div>
-          <p class="om-big">от ${flightFrom} <span class="om-small om-dim">перелёт из Москвы, в одну сторону</span></p>
-          <p class="om-body">{typo('Прямой рейс есть: Oman Air из Шереметьево, в пути 6 часов 20 минут.')}</p>
+          <p class="om-big">≈ {money(week.known)} <span class="om-small om-dim">на неделю одному</span></p>
+          <p class="om-body">Оценка для экономной поездки без привязки к месяцу, курс на {rates.date.split('-').reverse().join('.')}. В расчёт не вошли {week.missing.join(', ').toLowerCase()}.</p>
           <div class="om-cta-row">
             <a class="om-btn" href={билеты} rel="sponsored nofollow noopener" target="_blank">Найти билеты</a>
           </div>
         </div>
         <div class="om-prices">
-          <div class="om-prow"><span>Перелёт, в одну сторону</span><span>от ${flightFrom}</span></div>
-          <div class="om-prow"><span>Жильё за ночь</span><span>от ${hotelFrom}</span></div>
-          <div class="om-prow"><span>Еда в день</span><span>от ${foodFrom}</span></div>
-          <div class="om-prow"><span>Неделя на одного</span><span>от ${weekTotal}</span></div>
+          <div class="om-prow"><span>Из Москвы и обратно</span><span>{money(week.flight)}</span></div>
+          <div class="om-prow"><span>Жильё за 7 ночей</span><span>{money(week.hotel)}</span></div>
+          <div class="om-prow"><span>Еда за 7 дней</span><span>{money(week.food)}</span></div>
+          <div class="om-prow"><span>Неделя на одного</span><span>≈ {money(week.known)}</span></div>
         </div>
       </div>
       <div class="om-money">
         <div>
           <h3>Жильё и страховка</h3>
-          <p class="om-body">{typo('В Салале в сезон муссона гостей из Залива много, номера разбирают заранее. Полис при въезде не требуют, но медицина в Омане платная.')}</p>
+          <p class="om-body">{typo('В Салале в сезон муссона гостей из Залива много, номера разбирают заранее. Проверьте условия отмены и сравните покрытие медицинских расходов в полисах.')}</p>
           <div class="om-cta-row">
             <a class="om-btn om-btn-ghost" href={жильё} rel="sponsored nofollow noopener" target="_blank">Смотреть отели в Маскате</a>
             <a class="om-btn om-btn-ghost" href={полис} rel="sponsored nofollow noopener" target="_blank">Собрать полис</a>
           </div>
         </div>
         <div class="om-prices">
-          <div class="om-prow"><span>Свой расчёт поездки</span><span><a href={priceIdx >= 0 ? `/calculator/?c=${priceIdx}` : '/calculator/'}>калькулятор</a></span></div>
+          <div class="om-prow"><span>Свой расчёт поездки</span><span><a href={week.href} data-journey-costs={journeyCosts(d, rates)}>калькулятор</a></span></div>
           <div class="om-prow"><span>Что взять с собой</span><span><a href="/packing/oman/">сборы в Оман</a></span></div>
           <div class="om-prow"><span>Поехать с гидом</span><span><a href={тур} rel="sponsored nofollow noopener" target="_blank">экскурсии в Омане на Sputnik8</a></span></div>
         </div>

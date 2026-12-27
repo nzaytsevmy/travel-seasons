@@ -4,7 +4,7 @@ import Layout from '../../../../layouts/Layout.astro';
 import Breadcrumbs from '../../../../components/Breadcrumbs.astro';
 import Footer from '../../../../components/Footer.astro';
 import NewsCompact from '../../../../components/NewsCompact.astro';
-import { newsUrl } from '../../../../data/news.js';
+import { newsUrl, addedAt, formatDateRu } from '../../../../data/news.js';
 import { activeNewsTopics, newsTopicRoutes, newsTopicUrl } from '../../../../data/news-topics.js';
 
 export async function getStaticPaths() {
@@ -17,9 +17,14 @@ export async function getStaticPaths() {
 const { topic, page, totalPages, items, topics, retired = false } = Astro.props;
 const title = `${topic.title}${page > 1 ? ` — страница ${page}` : ''}`;
 const url = `https://traveltribe.ru${newsTopicUrl(topic.slug, page)}`;
+const dates = items.map(item => addedAt(item));
+const first = dates.length ? formatDateRu(Math.min(...dates)) : '';
+const last = dates.length ? formatDateRu(Math.max(...dates)) : '';
+const description = page === 1 || !dates.length ? topic.description
+  : `${topic.title}. Публикации ${first === last ? 'за ' + first : 'с ' + first + ' по ' + last}. Страница ${page} из ${totalPages}.`;
 const ldJson = { '@context': 'https://schema.org', '@graph': [
   { '@type': 'CollectionPage', '@id': `${url}#page`, url, name: title,
-    description: topic.description, inLanguage: 'ru-RU',
+    description, inLanguage: 'ru-RU',
     author: { '@id': 'https://traveltribe.ru/#org' },
     ...(!retired ? { mainEntity: { '@id': `${url}#list` } } : {}) },
   ...(!retired ? [{ '@type': 'ItemList', '@id': `${url}#list`, itemListElement: items.map((entry, i) => ({
@@ -33,12 +38,12 @@ const ldJson = { '@context': 'https://schema.org', '@graph': [
   ] },
 ] };
 ---
-<Layout title={title} description={topic.description} canonical={url} ldJson={ldJson} noindex={retired}>
+<Layout title={title} description={description} canonical={url} ldJson={ldJson} noindex={retired}>
   <Breadcrumbs crumbs={[{ label: 'Новости', href: '/novosti/' }, { label: title }]} />
   <main id="main" class="nvt">
     <header>
       <h1>{title}</h1>
-      <p>{topic.description}</p>
+      <p>{description}</p>
       <p class="nvt-byline">
         <a href="/">Редакция TravelTribe</a> ·
         <a href="https://t.me/traveltriberu" target="_blank" rel="noopener">@traveltriberu</a>

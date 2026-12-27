@@ -5,7 +5,9 @@ import Layout from '../layouts/Layout.astro';
 import Footer from '../components/Footer.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 import { Image } from 'astro:assets';
-import { DIRECTIONS } from '../data/directions.js';
+import { planningDirections } from '../utils/planning-directions.js';
+import { MONTHS as tripMonths } from '../data/directions.js';
+const DIRECTIONS = planningDirections();
 import { PRICES } from '../data/prices.js';
 import { VISA_DETAILS } from '../data/visa-details.js';
 import { createDestinationRows, directionForMonth } from '../utils/destination-selection.js';
@@ -24,7 +26,7 @@ const groupOrder = GROUP_ORDER.filter(g => grouped[g]).concat(Object.keys(groupe
 const rates = await getBudgetRates();
 const tierOf = (t) => (t < 100000 ? 'low' : t <= 200000 ? 'mid' : 'high');
 const fmt = (n) => n.toLocaleString('ru-RU');
-const VISA_LABEL = { free: 'Без визы', evisa: 'eVisa', required: 'Виза' };
+
 const BUDGET_LABEL = { low: '$', mid: '$$', high: '$$$' };
 const VIBE_RU = { beach: 'К морю', swim: 'Купаться', mountains: 'Горы', city: 'Город', nature: 'Природа' };
 const VIBE_MAP = { beach:'beach', mountain:'mountains', altitude:'mountains', ski:'mountains', city:'city', culture:'city', food:'city', jungle:'nature', safari:'nature', dive:'nature', desert:'nature', photo:'nature' };
@@ -107,14 +109,17 @@ const ldJson = {
     {/* ─── Панель фильтров ─── */}
     <section class="cfilters" role="search" aria-label="Подбор направления">
       <div class="cf-search">
-        <input type="search" id="catSearch" placeholder="Поиск страны: Япония, Турция, Бали…" autocomplete="off" aria-label="Поиск страны" />
+        <input type="search" id="catSearch" placeholder="Страна или город" autocomplete="off" aria-label="Поиск страны или города" />
         <button type="button" id="catSearchClear" class="cf-clear" aria-label="Очистить" hidden>×</button>
       </div>
       <div class="cf-row"><span class="cf-lbl">Виза</span><div class="cf-opts" data-g="visa">
-        <button type="button" class="cf-t" data-v="free_evisa">Без визы или eVisa</button>
+        <button type="button" class="cf-t" data-v="free_evisa">Без визы или онлайн</button>
         <button type="button" class="cf-t" data-v="free">Без визы <i data-visa-count="free">{stats.free}</i></button>
-        <button type="button" class="cf-t" data-v="evisa">eVisa <i data-visa-count="evisa">{stats.evisa}</i></button>
-        <button type="button" class="cf-t" data-v="required">Виза <i data-visa-count="required">{stats.required}</i></button>
+        <button type="button" class="cf-t" data-v="evisa">Онлайн <i data-visa-count="evisa">{stats.evisa}</i></button>
+        <button type="button" class="cf-t" data-v="required">Виза заранее <i data-visa-count="required">{stats.required}</i></button>
+        <button type="button" class="cf-t" data-v="domestic">По России</button>
+        <button type="button" class="cf-t" data-v="arrival">По прибытии</button>
+        <button type="button" class="cf-t" data-v="route">Особые маршруты</button>
       </div></div>
       <div class="cf-row"><label class="cf-lbl" for="catMaxBudget">Бюджет недели</label>
         <select class="cf-sel" id="catMaxBudget" aria-label="Бюджет на неделю"><option value="0">Любой бюджет</option><option value="100000">До 100 000 ₽</option><option value="200000">До 200 000 ₽</option></select>
@@ -127,7 +132,7 @@ const ldJson = {
         <button type="button" class="cf-t" data-v="nature">Природа</button>
       </div></div>
       <div class="cf-row"><span class="cf-lbl">Сезон</span>
-        <select id="catMonth" class="cf-sel" aria-label="Месяц поездки">
+        <select id="catMonth" data-months={tripMonths.map(m => m.slug).join(",")} class="cf-sel" aria-label="Месяц поездки">
           <option value="0">любой месяц</option>
           {MONTHS.map((m, i) => <option value={i + 1}>{m}</option>)}
         </select>
@@ -175,11 +180,12 @@ const ldJson = {
           <span class="cd-body">
             <a class="cd-name" href={`/${c.slug}/`}>{c.nom}</a>
             <span class="cd-meta">
-              <span class={`cd-visa cd-visa--${c.visa}`}>{VISA_LABEL[c.visa]}</span>
+              <span class={`cd-visa cd-visa--${c.visa}`}>{c.entryLabel}</span>
               {c.season && <span class="cd-season">{c.season}</span>}
             </span>
+            <a class="cd-trip" hidden>Погода и маршрут</a>
             <span class="cd-water" hidden></span>
-            <a class="cd-price" href={c.calcUrl}>{c.budgetRub === null ? `≈ ${fmt(c.knownBudget)} ₽ без ${c.budgetExclusions}` : `≈ ${fmt(c.budgetRub)} ₽ / неделя`}</a>
+            <a class="cd-price" href={c.calcUrl}>{c.expeditionHref ? 'Бюджет экспедиции' : c.budgetRub === null ? `≈ ${fmt(c.knownBudget)} ₽ без ${c.budgetExclusions}` : `≈ ${fmt(c.budgetRub)} ₽ / неделя`}</a>
           </span>
         </article>
       ))}
@@ -187,7 +193,7 @@ const ldJson = {
 
     <footer class="cat-colophon">
       <p><a href="/about/">Никита Зайцев</a> — семь континентов, 60+ стран. Где был лично, видно из текста гайдов.</p>
-      <p class="cat-colophon-date">Май 2026 · обновляется раз в 4–6 недель · канал <a href="https://t.me/traveltriberu" target="_blank" rel="noopener">@traveltriberu</a></p>
+      <p class="cat-colophon-date">Курс для расчётов на {rates.date.split("-").reverse().join(".")} · канал <a href="https://t.me/traveltriberu" target="_blank" rel="noopener">@traveltriberu</a></p>
     </footer>
   </main>
 
@@ -254,6 +260,8 @@ const ldJson = {
   .cd-visa { font-size: .64rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
   .cd-visa--free { color: var(--gold); } .cd-visa--evisa { color: var(--text); } .cd-visa--required { color: var(--text-faint); }
   .cd-season { font-size: .78rem; color: var(--text-faint); }
+  .cd-trip[hidden], .cd[hidden] { display: none !important; }
+  .cd-trip { display: flex; align-items: center; min-height: 44px; font-size: .9rem; color: inherit; text-decoration: underline; text-underline-offset: .2em; }
   .cd-price { display: block; font-size: .96rem; font-weight: 700; color: var(--text); margin-top: .15rem; }
 
   @media (max-width: 559px) {

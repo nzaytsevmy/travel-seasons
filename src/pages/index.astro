@@ -5,7 +5,8 @@ import Footer from '../components/Footer.astro';
 import HomeDestinationCard from '../components/HomeDestinationCard.astro';
 import { Image, getImage } from 'astro:assets';
 import { getCollection } from '../data/collections';
-import { DIRECTIONS } from '../data/directions.js';
+import { MONTHS as tripMonths } from '../data/directions.js';
+import { planningDirections } from '../utils/planning-directions.js';
 import { withHomeSeasonCaptions } from '../data/home-season-captions.js';
 import { PRICES } from '../data/prices.js';
 import { VISA_DETAILS } from '../data/visa-details.js';
@@ -22,7 +23,7 @@ import heroMobileCover from '../assets/destinations/georgia-mobile.png';
 const heroMobile = await getImage({ src: heroMobileCover, widths: [480, 800, 960, 1088, 1200], format: 'webp', quality: 64 });
 const photoFiles = import.meta.glob('../content/blog/_images/**/*.{jpg,jpeg,webp}', { import: 'default' });
 const rates = await getBudgetRates();
-const rows = withHomeSeasonCaptions(createDestinationRows(DIRECTIONS, PRICES, VISA_DETAILS, rates, ACTIVITY_TAGS, climateChart));
+const rows = withHomeSeasonCaptions(createDestinationRows(planningDirections(), PRICES, VISA_DETAILS, rates, ACTIVITY_TAGS, climateChart));
 const month = moscowMonth();
 const state = { m: month, max_budget: 0, visa: 'any', vibe: '' };
 const photoCache = new Map();
@@ -91,9 +92,9 @@ const clientData = JSON.stringify({ rows, pools, reserved, month }).replace(/</g
       </a>
       <nav class="hero-nav" aria-label="Разделы TravelTribe">
         <ul class="vlist">
-          <li class="vi"><a href="/visa/"><span class="vi-l">Визы РФ</span></a></li>
+          <li class="vi"><a href="/visa/"><span class="vi-l">Документы</span></a></li>
           <li class="vi"><a href="/seasons/"><span class="vi-l">Когда ехать</span></a></li>
-          <li class="vi"><a href="/calculator/"><span class="vi-l">Цена с перелётом</span></a></li>
+          <li class="vi"><a href="/calculator/"><span class="vi-l">Бюджет поездки</span></a></li>
           <li class="vi"><a href="/trips/"><span class="vi-l">Поездки</span></a></li>
           <li class="vi"><a href="/packing/"><span class="vi-l">Чек-листы</span></a></li>
           <li class="vi"><a href="/countries/"><span class="vi-l">70+ направлений</span></a></li>
@@ -104,6 +105,11 @@ const clientData = JSON.stringify({ rows, pools, reserved, month }).replace(/</g
 
   <section class="wrap journal-section jr" id="recommendations" aria-labelledby="seasonTitle">
     <header class="section-head"><div><h2 id="seasonTitle">Куда ехать в <span data-home-month>{MONTHS_PREP[month]}</span></h2></div><a id="homeCatalog" href={catalogHref(state)}>Все подходящие направления</a></header>
+    <div class="home-month-picker">
+      <label for="homeMonth">Месяц отпуска</label>
+      <select id="homeMonth">{tripMonths.map((m,i) => <option value={i+1} selected={month === i+1} data-month={m.slug}>{m.nom}</option>)}</select>
+      <a href={`/trips/${tripMonths[month-1].slug}/`} id="homeMonthGuide">Все поездки на этот месяц</a>
+    </div>
     <p class="home-load-error" id="homeLoadError" role="status" hidden>Не удалось применить условия. <a href="/countries/">Открыть каталог с выбранными условиями</a></p>
     <p class="budget-basis">Цены за неделю на одного с перелётом из Москвы.</p>
     <p id="homeResultCount" class="selection-summary" role="status" aria-live="polite">{formatRecommendationCount(collections.recommendations.length)} · хороший или пиковый сезон</p>
@@ -159,6 +165,9 @@ html[data-journal].home-photo-pending #main .home-card .home-card-photo img{disp
 .sw.journal{--paper:#f4f5f7;--ink:#15171a;--mid:#555b64;--blue:#1d40ae;background:var(--paper);color:var(--ink);font-family:var(--ff-body,'Golos Text Variable','Golos Text',sans-serif);line-height:1.45}
 .journal *{box-sizing:border-box}.journal .wrap{max-width:1280px;margin-inline:auto;padding-inline:clamp(16px,3.5vw,48px)}
 .journal :is(h1,h2,h3){font-family:var(--ff-head,'Old Standard TT',Georgia,serif);color:var(--ink);font-weight:400;margin:0;line-height:1.1}.journal h2{scroll-margin-top:80px;font-size:clamp(30px,3.6vw,48px)}.journal h3{font-size:clamp(22px,2.1vw,30px)}
+.home-month-picker{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1rem;margin-block:.7rem;font-size:1rem}
+.home-month-picker select{min-height:44px;border:none;border-bottom:1px solid currentColor;color:inherit;font:inherit;background:transparent;padding:.4rem}
+.journal .home-month-picker a{display:inline-flex;min-height:44px;align-items:center;text-decoration:underline;text-underline-offset:.25em}
 .journal a{color:inherit;text-decoration:none}.journal a:focus-visible,.journal :is(button,select):focus-visible{outline:2px solid var(--blue);outline-offset:4px}.journal :is(button,select){font:inherit;color:var(--ink);border-radius:0}
 .journal img{display:block;max-width:100%;filter:grayscale(.06) contrast(1.02)}
 
