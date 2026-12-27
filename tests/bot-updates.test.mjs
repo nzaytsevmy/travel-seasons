@@ -397,3 +397,11 @@ test('pilot uses the same exact content and full check sets, including the aggre
     }
   }
 });
+
+test('queued pilot expires before merge even when all exact checks pass',async()=>{
+  const f=pilot();
+  await runCheckedController({github:f.github,context:f.context,deadline:Date.now()-1,
+    core:{info:()=>{},setFailed:msg=>f.errors.push(msg)}});
+  assert.match(f.errors[0],/expired/);
+  assert.ok(!f.calls.some(c=>['merge','dispatch'].includes(c.kind)));
+});

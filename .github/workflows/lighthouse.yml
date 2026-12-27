@@ -73,6 +73,10 @@ jobs:
     name: ${{ matrix.preset }} (${{ matrix.shard }}/8)
     steps:
       - uses: actions/checkout@v4
+        # PR 1002: a stalled Git transfer took an hour to fail before testing.
+        env:
+          GIT_HTTP_LOW_SPEED_LIMIT: '1024'
+          GIT_HTTP_LOW_SPEED_TIME: '180'
         with:
           fetch-depth: 0
           # Полная история нужна дате актуальности (она считается по git log).
