@@ -1,0 +1,36 @@
+name: Recover interrupted CI
+on:
+  workflow_run:
+    workflows: [Build, Content Gate, Lighthouse CI, Visual Regression, secret-scan, Required PR checks, Deploy to REG.RU]
+    types: [completed]
+
+# Dispatch a retry only from trusted main. No candidate checkout, cache or artifact.
+permissions:
+  actions: write
+  contents: read
+  pull-requests: read
+  checks: read
+
+concurrency:
+  group: recover-ci-${{ github.event.workflow_run.head_sha }}
+  queue: max
+  cancel-in-progress: false
+
+jobs:
+  recover:
+    if: >-
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      ((github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt == 1) ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.run_attempt == 2))
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: scripts
+      - name: Qualify the incident and request at most one native retry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci-recovery.mjs

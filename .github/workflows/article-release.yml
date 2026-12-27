@@ -1,0 +1,63 @@
+name: Authorized article release
+on:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 'Одна заранее разрешённая заявка пилота'
+        type: string
+        required: true
+      article_head:
+        description: 'Полный SHA согласованной статьи'
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  wait-for-ci:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 125
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: scripts
+      - name: Wait for the native gate without occupying the merge queue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci-recovery.mjs
+
+  publish:
+    needs: wait-for-ci
+    if: github.run_attempt == 1
+    concurrency:
+      group: auto-merge-main
+      queue: max
+      cancel-in-progress: false
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+      checks: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: scripts
+      - uses: actions/github-script@v7
+        with:
+          retries: 0
+          script: |
+            const {pathToFileURL} = require('node:url');
+            const {runCheckedController} = await import(pathToFileURL(
+              `${process.env.GITHUB_WORKSPACE}/scripts/checked-pr-controller.mjs`));
+            await runCheckedController({github, context, core});
