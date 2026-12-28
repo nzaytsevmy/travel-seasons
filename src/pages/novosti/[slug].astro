@@ -30,10 +30,12 @@ export async function getStaticPaths() {
   const topics = activeNewsTopics(all);
   // Порядок тот же, что в ленте: он же задаёт «предыдущую / следующую».
   // Архивная заметка сохраняет прежний адрес и соседей в месячном архиве.
+  const now = Date.now();
   const sorted = feedEntries(all, undefined, { includeArchived: true });
-  return sorted.map((entry, i) => ({
+  const visible = sorted.filter(e => !e.data.archived && addedAt(e) <= now);
+  return sorted.map((entry) => ({
     params: { slug: entry.slug },
-    props: { entry, related: relatedNews(all, entry), around: [sorted[i - 1], sorted[i + 1]].filter(Boolean), topics },
+    props: { entry, related: relatedNews(all, entry), around: visible.filter(e => e.slug !== entry.slug).slice(0, 2), topics },
   }));
 }
 
@@ -51,7 +53,10 @@ const iso = (x) => new Date(x).toISOString().slice(0, 10);
 // направлением сайта она быть не обязана — ссылку даём только на существующие.
 const geography = newsGeography(entry);
 const dirs = geography.directions;
-const guides = dirs.flatMap((dir) => (dir.relatedPosts ?? []).slice(0, 2).map((p) => ({ ...p, dir })));
+const guides = [...new Map(dirs.flatMap(dir =>
+  (dir.relatedPosts ?? []).slice(0, 2).map(p => [p.slug, p])
+)).values()];
+const newer = related.find(e => e.data.topic === d.topic && addedAt(e) > addedAt(entry));
 
 const cover = pickNewsImage(d, entry.slug, 0);
 const coverNote = newsPhotoCaption(d, newsImageNote(d));
@@ -141,6 +146,10 @@ const ldJson = {
         </figure>
       )}
 
+      {(newer || d.archived) && <aside class="nvp-context">
+        {d.archived && <p>Это архивная публикация. Перед поездкой проверьте, действуют ли описанные условия.</p>}
+        {newer && <p>Позже по этой теме, {formatDateRu(addedAt(newer))} — <a href={newsUrl(newer)}>{newer.data.title}</a></p>}
+      </aside>}
       <div class="nvp-body"><Content /></div>
     </article>
 
@@ -152,11 +161,10 @@ const ldJson = {
             <li>{place.href ? <a href={place.href}>{place.label}: статьи и маршруты</a> : place.label}</li>
           ))}
           {dirs.map((dir) => (
-            <li><a href={`/${dir.slug}/`}>{dir.cases.nom}: сезоны, виза и бюджет</a></li>
+            <li><a href={`/${dir.slug}/`}>{dir.cases.nom}: когда ехать и как спланировать поездку</a></li>
           ))}
-          {/* Падеж берём тот же, что на хабах: «Виза в Бразилию», а не «Виза Бразилии». */}
           {dirs.map((dir) => (
-            <li><a href={`/visa/${dir.slug}/`}>Виза {dir.cases.vP}: что нужно и сколько стоит</a></li>
+            <li><a href={`/visa/${dir.slug}/`}>{dir.cases.nom} — {dir.domestic ? 'документы для поездки по России' : 'документы и условия въезда'}</a></li>
           ))}
           {guides.map((p) => (
             <li><a href={`/blog/${p.slug}/`}>{p.title}</a></li>
@@ -168,8 +176,8 @@ const ldJson = {
     <section class="nvp-section">
       <h2>{related.length ? 'Об этом направлении' : 'Ещё из ленты'}</h2>
       <ul class="nvp-links">
-        {(related.length ? related : around).map((e) => (
-          <li><a href={newsUrl(e)}>{e.data.title}</a></li>
+        {(related.length ? related : around).filter(e => e.slug !== newer?.slug).map((e) => (
+          <li><a href={newsUrl(e)}><time datetime={iso(addedAt(e))}>{formatDateRu(addedAt(e))}</time>{e.data.title}</a></li>
         ))}
         {topicPage && <li><a href={newsTopicUrl(topicPage.slug)}>{topicPage.title}</a></li>}
         <li><a href="/novosti/">Все новости путешествий</a></li>
@@ -214,6 +222,9 @@ const ldJson = {
   .nvp-section { border-top: 1px solid var(--line-strong, var(--line)); padding-top: 1.6rem; margin-top: 2.4rem; }
   .nvp-section h2 { font-size: 1.35rem; margin: 0 0 .7rem; scroll-margin-top: 80px; }
   .nvp-links { list-style: none; margin: 0; padding: 0; }
-  .nvp-links li { padding: .6rem 0; border-bottom: 1px solid var(--line); font-size: .98rem; }
-  .nvp-links a { color: var(--gold); text-decoration: underline 1px var(--gold); text-underline-offset: .22em; }
+  .nvp-context { border-left: 2px solid var(--gold); padding-left: 1rem; margin-block: 1.5rem; line-height: 1.55; }
+  .nvp-context a { color: var(--gold); text-underline-offset: .2em; }
+  .nvp-links time { display: block; color: var(--text-dim); font-size: .92rem; margin-bottom: .2rem; }
+  .nvp-links li { border-bottom: 1px solid var(--line); font-size: .98rem; }
+  .nvp-links a { display: block; min-height: 44px; padding: .7rem 0; color: var(--gold); text-decoration: underline 1px var(--gold); text-underline-offset: .22em; }
 </style>

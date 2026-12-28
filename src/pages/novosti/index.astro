@@ -44,7 +44,7 @@ const full = fresh.slice(0, FULL_ON_FEED);
 const rest = fresh.slice(FULL_ON_FEED);
 
 const url = 'https://traveltribe.ru/novosti/';
-const title = 'Новости путешествий 2026: визы, перелёты, события';
+const title = 'Новости путешествий — визы, перелёты и события по странам';
 const description = 'Новости путешествий: правила въезда и визы, перелёты и транспорт, фестивали, выставки и природа. Что изменилось и когда.';
 
 const lastModified = latestFeedModified(fresh);
@@ -108,6 +108,13 @@ const ldJson = {
       </nav>
     </header>
 
+    <section class="nv-search" role="search" aria-label="Поиск новостей" hidden>
+      <label for="newsQuery">Поиск по стране, теме и дате публикации</label>
+      <input type="search" id="newsQuery" placeholder="Например, Турция или транспорт" autocomplete="off" maxlength="120" />
+      <p role="status"></p>
+      <ol></ol>
+      <button type="button" hidden>Показать ещё</button>
+    </section>
     {full.length > 0 ? (
       <ol class="nv-list">
         {full.map((entry, i) => <NewsItem entry={entry} index={i} />)}
@@ -177,7 +184,21 @@ const ldJson = {
   <Footer />
 </Layout>
 
+<script>
+  import { initNewsSearch } from '../../scripts/news-search.js';
+  initNewsSearch();
+  document.addEventListener('astro:page-load',initNewsSearch);
+</script>
 <style>
+  .nv-search { margin: 1rem 0 2rem; }
+  .nv-search label { display: block; font-weight: 700; line-height: 1.4; }
+  .nv-search input { width: 100%; border: 0; border-bottom: 1px solid currentColor; background: transparent; color: inherit; font: inherit; font-size: 1rem; min-height: 48px; }
+  .nv-search button { font: inherit; color: var(--gold); background: transparent; border: 0; text-decoration: underline; min-height: 44px; padding: 0; cursor: pointer; }
+  .nv-search ol { padding: 0; list-style: none; }
+  .nv-search :global(li) { border-top: 1px solid var(--line); padding-top: .7rem; }
+  .nv-search :global(span) { display: block; font-size: .82rem; color: var(--text-dim); }
+  .nv-search :global(a) { display: flex; align-items: center; min-height: 44px; color: inherit; text-decoration: underline; text-underline-offset: .2em; line-height: 1.5; padding: .25rem 0; }
+  .nv-search :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   .nv { max-width: 780px; margin: 0 auto; padding: 0 var(--gutter, 16px) 4rem; }
 
   .nv-head { padding-bottom: 1.6rem; }

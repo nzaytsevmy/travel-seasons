@@ -1,3 +1,4 @@
+import { MONTHS_PREP } from '../utils/destination-selection.js';
 import { swimmingGroups, SWIM_MIN_C, readSelection, normalizeSelection, selectDestinations, directionForMonth, selectionParams, destinationCountWord } from '../utils/destination-selection.js';
 const initialized = new WeakSet();
 // Эти списки зависят от фильтров. В исходной странице каталога ещё нет результатов.
@@ -70,8 +71,15 @@ function init() {
       const r = directionForMonth(row, state.m);
       c.dataset.budget = r.budget ?? '';
       const a = c.querySelector('.cd-price');
-      a.textContent = `≈ ${(r.budget ?? r.knownBudget).toLocaleString('ru-RU')} ₽ ${r.budget === null ? 'без ' + r.budgetExclusions : '/ неделя'}`;
+      a.textContent = r.expeditionHref ? 'Бюджет экспедиции' : `≈ ${(r.budget ?? r.knownBudget).toLocaleString('ru-RU')} ₽ ${r.budget === null ? 'без ' + r.budgetExclusions : '/ неделя'}`;
       a.href = r.calcUrl;
+      const trip = c.querySelector('.cd-trip');
+      trip.hidden = !state.m;
+      if (state.m) {
+        const slug = month.dataset.months.split(',')[state.m-1];
+        trip.href = `/trips/${slug}/${row.slug}/`;
+        trip.textContent = 'Погода в ' + MONTHS_PREP[state.m];
+      } else trip.removeAttribute('href');
       const badge = c.querySelector('.cd-sq');
       badge.hidden = !state.m || swim;
       const season = c.querySelector('.cd-season');

@@ -79,8 +79,8 @@ const ldJson = {
 <Layout
   deferBelowFoldPhotos
   deferSupplementaryFonts
-  title="Блог TravelTribe — опыт и маршруты"
-  description="Личный опыт поездок: Япония, Африка, Бали, Новая Зеландия. Цены, маршруты, лайфхаки для путешественников из России."
+  title="Путеводители и маршруты — блог TravelTribe"
+  description="Найдите маршрут по стране или городу. Как спланировать пересадку, выбрать жильё, собрать документы и рассчитать расходы на поездку."
   preloadImageSrcset={topPhoto?.srcSet.attribute}
   preloadImageSizes={coverSizes}
   preloadImageType="image/webp"
@@ -98,6 +98,19 @@ const ldJson = {
       <h1>Блог <em>путешественника</em></h1>
       <p class="blog-lead">{allPosts.length} {postWord} о маршрутах, сезонах и расходах в поездке.</p>
     </header>
+
+    <section class="guide-finder" hidden role="search" aria-label="Поиск в блоге">
+      <label for="guideQuery">Страна, город или вопрос</label>
+      <div class="guide-line">
+        <input id="guideQuery" type="search" maxlength="120" autocomplete="off" placeholder="Например, пересадка в Пекине" />
+        <button id="guideReset" type="button" hidden>Сбросить</button>
+      </div>
+      <div class="guide-ideas">
+        {['Пересадка','Виза','Что привезти','Жильё'].map(term => <button type="button" data-topic={term}>{term}</button>)}
+      </div>
+      <p role="status" id="guideCount"></p>
+      <p id="guideEmpty" hidden>Попробуйте название города или страны. Ещё можно открыть <a href="/countries/">каталог направлений</a> или <a href="/visa/">справочник по документам</a>.</p>
+    </section>
 
     {topTags.length > 0 && (
       <nav class="tag-filter" aria-label="Темы блога">
@@ -119,7 +132,7 @@ const ldJson = {
     )}
 
     {featured && (
-      <section class="featured-section">
+      <section class="featured-section" data-guide={featured.data.tags.join(" ")}>
         <div class="section-label">Свежее</div>
         <a href={`/blog/${featured.slug}/`} class="featured-card" data-astro-prefetch="hover">
           <div class="featured-img">
@@ -155,7 +168,7 @@ const ldJson = {
         <div class="section-label">Ещё статьи</div>
         <div class="posts-grid" data-count={rest.length + (rest.length % 2 === 0 ? 0 : 1)}>
           {rest.map(post => (
-            <a href={`/blog/${post.slug}/`} class="post-card" data-astro-prefetch="hover">
+            <a href={`/blog/${post.slug}/`} class="post-card" data-guide={post.data.tags.join(" ")} data-astro-prefetch="hover">
               <div class="post-thumb">
                 <Image
                   src={post.data.coverImage}
@@ -197,7 +210,62 @@ const ldJson = {
   <Footer />
 </Layout>
 
+<script>
+  import { matchesGuide, searchText } from '../../utils/guide-search.js';
+  function initGuides() {
+    const root = document.querySelector<HTMLElement>('.guide-finder');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = 'true';
+    const input = root.querySelector<HTMLInputElement>('#guideQuery')!;
+    const reset = root.querySelector<HTMLButtonElement>('#guideReset')!;
+    const entries = Array.from(document.querySelectorAll<HTMLElement>('[data-guide]'), node => ({
+      node, text: searchText([node.dataset.guide, node.querySelector('h2,h3')?.textContent,
+        node.querySelector('.featured-desc,.post-desc')?.textContent].join(' ')),
+    }));
+    function update() {
+      const active = Boolean(searchText(input.value));
+      let count = 0;
+      let secondary = 0;
+      for (const {node,text} of entries) {
+        node.hidden = !matchesGuide(text, input.value);
+        if (node.hidden) continue;
+        count++;
+        if (node.classList.contains('post-card')) secondary++;
+      }
+      reset.hidden = !input.value;
+      root!.querySelector<HTMLElement>('#guideCount')!.textContent = active ? 'Найдено материалов — ' + count : '';
+      root!.querySelector<HTMLElement>('#guideEmpty')!.hidden = count > 0;
+      document.querySelectorAll<HTMLElement>('.blog-wrap .promo-card,.blog-wrap .tag-filter,.more-section .section-label').forEach(el => el.hidden = active);
+      const section = document.querySelector<HTMLElement>('.more-section');
+      if (section) section.hidden = secondary === 0;
+    }
+    input.addEventListener('input', update);
+    root.querySelectorAll<HTMLButtonElement>('[data-topic],#guideReset').forEach(button => {
+      button.addEventListener('click', () => {
+        input.value = button.dataset.topic || '';
+        update();
+        input.focus();
+      });
+    });
+    root.hidden = false;
+    update();
+  }
+  initGuides();
+  document.addEventListener('astro:page-load', initGuides);
+</script>
+
 <style>
+.blog-wrap [hidden] { display: none !important; }
+.guide-finder { margin: 0 0 1.5rem; }
+.guide-finder label { font-size: .9rem; font-weight: 700; }
+.guide-line { display: flex; gap: .8rem; align-items: center; border-bottom: 1px solid var(--ink); }
+.guide-line input { flex: 1; min-width: 0; font: inherit; font-size: 1rem; padding: .7rem 0; border: 0; background: transparent; color: inherit; min-height: 48px; }
+.guide-ideas { display: flex; flex-wrap: wrap; column-gap: 1.25rem; }
+.guide-finder button, .guide-finder a { color: inherit; font: inherit; font-size: .95rem; text-decoration: underline; text-underline-offset: .25em; }
+.guide-finder button { cursor: pointer; background: transparent; border: 0; padding: 0; min-height: 44px; }
+.guide-finder :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.guide-finder p { line-height: 1.55; }
+
 /* ── Layout ── */
 .blog-wrap { max-width: var(--container-wide, 1200px); margin: 0 auto; padding: var(--space-10, 2.5rem) var(--container-edge, 2rem) var(--space-16, 6rem); }
 

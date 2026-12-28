@@ -5,32 +5,26 @@
 import Layout from '../layouts/Layout.astro';
 import Footer from '../components/Footer.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
-import { DIRECTIONS } from '../data/directions.js';
-import { getVisaDetails } from '../data/visa-details.js';
-import { DATA_UPDATED } from '../data/meta.js';
+import { MONTHS } from '../data/directions.js';
+import { planningDirections } from '../utils/planning-directions.js';
+import { getVisaCatalogueEntry } from '../data/entry-requirements.js';
+import { VISA_CATALOGUE_CHECKED_AT } from '../data/visa-catalogue.js';
+import { getBudgetRates } from '../utils/budget-rates.js';
+import { planFor, money } from '../utils/route-plan.js';
+const DIRECTIONS = planningDirections();
+const rates = await getBudgetRates();
 
 const url = 'https://traveltribe.ru/bezviz/';
 const monthIdx = new Date().getMonth();
 const MONTH_RU = ['январе','феврале','марте','апреле','мае','июне','июле','августе','сентябре','октябре','ноябре','декабре'][monthIdx];
 
-// РФ-направления и «по внутреннему паспорту» — отдельная витрина
-const NO_FOREIGN_PASSPORT = ['abkhazia', 'armenia', 'kazakhstan', 'kyrgyzstan'];
 const rfHome = DIRECTIONS.filter(d => d.domestic);
-
 const free = DIRECTIONS.filter(d => d.visa === 'free' && !d.domestic);
 const rank = { P: 0, G: 1, O: 2, B: 3, X: 4 };
 const rows = free
-  .map(d => ({ d, v: getVisaDetails(d.slug) || {}, season: d.r?.[monthIdx] || 'O' }))
-  .sort((a, b) => (rank[a.season] ?? 2) - (rank[b.season] ?? 2) || a.d.cases.nom.localeCompare(b.d.cases.nom, 'ru'));
-
-const noPassport = NO_FOREIGN_PASSPORT
-  .map(slug => DIRECTIONS.find(d => d.slug === slug))
-  .filter(Boolean)
-  .map(d => ({ d, v: getVisaDetails(d.slug) || {} }));
-
-const BUDGET_LABEL = { low: 'бюджетно', mid: 'средний', high: 'дорого' };
-const SEASON_LABEL = { P: 'пик сезона', G: 'хороший сезон' };
-
+  .map(d => ({ d, entry: getVisaCatalogueEntry(d), plan: planFor(d,rates,monthIdx+1), season: d.r[monthIdx] }))
+  .sort((a,b) => rank[a.season] - rank[b.season] || a.plan.known - b.plan.known);
+const SEASON_LABEL = { P: 'Пик сезона', G: 'Хороший сезон', O: 'Можно ехать', B: 'Не лучший месяц', X: 'Вне сезона' };
 const seasonNowCount = rows.filter(r => r.season === 'P' || r.season === 'G').length;
 
 // Русское склонение: 41 направление / 42 направления / 45 направлений
@@ -40,34 +34,20 @@ const plural = (n, one, few, many) => {
   if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
   return many;
 };
-const total = free.length + rfHome.length;
+const total = rows.length;
 const totalWord = plural(total, 'направление', 'направления', 'направлений');
 
 const faqs = [
-  {
-    q: 'Сколько стран пускают россиян без визы в 2026 году?',
-    a: `В 2026 году россиянам открыто 114 направлений без визы. На этой странице — ${total} из них: те, которые я разобрал детально, с ценами, сезонами и гайдами.`,
-  },
-  {
-    q: 'Куда можно поехать вообще без загранпаспорта?',
-    a: 'По внутреннему паспорту РФ пускают Абхазия, Казахстан и Киргизия, а в Армению — при въезде через аэропорт. Плюс вся Россия: Карелия, Камчатка и другие направления внутри страны.',
-  },
-  {
-    q: 'Что значит «безвиз» на практике?',
-    a: 'Виза не оформляется заранее: на границе ставят штамп (или не ставят вовсе) и пускают на ограниченный срок — от 14 до 365 дней в зависимости от страны. Паспорт обычно должен действовать ещё 3–6 месяцев после поездки, могут спросить обратный билет и бронь жилья.',
-  },
-  {
-    q: 'Нужна ли страховка, если виза не нужна?',
-    a: 'Для въезда — почти нигде, но есть исключения: Грузия с 1 января 2026 требует полис на сумму не ниже 30 000 лари, это около 969 тысяч рублей. И везде без исключения лечение без полиса — за свой счёт.',
-  },
-  {
-    q: 'Визовые правила меняются?',
-    a: `Да, регулярно — в обе стороны: Саудовская Аравия открыла безвиз с 11 мая 2026, а Черногория, наоборот, с 1 ноября 2026 года вводит визы для россиян — решение принято 23 июля 2026 года.`,
-  },
+  { q: 'Нужно ли что-то оформлять до поездки без визы?',
+    a: 'Откройте правила для страны назначения и проверьте, нужны ли электронное разрешение, анкета или подтверждение проживания. Для пересадки отдельно уточните правила транзита.' },
+  { q: 'Как посчитать расходы на двоих?',
+    a: 'Выберите сумму рядом с направлением. Измените число путешественников и проверьте количество номеров и ночей. Добавьте трансфер, страховку и экскурсии.' },
+  { q: 'Как узнать, сколько дней можно провести в стране?',
+    a: 'В столбце «Источник» откройте официальные правила. Проверьте лимит одной поездки и общее число дней за период с учётом предыдущих визитов.' },
 ];
 
-const title = `Куда без визы россиянам в 2026: ${total} ${totalWord} с условиями`;
-const description = `Без визы россиянам в 2026: ${total} ${totalWord} с проверенными условиями — сколько дней можно быть, что спросят на границе и где хватит внутреннего паспорта.`;
+const title = total ? `Куда поехать без визы россиянам — ${total} ${totalWord}` : 'Где проверить безвизовый въезд для россиян';
+const description = 'Сравните сезон и расходы на неделю с вылетом из Москвы. Проверьте правила въезда по российскому паспорту, срок пребывания и разрешения до поездки.';
 
 const ldJson = {
   "@context": "https://schema.org",
@@ -79,7 +59,7 @@ const ldJson = {
       "name": title,
       "description": description,
       "inLanguage": "ru-RU",
-      "dateModified": `${DATA_UPDATED}T00:00:00+03:00`,
+      "dateModified": `${VISA_CATALOGUE_CHECKED_AT}T00:00:00+03:00`,
       "isPartOf": { "@id": "https://traveltribe.ru/#website" },
       "speakable": { "@type": "SpeakableSpecification", "cssSelector": ["h1", ".bv-lede"] }
     },
@@ -92,7 +72,7 @@ const ldJson = {
     },
     {
       "@type": "ItemList",
-      "name": "Безвизовые направления для россиян 2026",
+      "name": "Безвизовые направления для россиян",
       "numberOfItems": rows.length,
       "itemListElement": rows.map((r, i) => ({
         "@type": "ListItem",
@@ -117,57 +97,52 @@ const ldJson = {
   <main id="main" class="bv">
 
     <header class="bv-head">
-      <h1 class="bv-h1">Куда поехать без визы россиянам в 2026</h1>
-      <p class="bv-lede">В 2026 году россиян пускают без визы в <b>114 направлений</b> — <a href="https://www.atorus.ru/article/bezvizovye-strany-dlya-rossiyan-v-2026-godu-114-napravleniy-ot-gosudarstva-v-chetyrekh-polushariyakh-65811" rel="noopener" target="_blank">данные АТОР</a>. Здесь — <b>{total}</b>, которые я разобрал детально: сколько дней можно находиться, что спросят на границе и куда сезон прямо в {MONTH_RU}. У {seasonNowCount} из них сезон сейчас.</p>
+      <h1 class="bv-h1">Куда поехать без визы россиянам</h1>
+      <p class="bv-lede">В справочнике на {VISA_CATALOGUE_CHECKED_AT.split('-').reverse().join('.')} — {total} {totalWord} за границей. Из них в {MONTH_RU} хороший сезон или пик у {seasonNowCount}. Страны, где до вылета нужно получить отдельное разрешение, смотрите в разделе <a href="/visa/">«Оформление онлайн»</a>.</p>
       <p class="bv-byline">Собрал <a href="/about/">Никита Зайцев</a> · был на 7 континентах, 60+ стран</p>
     </header>
 
     <section class="bv-section">
-      <h2>Вообще без загранпаспорта</h2>
-      <p class="bv-answer">Четыре заграничных направления пускают по <b>внутреннему паспорту РФ</b> — плюс вся Россия, где загран не нужен по определению.</p>
+      <h2>Поездки по России</h2>
+      <p class="bv-note">Выберите регион, чтобы проверить документы для взрослого и ребёнка.</p>
       <ul class="bv-nopass">
-        {noPassport.map(({ d, v }) => (
-          <li>
-            <a href={`/${d.slug}/`}><b>{d.cases.nom}</b></a>
-            <span>{v.duration}{d.slug === 'armenia' ? ' · внутренний паспорт — только при въезде через аэропорт' : ''}{d.slug === 'abkhazia' ? ' · штамп не ставят' : ''}</span>
-          </li>
-        ))}
         <li>
-          <span class="bv-rf-list">{rfHome.map((d, i) => (<Fragment>{i > 0 ? ', ' : ''}<a href={`/${d.slug}/`}><b>{d.cases.nom}</b></a></Fragment>))} и вся Россия</span>
-          <span>паспорт РФ, никаких лимитов</span>
+          <span class="bv-rf-list">{rfHome.map((d, i) => (<Fragment>{i > 0 ? ', ' : ''}<a href={`/visa/${d.slug}/`}>{d.cases.nom}</a></Fragment>))}</span>
+          <span>по России без загранпаспорта</span>
         </li>
       </ul>
-      <p class="bv-note">Про главный «безпаспортный» хит — отдельный разбор: <a href="/blog/zagranpasport-v-abhaziyu-2026/">нужен ли загранпаспорт в Абхазию</a>.</p>
     </section>
 
     <section class="bv-section">
-      <h2>Все безвизовые направления: сроки и условия</h2>
-      <p class="bv-answer">Отсортировано по сезону: сверху — куда хорошо ехать в {MONTH_RU}. «Сколько дней» — максимальный срок без визы; условия — что реально происходит на границе.</p>
-
+      <h2>Сезон и бюджет в {MONTH_RU}</h2>
+      <p class="bv-answer">Сначала идут направления с лучшей погодой. В каждом сезоне первыми показаны поездки с меньшими расходами. Оценка на одного включает перелёт из Москвы туда и обратно, семь ночей, питание и известные сборы. Курс на {rates.date.split('-').reverse().join('.')}.</p>
+      <p class="bv-note"><a href="/countries/?visa=free">Выбрать другой месяц и ограничить бюджет</a></p>
+      {total === 0 && <p>Для списка нужна повторная проверка. <a href="/visa/">Открыть официальные источники по странам</a>.</p>}
+      {total > 0 && (
       <div class="bv-table-wrap">
         <table class="bv-table">
           <thead>
-            <tr><th>Направление</th><th>Сколько дней</th><th>Условия</th><th>Бюджет</th><th>Сезон в {MONTH_RU}</th></tr>
+            <tr><th>Направление</th><th>Документы</th><th>Источник</th><th>Неделя</th><th>Сезон в {MONTH_RU}</th></tr>
           </thead>
           <tbody>
-            {rows.map(({ d, v, season }) => (
+            {rows.map(({ d, entry, season, plan }) => (
               <tr>
                 <td data-label="Направление"><a href={`/${d.slug}/`}><b>{d.cases.nom}</b></a></td>
-                <td data-label="Сколько дней">{v.duration || '—'}</td>
-                <td data-label="Условия">{v.timing || 'штамп на границе'}</td>
-                <td data-label="Бюджет">{BUDGET_LABEL[d.budget] || '—'}</td>
-                <td data-label={`Сезон в ${MONTH_RU}`}>{SEASON_LABEL[season] ? <b class={`bv-season bv-season--${season}`}>{SEASON_LABEL[season]}</b> : <span class="bv-season-off">не сезон</span>}</td>
+                <td data-label="Документы"><a href={`/visa/${d.slug}/`}>{entry.label}</a></td>
+                <td data-label="Источник"><a href={entry.official} target="_blank" rel="noopener" aria-label={`Официальные правила — ${d.cases.nom}`}>Правила</a></td>
+                <td data-label="Неделя"><a href={plan.href}>≈ {money(plan.known)}</a></td>
+                <td data-label={`Сезон в ${MONTH_RU}`}><a href={`/trips/${MONTHS[monthIdx].slug}/${d.slug}/`}>{SEASON_LABEL[season]}</a></td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p class="bv-note">Сроки действия паспорта, обратные билеты и брони проверяют выборочно, но требования формально действуют — детали по каждой стране в <a href="/visa/">реестре виз</a> и на страницах направлений.</p>
+      )}
     </section>
 
     <section class="bv-section">
-      <h2>Что оформить до вылета, раз виза не нужна</h2>
-      <p class="bv-answer">Два пункта закрывают 90% проблем на месте: <b>страховка</b> (ОМС за границей не работает, а Грузия с 2026 требует полис на въезде) и <b>билеты, купленные заранее</b> — на границе могут спросить обратный.</p>
+      <h2>Перед покупкой билетов</h2>
+      <p class="bv-answer">Сверьте срок действия паспорта с требованиями страны назначения. Если летите с пересадкой, уточните, придётся ли забирать багаж и проходить паспортный контроль. Сравните условия страхования для всех стран маршрута.</p>
       <p class="bv-cta-row">
         <a class="aff-btn" href="https://cherehapa.tpk.mx/fkM7suze?erid=2VtzquZTwb5&sub_id=bezviz&u=https%3A%2F%2Fcherehapa.ru%2Ftravel%2F" rel="sponsored noopener" target="_blank">Собрать страховку под поездку</a>
         <a class="bv-aff" href="https://aviasales.tpk.mx/JCSPlC17?erid=2Vtzqxkn4LF&sub_id=bezviz&u=https%3A%2F%2Fwww.aviasales.ru%2F" rel="sponsored noopener" target="_blank">Сравнить билеты по 114 направлениям</a>
@@ -194,9 +169,9 @@ const ldJson = {
     <section class="bv-section">
       <h2>Что почитать дальше</h2>
       <ul class="bv-related">
-        <li><a href="/visa/"><b>Реестр виз по 70+ странам</b></a> — где нужна виза, сколько стоит и как долго делается</li>
+        <li><a href="/visa/"><b>Реестр виз по 70+ странам</b></a> — документы и официальные источники</li>
         <li><a href="/countries/"><b>Каталог направлений с фильтрами</b></a> — подбор по бюджету, сезону и настроению</li>
-        <li><a href="/calculator/"><b>Калькулятор бюджета</b></a> — сколько реально стоит вся поездка</li>
+        <li><a href="/calculator/"><b>Калькулятор бюджета</b></a> — расчёт на одного или на компанию</li>
         <li><a href="/blog/luchshie-goroda-dlya-molodyh-2026/"><b>Лучшие города мира для молодых 2026</b></a> — топ-20 Time Out, пять городов из него безвизовые</li>
       </ul>
     </section>
@@ -209,13 +184,13 @@ const ldJson = {
   .bv { max-width: var(--container, 1100px); margin: 0 auto; padding: 0 1rem 4rem; }
   .bv-head { padding: 1.2rem 0 2rem; }
   .bv-h1 { font-size: clamp(1.7rem, 4.5vw, 2.6rem); line-height: 1.15; margin: 0 0 .9rem; letter-spacing: -.01em; }
-  .bv-lede { font-size: 1.05rem; line-height: 1.6; max-width: 62ch; margin: 0 0 .8rem; }
+  .bv-lede { font-size: 1.05rem; line-height: 1.6; max-width: 36rem; margin: 0 0 .8rem; }
   .bv-byline { font-size: .85rem; color: var(--text-dim); margin: 0; }
 
   .bv-section { border-top: 1px solid var(--line-strong, var(--line)); padding-top: 1.6rem; margin-top: 2.4rem; }
   .bv-section h2 { font-size: 1.35rem; margin: 0 0 .7rem; scroll-margin-top: 80px; }
-  .bv-answer { max-width: 62ch; line-height: 1.6; margin: 0 0 1.1rem; }
-  .bv-note { font-size: .88rem; color: var(--text-dim); max-width: 62ch; }
+  .bv-answer { max-width: 36rem; line-height: 1.6; margin: 0 0 1.1rem; }
+  .bv-note { font-size: .88rem; color: var(--text-dim); max-width: 36rem; }
   /* Без этого ссылка внутри примечания наследует серый цвет текста и теряется:
      проверено в браузере — было rgb(86,82,74) без подчёркивания. */
   .bv-note a { color: var(--gold); text-decoration: underline 1px var(--gold); text-underline-offset: .22em; }

@@ -2,7 +2,12 @@
 import Layout from '../../../layouts/Layout.astro';
 import Breadcrumbs from '../../../components/Breadcrumbs.astro';
 import Footer from '../../../components/Footer.astro';
-import { COUNTRIES, MONTHS, getCountryMonthPaths, seasonMonthKeys } from '../../../data/programmatic-seasons.js';
+import { bySlug } from '../../../data/directions.js';
+import { PLAN_LEVELS, planFor, money } from '../../../utils/route-plan.js';
+import { getBudgetRates } from '../../../utils/budget-rates.js';
+import { getVisaCatalogueEntry } from '../../../data/entry-requirements.js';
+import { getHolidays } from '../../../data/country-holidays.js';
+import { MONTHS, getCountryMonthPaths, seasonMonthKeys } from '../../../data/programmatic-seasons.js';
 import { yearForMonth } from '../../../data/meta.js';
 
 export function getStaticPaths() {
@@ -13,7 +18,20 @@ const { country, monthKey, monthMeta, data } = Astro.props;
 const yr = yearForMonth(monthMeta.num);
 // В узкой сводке пояснения должны переноситься отдельно от цены и сезона.
 const [season, seasonNote] = data.seasonLevel.split(/\s+(?=\([^()]+\)$)/);
-const [flight, flightNote] = data.flight.split(/\s+(?=\([^()]+\)$)/);
+const direction = bySlug(country.slug);
+const rates = await getBudgetRates();
+const plans = direction.r[monthMeta.num - 1] === 'X' ? [] :
+  [0, 1, 2].map(level => planFor(direction, rates, monthMeta.num, 7, level));
+const week = plans[0];
+// Keep the historical flight range separate from the current trip budget.
+const { flight: archivedFare } = data;
+const [fare, fareNote] = !week && archivedFare ? archivedFare.split(/\s+(?=\([^()]+\)$)/) : [];
+const costs = week
+  ? `На неделю одному понадобится примерно ${money(week.known)} в экономном варианте. Учтены перелёт из Москвы туда и обратно, семь ночей, питание и известные сборы. Отдельно заложите деньги на другие расходы (${week.missing.join(', ').toLowerCase()}).`
+  : 'Для этого месяца нет типовой оценки. Уточните стоимость дороги до места старта, снаряжения и сопровождения для выбранного маршрута.';
+const documents = direction.domestic ? 'Поездка по России' : getVisaCatalogueEntry(direction).label;
+const events = yr === 2027 ? getHolidays(direction.slug).filter(e => e.month === monthMeta.num) : [];
+const water = country.slug === 'karelia' ? '' : `, вода ${data.weather.sea} °C`;
 const P = country.prep ?? 'в';  // предлог направления: 'на' для островов (Бали, Куба, Мальдивы)
 
 const url = `https://traveltribe.ru/seasons/${country.slug}/${monthKey}/`;
@@ -22,30 +40,23 @@ const url = `https://traveltribe.ru/seasons/${country.slug}/${monthKey}/`;
 // (полный каталог 852 + все топ-эрнеры), сюда и консолидируем сигнал.
 const canonicalUrl = `https://traveltribe.ru/trips/${monthKey}/${country.slug}/`;
 const title = `${country.name} в ${monthMeta.loc} ${yr}: погода, цены, что делать`;
-// ⛔ Длина описания зависит от данных страны: у длинных названий и подробных
-// пометок о сезоне строка вылезала за 160 знаков, и поиск обрезал хвост
-// (17.08.2026 таких страниц было 92 по сайту). Собираем по частям и добавляем
-// последнюю фразу, только если она влезает.
-const descBase = `${data.weather.day} °C днём, море ${data.weather.sea} °C, бюджет от $${data.budget.low}/день. Сезон ${data.seasonLevel}, перелёт ${data.flight}.`;
-const descTail = ' Что смотреть и стоит ли ехать.';
-const description = (descBase + descTail).length <= 200 ? descBase + descTail : descBase.slice(0, 200);
-
-// TL;DR — кратко на основе данных
-const tldr = `В ${monthMeta.loc} ${P} ${country.nameLoc} ${data.weather.day} °C днём и ${data.weather.night} °C ночью, море ${data.weather.sea} °C. Сезон — ${data.seasonLevel}. Перелёт из Москвы: ${data.flight}. Бюджет: от $${data.budget.low}/день (эконом) до $${data.budget.high}/день (премиум). ${data.weatherDesc}`;
+const temperature = `Днём ${data.weather.day} °C, ночью ${data.weather.night} °C${water}.`;
+const description = `${country.name} в ${monthMeta.loc}. ${temperature} ${week ? 'Неделя на одного с перелётом из Москвы обойдётся примерно в ' + money(week.known) + '.' : 'Что учесть в бюджете поездки.'} Маршруты и список вещей.`;
+const tldr = `${temperature} Сезон — ${data.seasonLevel}. ${data.weatherDesc}`;
 
 // FAQ — генерируется из данных, плюс универсальные вопросы
 const faqs = [
   {
     q: `Какая погода ${P} ${country.nameLoc} в ${monthMeta.loc} ${yr}?`,
-    a: `Днём ${data.weather.day} °C, ночью ${data.weather.night} °C, море ${data.weather.sea} °C. Дождливых дней в месяц — около ${data.weather.rainDays}, влажность ${data.weather.humidity}%. ${data.weatherDesc}`,
+    a: `${temperature} Дождливых дней в месяц — около ${data.weather.rainDays}, влажность ${data.weather.humidity}%. ${data.weatherDesc}`,
   },
   {
     q: `Сколько стоит поездка ${P} ${country.nameAcc} в ${monthMeta.loc}?`,
-    a: `Бюджет на одного: эконом от $${data.budget.low}/день, комфорт $${data.budget.mid}/день, премиум от $${data.budget.high}/день. Перелёт из Москвы: ${data.flight}. Сезон ${data.seasonLevel} — цены ${data.seasonLevel === 'высокий' ? 'на максимуме' : data.seasonLevel === 'низкий' ? 'минимальные' : 'умеренные'}.`,
+    a: costs,
   },
   {
-    q: `Нужна ли виза ${P} ${country.nameAcc} россиянам в ${yr}?`,
-    a: country.visa,
+    q: 'Какие документы проверить перед поездкой?',
+    a: documents + '. Перед покупкой билетов сверьте требования с официальными источниками в разделе документов.',
   },
   {
     q: `Стоит ли ехать ${P} ${country.nameAcc} в ${monthMeta.loc}?`,
@@ -53,10 +64,10 @@ const faqs = [
   },
 ];
 
-if (data.events && data.events.length > 0) {
+if (events.length > 0) {
   faqs.push({
     q: `Какие события и фестивали ${P} ${country.nameLoc} в ${monthMeta.loc} ${yr}?`,
-    a: data.events.map(e => `${e.name} (${e.dates}): ${e.note}`).join(' '),
+    a: events.map(e => `${e.name} (${e.dates})${e.note ? " — " + e.note : ""}`).join(' '),
   });
 }
 
@@ -128,8 +139,8 @@ const otherMonths = seasonMonthKeys(country).filter(m => m !== monthKey);
         <div class="fact-value">{data.weather.day} °C</div>
       </div>
       <div class="fact">
-        <div class="fact-label">Море</div>
-        <div class="fact-value">{data.weather.sea} °C</div>
+        <div class="fact-label">Ночью</div>
+        <div class="fact-value">{data.weather.night} °C</div>
       </div>
       <div class="fact">
         <div class="fact-label">Дождливые дни</div>
@@ -139,44 +150,40 @@ const otherMonths = seasonMonthKeys(country).filter(m => m !== monthKey);
         <div class="fact-label">Сезон</div>
         <div class="fact-value">{season}{seasonNote && <span class="fact-note"> {seasonNote}</span>}</div>
       </div>
+      {week && <div class="fact">
+        <div class="fact-label">Неделя на одного</div>
+        <div class="fact-value">≈ {money(week.known)}</div>
+      </div>}
       <div class="fact">
-        <div class="fact-label">Бюджет от</div>
-        <div class="fact-value">${data.budget.low}/день</div>
+        <div class="fact-label">Багаж</div>
+        <div class="fact-value"><a href={`/packing/${country.slug}/${monthKey}/`}>Что взять</a></div>
       </div>
-      <div class="fact">
-        <div class="fact-label">Перелёт</div>
-        <div class="fact-value">{flight}{flightNote && <span class="fact-note"> {flightNote}</span>}</div>
-      </div>
+      {fare && <div class="fact">
+        <div class="fact-label">Перелёт · архивная оценка</div>
+        <div class="fact-value">{fare}{fareNote && <span class="fact-note"> {fareNote}</span>}</div>
+      </div>}
     </section>
 
     <section class="seasons-section">
       <h2 id="weather">Какая погода {P} {country.nameLoc} в {monthMeta.loc}?</h2>
-      <p><strong>Днём {data.weather.day} °C, ночью {data.weather.night} °C, море {data.weather.sea} °C.</strong> Дождливых дней — около {data.weather.rainDays}, влажность {data.weather.humidity}%. {data.weatherDesc}</p>
+      <p><strong>{temperature}</strong> Дождливых дней — около {data.weather.rainDays}, влажность {data.weather.humidity}%. {data.weatherDesc}</p>
     </section>
 
     <section class="seasons-section">
       <h2 id="budget">Сколько стоит поездка {P} {country.nameAcc} в {monthMeta.loc}?</h2>
-      <p><strong>От ${data.budget.low}/день (эконом) до ${data.budget.high}/день (премиум).</strong> Перелёт из Москвы — {data.flight}. Сезон <strong>{data.seasonLevel}</strong>.</p>
-      <div class="budget-grid">
-        <div class="budget-card">
-          <div class="budget-tier">Эконом</div>
-          <div class="budget-amount">от ${data.budget.low}/день</div>
-          <div class="budget-note">Хостелы, локальная еда, общественный транспорт</div>
+      <p>{costs}</p>
+      {week && <>
+        <div class="budget-grid">
+          {plans.map((plan, i) => (
+            <div class="budget-card">
+              <div class="budget-tier">{PLAN_LEVELS[i]}</div>
+              <a class="budget-amount" href={plan.href}>≈ {money(plan.known)}</a>
+              <div class="budget-note">Из них за жильё {money(plan.hotel)}</div>
+            </div>
+          ))}
         </div>
-        <div class="budget-card">
-          <div class="budget-tier">Комфорт</div>
-          <div class="budget-amount">${data.budget.mid}/день</div>
-          <div class="budget-note">3* отели, рестораны, такси периодически</div>
-        </div>
-        <div class="budget-card">
-          <div class="budget-tier">Премиум</div>
-          <div class="budget-amount">от ${data.budget.high}/день</div>
-          <div class="budget-note">4-5* отели, авторская кухня, частный транспорт</div>
-        </div>
-      </div>
-      <p class="budget-note-link">
-        <a href="/calculator/">Калькулятор бюджета</a> поможет посчитать точную сумму под твой стиль и даты.
-      </p>
+        <p class="budget-note-link">Оценка по справочным ценам, курс на {rates.date.split('-').reverse().join('.')}. Выберите сумму, чтобы изменить срок и число туристов.</p>
+      </>}
     </section>
 
     <section class="seasons-section">
@@ -186,17 +193,17 @@ const otherMonths = seasonMonthKeys(country).filter(m => m !== monthKey);
       </ul>
     </section>
 
-    {data.events && data.events.length > 0 && (
+    {events.length > 0 && (
       <section class="seasons-section">
         <h2 id="events">Какие события и фестивали {P} {country.nameLoc} в {monthMeta.loc} {yr}?</h2>
         <div class="events-list">
-          {data.events.map(e => (
+          {events.map(e => (
             <div class="event">
               <div class="event-head">
                 <strong>{e.name}</strong>
                 <span class="event-date">{e.dates}</span>
               </div>
-              <p class="event-note">{e.note}</p>
+              {e.note && <p class="event-note">{e.note}</p>}
             </div>
           ))}
         </div>
@@ -218,15 +225,12 @@ const otherMonths = seasonMonthKeys(country).filter(m => m !== monthKey);
     </section>
 
     <section class="seasons-section">
-      <h2 id="visa">Виза {P} {country.nameAcc} для россиян</h2>
-      <p>{country.visa}</p>
-      {country.guideUrl && (
-        <p><a href={country.guideUrl}>Полный гайд по {country.nameLoc} {yr}</a></p>
-      )}
+      <h2 id="visa">Документы для поездки</h2>
+      <p>{documents}. <a href={`/visa/${country.slug}/`}>Какие документы проверить до покупки билетов</a></p>
     </section>
 
     <section class="seasons-section seasons-faq">
-      <h2 id="faq">FAQ</h2>
+      <h2 id="faq">Вопросы о поездке</h2>
       <div class="faq-block">
         {faqs.map(f => (
           <details class="faq-item">
@@ -241,7 +245,7 @@ const otherMonths = seasonMonthKeys(country).filter(m => m !== monthKey);
       <h2>Другие месяцы {P} {country.nameLoc}</h2>
       <div class="months-grid">
         {otherMonths.map(m => (
-          <a href={`/seasons/${country.slug}/${m}/`} class="month-card">
+          <a href={`/trips/${m}/${country.slug}/`} class="month-card">
             <div class="month-name">{country.name} в {MONTHS[m].loc}</div>
             <div class="month-temp">{country.months[m].weather.day} °C · {country.months[m].seasonLevel}</div>
           </a>
@@ -253,9 +257,8 @@ const otherMonths = seasonMonthKeys(country).filter(m => m !== monthKey);
       <h2>Смотри также</h2>
       <ul class="related-list">
         <li><a href="/seasons/">Сезоны для всех 70+ стран</a> — выбор страны под месяц</li>
-        <li><a href="/calculator/">Калькулятор бюджета поездки</a> — посчитай свою поездку</li>
-        {country.guideUrl && <li><a href={country.guideUrl}>Полный гайд по {country.nameLoc} {yr}</a></li>}
-        {country.visaUrl && <li><a href={country.visaUrl}>Виза {P} {country.nameAcc} {yr}</a></li>}
+        <li><a href={`/trips/${monthKey}/${country.slug}/`}>{country.name} в {monthMeta.loc} — подробный план поездки</a></li>
+        {week && <li><a href={week.href}>Пересчитать бюджет по сроку и числу туристов</a></li>}
       </ul>
     </section>
   </main>

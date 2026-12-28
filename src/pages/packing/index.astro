@@ -10,10 +10,10 @@ import { PLUG_TYPES, plugFit } from '../../data/country-plug-types.js';
 import { getVisaCatalogueEntry } from '../../data/entry-requirements.js';
 
 const url = 'https://traveltribe.ru/packing/';
-const title = 'Что взять в поездку 2026 — чек-листы по 70+ странам';
-const description = 'Готовые чек-листы упаковки: одежда под климат, документы, аптечка, техника — по 70+ направлениям. Превью пунктов прямо на странице.';
+const title = 'Что взять в поездку — чек-листы по странам и месяцам';
+const description = 'Выберите направление и месяц. Подстройте список вещей под срок поездки, транспорт и возраст ребёнка. Отметки сохранятся в браузере.';
 
-// Топ-10 направлений 2026 (по трафику @traveltriberu + общему спросу россиян)
+// Десять направлений (по трафику @traveltriberu + общему спросу россиян)
 const TOP_SLUGS = ['japan', 'thailand', 'georgia', 'turkey', 'uae', 'bali', 'sri-lanka', 'uzbekistan', 'vietnam', 'maldives'];
 
 // Bucket → короткий tag для пилюли на карточке
@@ -123,7 +123,7 @@ const ldJson = {
     {
       "@type": "ItemList",
       "@id": `${url}#top10`,
-      "name": "Топ-10 направлений 2026",
+      "name": "Десять направлений",
       "itemListElement": top10.map((t, i) => ({
         "@type": "ListItem",
         "position": i + 1,
@@ -210,7 +210,7 @@ const ldJson = {
       </a>
       <a href="/visa/" class="pl-crosslink">
         <span class="pl-crosslink-q">Нужна ли виза?</span>
-        <span class="pl-crosslink-a">База виз 2026</span>
+        <span class="pl-crosslink-a">Правила въезда</span>
       </a>
     </nav>
 

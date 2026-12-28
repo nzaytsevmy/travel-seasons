@@ -11,8 +11,9 @@ interface Props {
   a: any;
   b: any;
   monthLabel: string;
+  labels: string[];
 }
-const { a, b, monthLabel } = Astro.props;
+const { a, b, monthLabel, labels } = Astro.props;
 
 const MONTH_LETTERS = ['Я','Ф','М','А','М','И','И','А','С','О','Н','Д'];
 const MONTH_FULL = ['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
@@ -33,23 +34,15 @@ const fmtUsd = (n) => '$' + n;
   </div>
 
   <div class="cmp-row">
-    <div class="cmp-cell cmp-cell--label">Виза</div>
-    <div class="cmp-cell cmp-cell--a">
-      {a.visaFree
-        ? <span class="cmp-good">Не нужна</span>
-        : a.visa ? <>{a.visa.duration} · {a.visa.cost}</> : <span class="cmp-muted">См. страницу визы</span>}
-    </div>
-    <div class="cmp-cell cmp-cell--b">
-      {b.visaFree
-        ? <span class="cmp-good">Не нужна</span>
-        : b.visa ? <>{b.visa.duration} · {b.visa.cost}</> : <span class="cmp-muted">См. страницу визы</span>}
-    </div>
+    <div class="cmp-cell cmp-cell--label">Документы</div>
+    <div class="cmp-cell cmp-cell--a"><a href={`/visa/${a.slug}/`}>{labels[0]}</a></div>
+    <div class="cmp-cell cmp-cell--b"><a href={`/visa/${b.slug}/`}>{labels[1]}</a></div>
   </div>
 
   {a.budget && b.budget && (
     <div class="cmp-row">
       <div class="cmp-cell cmp-cell--label">
-        Бюджет/сутки
+        День на месте <span class="cmp-note">Комфорт</span>
         {(a.budget.source === 'estimate' || b.budget.source === 'estimate') && <span class="cmp-note">оценка</span>}
       </div>
       <div class="cmp-cell cmp-cell--a">
@@ -63,14 +56,6 @@ const fmtUsd = (n) => '$' + n;
     </div>
   )}
 
-  {(a.flightFrom || b.flightFrom) && (
-    <div class="cmp-row">
-      <div class="cmp-cell cmp-cell--label">Перелёт от</div>
-      <div class="cmp-cell cmp-cell--a">{a.flightFrom ? fmtUsd(a.flightFrom) + ' в одну сторону' : '—'}</div>
-      <div class="cmp-cell cmp-cell--b">{b.flightFrom ? fmtUsd(b.flightFrom) + ' в одну сторону' : '—'}</div>
-    </div>
-  )}
-
   {(a.plug || b.plug) && (
     <div class="cmp-row">
       <div class="cmp-cell cmp-cell--label">Розетка</div>
@@ -80,7 +65,7 @@ const fmtUsd = (n) => '$' + n;
   )}
 
   <div class="cmp-row">
-    <div class="cmp-cell cmp-cell--label">Сейчас ({monthLabel})</div>
+    <div class="cmp-cell cmp-cell--label">Сезон ({monthLabel})</div>
     <div class="cmp-cell cmp-cell--a"><span class={`cmp-tag cmp-tag--${a.nowCode}`}>{a.nowLabel}</span></div>
     <div class="cmp-cell cmp-cell--b"><span class={`cmp-tag cmp-tag--${b.nowCode}`}>{b.nowLabel}</span></div>
   </div>

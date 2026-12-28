@@ -1,0 +1,117 @@
+---
+const { kind } = Astro.props;
+const tools = {
+  connection: {
+    title: 'Сколько времени останется на город',
+    intro: 'Возьмите интервал между рейсами из билета. Для каждого этапа укажите свою оценку в минутах. Если этапа нет, поставьте 0.',
+    fields: ['Стыковка, часы','Ещё минут, от 0 до 59','От посадки до выхода из аэропорта, мин','Дорога в город, мин','Дорога обратно, мин','От входа в терминал до вылета, мин','Запас на задержки, мин'],
+    note: 'Этот расчёт показывает только остаток времени. Проверьте условия въезда, выдачу багажа и сроки регистрации и посадки у перевозчика.',
+  },
+  offers: {
+    title: 'Какая из двух поездок обойдётся дешевле',
+    intro: 'Сравните варианты А и Б на одни даты для одной группы. Начните с цены тура или программы за всех. В остальных полях укажите только расходы сверх неё. Если расход включён или его нет, поставьте 0. Все суммы в рублях.',
+    fields: ['А · Цена программы', 'Б · Цена программы', 'А · Дорога туда и обратно', 'Б · Дорога туда и обратно', 'А · Ночлег и еда', 'Б · Ночлег и еда', 'А · Остальные расходы', 'Б · Остальные расходы'],
+    note: 'Проверьте багаж, трансферы и условия возврата. Цену за человека сначала умножьте на число участников с учётом детских тарифов.',
+  },
+  stay: {
+    title: 'Сколько осталось доплатить за жильё',
+    intro: 'Возьмите итоговую цену за все ночи с учётом предоплаты. Если доплат или залога нет, поставьте 0. Все суммы в рублях.',
+    fields: ['Цена брони целиком, ₽','Уже оплачено из этой суммы, ₽','Обязательные доплаты сверх цены, ₽','Возвратный залог при заселении, ₽'],
+    note: 'В затраты на жильё залог не входит. Уточните, когда и на каких условиях его вернут.',
+  },
+  rate: {
+    title: 'Как курс меняет сумму доплаты за тур',
+    intro: 'Укажите только неоплаченный остаток в валюте. Введите два курса за одну единицу этой валюты, например из двух счетов. Рублёвую часть тура сюда не включайте.',
+    fields: ['Остаток в валюте','Первый курс, ₽','Второй курс, ₽'],
+    note: 'Курсы вводите вы. Перед оплатой сверьте порядок пересчёта и сумму в договоре и счёте.',
+  },
+};
+const tool = tools[kind];
+---
+<details class="reader-tool ym-hide-content" data-reader-tool={kind} hidden>
+  <summary>{tool.title}</summary>
+  <p>{tool.intro}</p>
+  <div class="rt-fields">
+    {tool.fields.map((label, i) => <label>{label}
+      <input type="text" class="ym-disable-keys" inputmode={kind==='connection'?'numeric':'decimal'} maxlength="20" autocomplete="off" value={kind==='connection' && i===1 ? '0' : ''} />
+    </label>)}
+  </div>
+  <div class="rt-actions">
+    <button type="button" data-evaluate>Рассчитать</button>
+    <button type="button" data-reset>Очистить</button>
+  </div>
+  <div class="rt-result" role="status" aria-live="polite" aria-atomic="true"></div>
+  <p class="rt-note">{tool.note}</p>
+</details>
+<script>
+  import { evaluateExample } from '../../utils/reader-tools.js';
+  function init() {
+    const root = document.querySelector<HTMLElement>('[data-reader-tool]');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = 'true';
+    const kind = root.dataset.readerTool;
+    const inputs = Array.from(root.querySelectorAll('input'));
+    const output = root.querySelector<HTMLElement>('.rt-result')!;
+    const rub = new Intl.NumberFormat('ru-RU',{ style:'currency', currency:'RUB' });
+    function calculate() {
+      const result = evaluateExample(kind,inputs.map(input => input.value.trim()));
+      output.replaceChildren();
+      if (result.error) {
+        output.textContent = result.error;
+        return;
+      }
+      if (kind === 'connection') {
+        const minutes = Math.abs(result.value);
+        const time = Math.floor(minutes/60) + ' ч ' + minutes%60 + ' мин';
+        output.textContent = result.value === 0 ? 'Свободного времени не остаётся.' :
+          result.value < 0 ? 'На указанный план не хватает ' + time + '.' : 'После всех этапов остаётся ' + time + '.';
+        return;
+      }
+      const labels = kind === 'offers' ? ['Всего за А', 'Всего за Б',
+        result.amounts[2] === 0 ? 'Разницы нет' : result.amounts[2] > 0 ? 'Б дешевле на' : 'А дешевле на'] :
+        kind === 'stay' ? ['Остаток по брони','Ещё понадобится с доплатами и залогом','Стоимость с доплатами без залога'] :
+        ['По первому курсу','По второму курсу','Первая сумма минус вторая'];
+      result.amounts.forEach((amount:number,i:number) => {
+        const row = document.createElement('div');
+        const value = document.createElement('b');
+        value.textContent = rub.format((kind === 'offers' ? Math.abs(amount) : amount)/100);
+        row.append(labels[i],value);
+        output.append(row);
+      });
+    }
+    root.querySelector('[data-evaluate]')!.addEventListener('click',calculate);
+    root.querySelector('[data-reset]')!.addEventListener('click',() => {
+      inputs.forEach(input => input.value = input.defaultValue);
+      output.replaceChildren();
+      inputs[0].focus();
+    });
+    inputs.forEach(input => {
+      input.addEventListener('input',() => output.replaceChildren());
+      input.addEventListener('keydown',e => {if (e.key === 'Enter') calculate();});
+    });
+    root.hidden = false;
+  }
+  init();
+  document.addEventListener('astro:page-load', init);
+</script>
+<style>
+.reader-tool { max-width: 68ch; margin: 1.5rem auto; padding-block: .4rem; border-block: 1px solid var(--line); color: var(--text); }
+.reader-tool[hidden] { display:none; }
+.reader-tool summary { min-height:44px; font-weight:700; line-height:1.35; padding-block:.75rem; color:var(--gold); cursor:pointer; }
+.reader-tool p { margin:.7rem 0 1rem; line-height:1.55; }
+.rt-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+.rt-fields label { display:flex; flex-direction:column; justify-content:space-between; gap:.4rem; font-size:.95rem; line-height:1.4; }
+.rt-fields input { width:100%; min-height:46px; font:inherit; font-size:1rem; padding:.5rem; border:1px solid var(--text-dim); background:transparent; color:inherit; }
+.rt-actions { display:flex; flex-wrap:wrap; gap:1rem; margin:1rem 0; }
+.rt-actions button { min-height:46px; background:none; color:var(--text); border:0; padding:0; font:inherit; font-weight:600; text-decoration:underline; text-underline-offset:.22em; cursor:pointer; }
+.rt-actions button:first-child { background:var(--ink); color:var(--bg); padding:.5rem 1rem; text-decoration:none; }
+@media(max-width:540px) {
+  .reader-tool[data-reader-tool="offers"] .rt-fields { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .75rem; }
+}
+.reader-tool :focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
+.rt-result { font-variant-numeric:tabular-nums; font-weight:600; line-height:1.5; }
+.rt-result :global(div) { display:flex; justify-content:space-between; flex-wrap:wrap; gap:.5rem; border-top:1px solid var(--line); padding-block:.6rem; }
+.rt-result :global(b) { overflow-wrap:anywhere; }
+.rt-note { font-size:.9rem; color:var(--text-dim); }
+@media(max-width:540px){.rt-fields {grid-template-columns:minmax(0,1fr);gap:.65rem}}
+</style>

@@ -3,9 +3,10 @@ import { tripServices } from '../data/trip-services.js';
 interface Props { destination?: string; heading?: string; pathname?: string; geography?: { source: string; monetizationDestination: string }; }
 const { destination, geography, heading='Подготовить поездку', pathname=Astro.url.pathname } = Astro.props;
 const items = tripServices({pathname,destination,geography});
+const connection = /^\/blog\/peresadka-v-(pekine|shankhae|stambule|dokhe)\/$/.test(pathname);
 ---
 <section class="trip-services" data-trip-planning aria-labelledby="trip-services-title">
-  <h2 id="trip-services-title">{heading}</h2>
+  <h2 id="trip-services-title">{connection ? 'Если пересадка с ночёвкой' : heading}</h2>
   <dl>
     {items.map(item => <div class="trip-services-row">
       <dt>{item.offer === 'stay' ? 'Жильё' : item.offer === 'flight' ? 'Перелёт' : 'Страховка'}</dt>
@@ -13,6 +14,7 @@ const items = tripServices({pathname,destination,geography});
         <a href={item.href} class="aff-cta" rel="sponsored noopener" target="_blank"
           data-cta-id={item.ctaId} data-placement={item.placement} data-destination={item.destination}
           data-generic-fallback={item.generic ? '1' : undefined}>{item.label}</a>
+        {connection && <p>{item.note}</p>}
       </dd>
     </div>)}
   </dl>
@@ -25,7 +27,7 @@ const items = tripServices({pathname,destination,geography});
   .trip-services dt { font-weight: 600; padding-top: .65rem; }
   .trip-services dd { margin: 0; min-width: 0; }
   .trip-services a { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; color: var(--gold); font-weight: 600; text-decoration: underline 1px; text-underline-offset: .22em; white-space: normal; }
-  .trip-services p { color: var(--text-faint); line-height: 1.5; margin: .15rem 0 0; font-size: .88rem; }
+  .trip-services p { color: var(--text-dim); line-height: 1.5; margin: .15rem 0 0; font-size: .88rem; }
   @media (max-width: 600px) { .trip-services-row { grid-template-columns: 1fr; gap: 0; } .trip-services dt { padding-top: 0; } }
 </style>
 <style is:global>

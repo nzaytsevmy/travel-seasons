@@ -1,5 +1,7 @@
 ---
 import type { ImageMetadata } from 'astro';
+import { priceIndex } from '../../utils/route-plan.js';
+import { calculatorHref } from '../../utils/trip-budget.js';
 import { hotelPhotoSources } from '../../utils/hotel-photo';
 import HotelPhoto from '../../components/HotelPhoto.astro';
 import Layout from '../../layouts/Layout.astro';
@@ -32,7 +34,7 @@ const ldJson = {
   })) },
 };
 ---
-<Layout title={`${collection.heading}: 10 вариантов — TravelTribe`} description={collection.intro} canonical={canonical} ldJson={ldJson} monetizationDestination={country} noindex={collection.status !== 'ready'}>
+<Layout title={`${collection.heading}: ${collection.hotels.length} вариантов`} description={collection.intro} canonical={canonical} ldJson={ldJson} monetizationDestination={country} noindex={collection.status !== 'ready'}>
   <Fragment slot="preloadPhotos">
     {[{ frame: firstFrame.mobile, media: '(max-width: 767px)' }, { frame: firstFrame.desktop, media: '(min-width: 768px)' }].map(({ frame, media }) =>
       <link rel="preload" as="image" type="image/webp" href={frame.srcset.split(' ')[0]} media={media} imagesrcset={frame.srcset} imagesizes={photoSizes} fetchpriority="high" />)}
@@ -44,11 +46,17 @@ const ldJson = {
       <p class="hotel-guide-intro">{collection.intro}</p>
       <p class="hotel-guide-note">Подборка по расположению, архитектуре и интерьерам. Порядок отелей произвольный.</p>
       <details class="hotel-guide-directory">
-        <summary>Выбрать из 10 отелей</summary>
+        <summary>Где находятся отели</summary>
       <nav class="hotel-guide-jump" aria-label="Выбор отеля">
-        {collection.hotels.map(hotel => <a href={`#${hotel.id}`}>{hotel.name}</a>)}
+        {collection.hotels.map(hotel => <a href={`#${hotel.id}`}>{hotel.location} — {hotel.name}</a>)}
       </nav>
       </details>
+      <section class="hotel-compare" id="hotel-compare" aria-labelledby="hotel-compare-title" hidden>
+        <h2 id="hotel-compare-title" tabindex="-1">Сравнить отели</h2>
+        <p id="hotel-status" role="status">Отметьте отели в подборке, чтобы сравнить расположение и особенности каждого.</p>
+        <div class="hotel-shortlist"></div>
+        <button type="button" class="hotel-clear" hidden>Снять все отметки</button>
+      </section>
     </header>
     <div class="hotel-guide-list">
       {collection.hotels.map((hotel, i) => <article id={hotel.id} class:list={['hotel-entry', { 'hotel-entry-lead': i === 0 }]}>
@@ -69,21 +77,42 @@ const ldJson = {
           <h2>{hotel.name}</h2>
           <p>{hotel.reason}</p>
           <p class="hotel-entry-caveat">{hotel.caveat}</p>
-          <a class="hotel-entry-book" href={hotelBookingUrl(country, hotel)} target="_blank" rel="sponsored noopener" data-cta-id={`hotels_${country}_${hotel.id}`.replaceAll('-', '_')} data-destination={country} data-placement="hotel_card">Выбрать номер в {hotel.name}</a>
+          <div class="hotel-pick-row" hidden>
+            <label><input type="checkbox" data-hotel-pick aria-label={`Сравнить ${hotel.name}`} />Сравнить</label>
+            <a href="#hotel-compare" hidden>К сравнению</a>
+          </div>
+          <a class="hotel-entry-book" href={hotelBookingUrl(country, hotel)} target="_blank" rel="sponsored noopener" data-cta-id={`hotels_${country}_${hotel.id}`.replaceAll('-', '_')} data-destination={country} data-placement="hotel_card">Проверить номера и цены в {hotel.name}</a>
         </div>
       </article>)}
     </div>
-    <div class="hotel-guide-return">{destinations.map(destination => <p><a href={`/${destination.slug}/`}>Путеводитель {destination.cases.loc}: когда ехать и что посмотреть</a></p>)}</div>
+    <div class="hotel-guide-return">{destinations.map(destination => <p><a href={`/${destination.slug}/`}>Путеводитель {destination.cases.loc}: когда ехать и что посмотреть</a> · <a href={calculatorHref(priceIndex(destination))}>Рассчитать поездку {destination.cases.vP} со своей ценой номера</a></p>)}</div>
   </main>
   <Footer />
 </Layout>
 <script>
   import { initHotelGalleries } from '../../scripts/hotel-gallery.js';
+  import { initHotelComparison } from '../../scripts/hotel-comparison.js';
   initHotelGalleries();
+  initHotelComparison();
+  document.addEventListener('astro:page-load',initHotelComparison);
+
 </script>
 <style>
   .hotel-guide { max-width:1280px; margin-inline:auto; padding:24px var(--page-edge) 64px; }
   .hotel-guide > :global(.breadcrumbs) { padding-inline:0; }
+  .hotel-guide [hidden] { display:none !important; }
+  .hotel-compare { margin-top: 1rem; scroll-margin-top: 90px; }
+  .hotel-compare h2 { font-family:var(--ff-display); font-size:1.5rem; margin:0 0 .5rem; }
+  .hotel-compare p { line-height:1.55; margin:.35rem 0; }
+  .hotel-pick-row { display:flex; flex-wrap:wrap; column-gap:1rem; align-items:center; }
+  .hotel-pick-row label,.hotel-pick-row a,.hotel-clear,.hotel-shortlist a { display:inline-flex; align-items:center; min-height:44px; cursor:pointer; }
+  .hotel-pick-row input { margin:0 .6rem 0 0; width:20px; height:20px; accent-color:var(--gold); }
+  .hotel-compare a,.hotel-pick-row a,.hotel-clear { color:inherit; text-decoration:underline; text-underline-offset:.2em; }
+  .hotel-clear { background:none; border:0; font:inherit; padding:0; }
+  .hotel-shortlist { display:grid; gap:0 1.5rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); }
+  .hotel-shortlist :global(section) { border-top:1px solid var(--line); padding-block:.8rem; overflow-wrap:anywhere; }
+  .hotel-shortlist :global(a) { color:inherit; text-decoration:underline; text-underline-offset:.2em; font-weight:700; display:inline-flex; align-items:center; min-height:44px; }
+  .hotel-shortlist :global(p) { margin:.3rem 0; line-height:1.5; }
   .hotel-guide-head { margin-block:32px 40px; }
   .hotel-guide h1 { font-family:var(--ff-display); font-weight:400; font-size:clamp(2.5rem,5.6vw,4.9rem); line-height:1.03; max-width:20ch; margin:0 0 24px; }
   .hotel-guide-intro { max-width:65ch; font-size:clamp(1rem,1.6vw,1.2rem); line-height:1.65; color:var(--text-dim); margin:0 0 24px; }

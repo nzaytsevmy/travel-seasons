@@ -16,7 +16,8 @@ import { ACTIVITY_TAGS, ACTIVITY_LABEL, ACTIVITY_GEAR } from '../../../data/coun
 import { PLUG_TYPES, plugAdvice } from '../../../data/country-plug-types.js';
 import { aviasalesRoute, cherehapaCountry, preferredTourCountry } from '../../../data/affiliate.js';
 import { getHolidaysByMonth } from '../../../data/country-holidays.js';
-import { getMonthlyWeather } from '../../../data/country-monthly-weather.js';
+import { packingMonth } from '../../../data/packing-month.js';
+import { CLIMATE_PERIOD, getMonthlyWeather } from '../../../data/country-monthly-weather.js';
 import { regionsRich } from '../../../data/regions-rich.js';
 import { getCollection } from '../../../data/collections';
 import { getGuide } from '../../../data/country-guides.js';
@@ -30,11 +31,8 @@ import TravelPrepOpening from '../../../components/TravelPrepOpening.astro';
 import { getEntryRequirements } from '../../../data/entry-requirements.js';
 import { isTravelPrepPilot, PACKING_EDITORIAL, TRAVEL_PREP_UPDATED_AT } from '../../../data/travel-prep-pilot.js';
 import PackingRelatedGuides from '../../../components/PackingRelatedGuides.astro';
-import { getPackingPageAdvice } from '../../../data/packing-page-advice.js';
+import { getPackingPageAdvice, PACKING_INSURANCE_ADVICE } from '../../../data/packing-page-advice.js';
 import { getSeasonalPageAdvice } from '../../../data/seasonal-page-advice.js';
-// «О» или «об»: «об» перед словом с гласной а, и, о, у, э в начале («об Алтае», «об июне»), иначе «о».
-const об = (w) => (/^[аиоуэ]/i.test(String(w || '')) ? 'об' : 'о');
-
 // Cover photos для страны — те же что используются на /<slug>/
 const destPhotos = import.meta.glob('../../../assets/destinations/*.jpg', {
   eager: true,
@@ -69,7 +67,7 @@ const routeHealthAdvice = egyptRoutePilot
 const status = d.r[monthIdx];                             // P/G/O/B/X
 const pageAdvice = getPackingPageAdvice(d.slug, m.slug);
 const seasonalAdvice = getSeasonalPageAdvice('packing', d.slug, m.slug);
-const monthText = pageAdvice?.monthText || d.t[monthIdx];                          // авторский текст для месяца
+
 const bucketKey = getWeatherBucket(d.slug, monthIdx);
 const baseBucket = getBucket(bucketKey);
 const bucket = pageAdvice ? { ...baseBucket, ...pageAdvice } : baseBucket;
@@ -119,11 +117,11 @@ const heroPreload = coverImage
   : null;
 
 const RANK = {
-  P: { label: 'Пик сезона',     tone: 'peak',   tldr: 'идеальное время — лучший месяц года',           price: 'Цены на пике: авиа и отели ×1.5–2 vs низкий сезон.' },
-  G: { label: 'Хорошо',         tone: 'good',   tldr: 'погода и цены сбалансированы', price: 'Цены средние: между пиком и низким сезоном.' },
-  O: { label: 'Нормально',      tone: 'off',    tldr: 'не пик, но ехать можно',                        price: 'Цены ниже пика на 20–30%, погода с нюансами.' },
-  B: { label: 'Не лучший месяц', tone: 'bad',   tldr: 'есть нюансы — внутри подсказки как обойти',     price: 'Цены минимальные за год — низкий сезон.' },
-  X: { label: 'Закрыто',        tone: 'closed', tldr: 'лучше выбрать другой месяц', price: 'Туристическая инфраструктура частично закрыта.' },
+  P: { label: 'Пик сезона',     tldr: 'идеальное время — лучший месяц года' },
+  G: { label: 'Хорошо',         tldr: 'погода и цены сбалансированы' },
+  O: { label: 'Нормально',      tldr: 'не пик, но ехать можно' },
+  B: { label: 'Не лучший месяц', tldr: 'есть нюансы — внутри подсказки как обойти' },
+  X: { label: 'Закрыто',        tldr: 'лучше выбрать другой месяц' },
 };
 const rank = { ...(RANK[status] || RANK.O), ...pageAdvice?.rank };
 
@@ -131,8 +129,10 @@ const visa = VISA_DETAILS[d.slug];
 const needsVisa = !d.domestic && d.visa !== 'free';
 const plug = PLUG_TYPES[d.slug];
 const tags = ACTIVITY_TAGS[d.slug] || [];
-const affiliateSubId = `packing_${d.slug.replaceAll('-', '_')}`;
-const tourOffer = preferredTourCountry(d.slug, `${affiliateSubId}_${m.slug}`);
+const { title, description, item, subId } = packingMonth(d, m, monthWeather, bucketKey);
+const tourOffer = preferredTourCountry(d.slug, subId.tour);
+const passportNote = entry?.documents || pageAdvice?.passportNote || 'сверьте срок действия паспорта с требованиями страны въезда и транзита';
+const canSearchFlight = Boolean(d.iata && status !== 'X');
 
 // Пресет чек-листа (решение Никиты 05.09.2026): направление само говорит, куда
 // едут, — выбор «море / город / зима» показываем только там, где тип поездки
@@ -162,32 +162,10 @@ const prevIdx = (monthIdx + 11) % 12;
 const nextIdx = (monthIdx + 1) % 12;
 const monthCap = m.nom.charAt(0).toUpperCase() + m.nom.slice(1);
 
-// Минимальный перелёт из prices (массив [low, avg, high])
-const flightLow = d.price?.flight?.[0];
-const flightAvg = d.price?.flight?.[1];
-
-// Sezon-multiplier для конкретного месяца: P (peak) ×1.7 / G ×1.2 / O ×1.0 / B ×0.7 / X null
-const SEASONAL_MULT = { P: 1.7, G: 1.2, O: 1.0, B: 0.7, X: null };
-const monthMult = SEASONAL_MULT[status];
-const flightMonth = (flightLow && monthMult)
-  ? Math.round(flightLow * monthMult / 10) * 10  // округление до десятков
-  : null;
-
-// SEO
-const title = `Что взять ${d.cases.vP} в ${m.prep} 2026 — чек-лист`;
-// ⛔ Хвост добавляется, только если без него описание короче 110 знаков: у месяцев
-// без событий оно выходило 69–99 и попадало в аудит как «слишком короткое» (21.08.2026,
-// 473 страницы). Слепо добивать длину нельзя — хвост говорит, что внутри списка.
-const descBase = `Что брать ${d.cases.vP} в ${m.prep}: ${bucket.summary.split(',')[0].toLowerCase()}. Сезон — ${rank.tldr}.${monthEvents.length ? ' События: ' + monthEvents.map(e => e.name).slice(0,2).join(', ') + '.' : ''}`;
-const descTail = ' Список с галочками: документы, одежда под погоду, аптечка, техника.';
-const description = (descBase.length < 110 ? descBase + descTail : descBase).slice(0, 200);
-
 const FAQS = [
   {
-    q: `Какая погода ${d.cases.loc} в ${m.prep} 2026?`,
-    a: monthWeather
-      ? `${monthCap} ${d.cases.loc} — температура ${monthWeather.temp}, осадки ${monthWeather.rain}. ${monthText || ''}`.trim()
-      : `${monthText || `${monthCap} ${d.cases.loc} — ${bucket.label.toLowerCase()}.`} Обычно в это время: ${bucket.summary}.`,
+    q: `Какая погода ${d.cases.loc} в ${m.prep}?`,
+    a: `${monthWeather.city}, средние показатели за ${CLIMATE_PERIOD} годы. Температура ${monthWeather.temp}, осадки ${monthWeather.mm} мм за месяц. ${pageAdvice?.summary || 'Перед поездкой проверьте прогноз для каждого пункта маршрута'}.`,
   },
   {
     q: `Стоит ли ехать ${d.cases.vP} в ${m.prep}?`,
@@ -195,7 +173,7 @@ const FAQS = [
       ? `Не рекомендуется — ${rank.tldr}. ${altMonths.length ? `Лучшие месяцы: ${altMonths.map(a=>a.nom).join(', ')}.` : ''}`
       : status === 'B'
         ? `Можно, но с нюансами — ${rank.tldr}. ${altMonths.length ? `Если гибкие даты, рассмотри ${altMonths.map(a=>a.nom).join(', ')}.` : ''}`.trim()
-        : `Да, ${rank.tldr}. Сезонная стратегия по ценам: ${rank.price.toLowerCase()}`,
+        : `Да, ${rank.tldr}.`,
   },
   {
     q: `Какие события и праздники ${d.cases.loc} в ${m.prep}?`,
@@ -204,21 +182,12 @@ const FAQS = [
       : `В ${m.prep} ${d.cases.loc} нет крупных гос. праздников или фестивалей, важных для туристов.`,
   },
   {
-    q: `Сколько стоит перелёт ${d.cases.vP} в ${m.prep}?`,
-    a: pageAdvice
-      ? 'Стоимость зависит от дат, пересадок и багажа. Сравните билеты на свой маршрут; цена на другой день может отличаться.'
-      : flightMonth
-      ? `Перелёт Москва — ${d.cases.nom} с вылетом в ${m.prep}: от $${flightMonth} в одну сторону. В ${m.prep} ${d.cases.loc} ${(status==='P'?'пик сезона, цены на максимуме':status==='G'?'хороший сезон, цены средние':status==='B'?'низкий сезон, минимум за год':status==='O'?'нормальный сезон':'инфраструктура частично закрыта')}.`
-      : flightLow
-        ? `Минимум — от $${flightLow} в одну сторону из Москвы. ${rank.price}`
-        : `Цены меняются по сезону. ${rank.price}`,
+    q: `Как сравнить билеты ${d.cases.vP} в ${m.prep}?`,
+    a: 'Сравните итоговую стоимость на одни и те же даты. Если везёте чемодан, добавьте багаж в обе стороны и проверьте его вес и размеры для каждого рейса.',
   },
   {
-    q: `Нужна ли страховка ${d.cases.vP}?`,
-    a: prep ? 'Для медицинских расходов в поездке подберите полис с учётом дат, маршрута и занятий. Визовые требования к страховке уточните у компетентного ведомства.'
-      : pageAdvice?.insurance || (needsVisa
-      ? `Да, обязательна для визы ${d.cases.prep} (минимум €30 000). Без полиса визу не дадут.`
-      : `Не обязательна, но настоятельно рекомендую: медпомощь иностранцам ${d.cases.loc} платная, полис на 14 дней ≈ 1 500 ₽.`),
+    q: `Как выбрать страховку ${d.cases.vP}?`,
+    a: pageAdvice?.insurance || PACKING_INSURANCE_ADVICE,
   },
 ];
 
@@ -330,9 +299,9 @@ const TAG_LABEL = { closed: 'выходные', fest: 'фестиваль', cult
         <div class="pmu-meta">{d.region}</div>
         <h1 class="pmu-h1">Что взять {d.cases.vP} <span class="rd">в {m.prep}</span></h1>
         <p class="pmu-tldr">
-          <b class={`pmu-mark pmu-mark--${rank.tone}`}>{rank.label}</b> — {rank.tldr}.
-          {monthText && <> {monthText}</>}
+          {pageAdvice?.monthText ? pageAdvice.monthText : <><b>{item.label}.</b> {item.note.charAt(0).toUpperCase() + item.note.slice(1)}.</>}
         </p>
+        <a class="pmu-link pmu-jump" href="#packing-checklist">Открыть чек-лист</a>
         <p class="pmu-byline">
           <a href="/about/" class="byline-author">Никита Зайцев</a> ·
           <a href="https://t.me/traveltriberu" target="_blank" rel="noopener">@traveltriberu</a>
@@ -340,25 +309,22 @@ const TAG_LABEL = { closed: 'выходные', fest: 'фестиваль', cult
       </section>
     </div>
 
-    {/* QUICK FACTS. Без номеров «01–04» (декоративные индексы сняты с сайта 06.07.2026) и без «Сезона» —
-        он уже стоит плашкой в шапке. Цена та же, что в блоке перелёта ниже, иначе на странице два разных числа. */}
     <section class="pmu-section pmu-section--first">
-      <div class="pmu-shead"><h2>Главное {об(m.prep)} {m.prep} {d.cases.loc}</h2></div>
+      <div class="pmu-shead"><h2>Что учесть в {m.prep} {d.cases.loc}</h2></div>
       <div class="pmu-vlist">
         <div class="pmu-vi"><span>Погода</span><div>{bucket.label}</div></div>
-        {flightLow && <div class="pmu-vi"><span>{pageAdvice ? 'Перелёт' : 'Перелёт от'}</span><div>{pageAdvice ? 'Цена под даты' : `$${flightMonth || flightLow}`}</div></div>}
-        <div class="pmu-vi"><span>{d.domestic ? 'Документы' : 'Виза'}</span><div>{d.domestic ? 'Паспорт РФ' : needsVisa ? (visa?.cost || 'Нужна') : 'Не нужна'}</div></div>
+        <div class="pmu-vi"><span>{monthWeather.city}</span><div>{monthWeather.temp}</div></div>
+        <div class="pmu-vi"><span>Осадки за месяц</span><div>{monthWeather.mm} мм</div></div>
       </div>
     </section>
 
     </>)}
 
     {prep && <div class="pmu-section"><PackingSeasonNotes notes={prep.notes} monthly={true} /></div>}
-    <section class="pmu-section" id={prep ? 'packing-checklist' : undefined} data-prep-checklist={prep ? '' : undefined}>
+    <section class="pmu-section" id="packing-checklist" data-prep-checklist={prep ? '' : undefined}>
       <div class="pmu-shead"><h2>Собрать чемодан: чек-лист с галочками</h2></div>
       <p class="pmu-answer">
-        Отметьте, что уже сложили — список подстраивается под длительность, кто едет и транспорт,
-        а отметки сохраняются в браузере.
+        Выберите срок поездки и транспорт. Если едете с ребёнком, укажите его возраст. Отмечайте собранные вещи. Галочки сохранятся в этом браузере.
         {checklistPreset === 'sea' && <> Полный разбор по категориям — в гайде <a href="/blog/chto-vzyat-na-more-2026/" class="pmu-link">что взять на море</a>.</>}
       </p>
       <PackingChecklist
@@ -368,9 +334,19 @@ const TAG_LABEL = { closed: 'выходные', fest: 'фестиваль', cult
         storageKey={`pmu-${d.slug}-${m.slug}`}
         docsMode={d.docsMode}
         editorial={Boolean(prep)}
-        itemNotes={prep ? { 'passport-int': entry?.documents ?? 'проверьте требования к паспорту для вашего маршрута', insurance: 'проверьте покрытие для маршрута и занятий; условия въезда уточните отдельно' } : pageAdvice ? { ...(pageAdvice.passportNote ? { 'passport-int': pageAdvice.passportNote } : {}), insurance: 'под страну, даты и занятия; визовые требования проверьте отдельно' } : {}}
+        extraItems={[item]}
+        itemNotes={{
+          'passport-int': passportNote,
+          ...(d.domestic ? {} : {
+            insurance: routeHealthAdvice || 'сверьте даты, страны и занятия с условиями полиса',
+            cash: 'на дорогу до жилья и первый день поездки',
+            'passport-ru': 'уточните, понадобится ли он на вашем маршруте',
+          }),
+          tickets: 'проверьте, входит ли багаж в тариф на каждом участке пути',
+        }}
         insuranceCta={{
-          href: cherehapaCountry(d.slug, `${affiliateSubId}_list`),
+          href: cherehapaCountry(d.slug, subId.checklist),
+          ctaId: subId.checklist,
           label: d.docsMode === 'ru' ? 'Подобрать полис для поездки по России' : `Подобрать полис ${d.cases.vP}`,
         }}
       />
@@ -380,27 +356,21 @@ const TAG_LABEL = { closed: 'выходные', fest: 'фестиваль', cult
       <PackingRelatedGuides country={d.slug} month={m.slug} routePlacement={egyptRoutePilot ? 'packing_after_checklist' : undefined} />
     )}
 
-    {/* ПОГОДА — реальные цифры для топ-15, generic для остальных */}
     <section class="pmu-section">
       <div class="pmu-shead"><h2>Погода {d.cases.loc} в {m.prep}</h2></div>
-      {monthWeather ? (
-        <>
-          <div class="pmu-weather-grid">
-            <div class="pmu-w-cell"><span class="pmu-w-k">{pageAdvice ? monthWeather.city : 'Температура'}</span><div class="pmu-w-v">{monthWeather.temp}</div></div>
-            <div class="pmu-w-cell"><span class="pmu-w-k">Осадки</span><div class="pmu-w-v">{monthWeather.rain}</div></div>
-          </div>
-          <p class="pmu-weather-note">{bucket.summary}.{!pageAdvice && <> Замер по городу {monthWeather.city}.</>}</p>
-        </>
-      ) : (
-        <p class="pmu-answer">{bucket.summary}. Конкретные температуры — см. <a href="/seasons/" class="pmu-link">таблицу сезонов 70+ стран</a>.</p>
-      )}
+      <p class="pmu-answer">{monthWeather.city}. Средние значения за {CLIMATE_PERIOD} годы по данным ERA5.</p>
+      <div class="pmu-weather-grid">
+        <div class="pmu-w-cell"><span class="pmu-w-k">Температура</span><div class="pmu-w-v">{monthWeather.temp}</div></div>
+        <div class="pmu-w-cell"><span class="pmu-w-k">Осадки за месяц</span><div class="pmu-w-v">{monthWeather.mm} мм</div></div>
+      </div>
+      <p class="pmu-weather-note">{pageAdvice ? pageAdvice.summary + '.' : 'Перед поездкой проверьте прогноз по маршруту. Если едете в несколько городов, сравните погоду в каждом.'}</p>
     </section>
 
     {seasonalAdvice?.sections.map((section) => (
       <section class="pmu-section" data-seasonal-detail>
         <div class="pmu-shead"><h2>{section.title}</h2></div>
         {section.paragraphs.map((paragraph) => <p class="pmu-answer">{paragraph}</p>)}
-        {section.action && <p class="pmu-cta"><a class="pmu-aff" href={section.action.href} data-cta-id={`seasonal_${d.slug}_${m.slug}_${section.action.id}`} rel="sponsored noopener" target="_blank">{section.action.label}</a></p>}
+        {section.action && <p class="pmu-cta"><a class="pmu-aff" href={section.action.href} data-cta-id={new URL(section.action.href).searchParams.get('sub_id')} rel="sponsored noopener" target="_blank">{section.action.label}</a></p>}
       </section>
     ))}
     {seasonalAdvice && <p class="pmu-answer"><a href={seasonalAdvice.next.href} class="pmu-link">{seasonalAdvice.next.label}</a>.</p>}
@@ -412,15 +382,12 @@ const TAG_LABEL = { closed: 'выходные', fest: 'фестиваль', cult
       </figure>
     )}
 
-    {/* SEZON-PRICE — конкретная цифра под месяц */}
-    {flightMonth && d.price?.iata && (
+    {canSearchFlight && (
       <section class="pmu-section">
         <div class="pmu-shead"><h2>Перелёт Москва — {d.cases.nom} в {m.prep}</h2></div>
-        {!pageAdvice && <div class="pmu-price">
-          <div class="pmu-price-main">от <b>${flightMonth}</b> в одну сторону</div>
-        </div>}
+        <p class="pmu-answer">В поиске задан маршрут MOW — {d.iata} на 15 {m.gen} для одного пассажира в одну сторону. Выберите свои даты и сравните тарифы с багажом и без него.</p>
         <p class="pmu-cta">
-          <a class="pmu-aff" href={aviasalesRoute('MOW', d.price.iata, `packing_${d.slug.replaceAll('-', '_')}`, monthIdx)} rel="sponsored noopener" target="_blank">Найти билет Москва — {d.cases.nom}</a>
+          <a data-cta-id={subId.flight} class="pmu-aff" href={aviasalesRoute('MOW', d.iata, subId.flight, monthIdx)} rel="sponsored noopener" target="_blank">Найти билет Москва — {d.cases.nom} ({d.iata})</a>
 
         </p>
       </section>
@@ -504,22 +471,21 @@ const TAG_LABEL = { closed: 'выходные', fest: 'фестиваль', cult
         {d.docsMode === 'ru' && (<li><b>Паспорт РФ</b> — загранпаспорт не нужен, это поездка по России.</li>)}
         {d.docsMode === 'id' && (<li><b>Внутренний паспорт РФ</b> — взрослому хватит его одного. Ребёнку до 14 лет нужен загранпаспорт: свидетельство о рождении для выезда не принимают с 20 января 2026 года{d.slug === 'abkhazia' ? ', и Абхазия — единственное исключение, там его принимают до конца 2027 года' : ''}.</li>)}
         {prep && entry && (<li><b>Правила въезда.</b> {entry.summary || 'Уточните условия для своего маршрута.'} {entry.fee ?? 'Сбор уточните для вашей цели и способа въезда.'} <a href={`/visa/${d.slug}/`} class="pmu-link">Документы и виза</a></li>)}
-        {!prep && d.docsMode === 'abroad' && (<li><b>Загранпаспорт</b> — {pageAdvice?.passportNote || 'срок действия 6+ месяцев на момент въезда'}.</li>)}
+        {!prep && d.docsMode === 'abroad' && (<li><b>Загранпаспорт</b> — {passportNote}.</li>)}
         {!prep && needsVisa && visa && (<li><b>Виза:</b> {visa.duration}, {visa.cost}, {visa.timing}. <a href={`/visa/${d.slug}/`} class="pmu-link">детали визы</a></li>)}
         {!prep && !d.domestic && !needsVisa && (pageAdvice?.entry ? <li><b>Въезд и регистрация.</b> {pageAdvice.entry}</li> : <li><b>Виза не нужна</b> — {visa?.duration || 'безвизовый въезд'}.</li>)}
         {d.docsMode === 'ru'
           ? (<li><b>Карты:</b> российские карты работают как дома, наличные нужны в глухих местах и на рынках.</li>)
           : (<li><b>Карты:</b> Visa/MC российских банков не работают. UnionPay / МИР / иностранные — <a href="/cards/" class="pmu-link">карта платёжных систем</a>.</li>)}
-        <li><b>Наличные:</b> $200–300 USD/EUR на непредвиденные.</li>
+        <li><b>Наличные.</b> Отложите деньги на дорогу до жилья и первый день поездки.</li>
       </ul>
-      {flightLow && d.price?.iata && (
+      {canSearchFlight && (
         <p class="pmu-cta">
-          <a class="pmu-aff" href={aviasalesRoute('MOW', d.price.iata, `packing_${d.slug.replaceAll('-', '_')}_docs`, monthIdx)} rel="sponsored noopener" target="_blank">{prep || pageAdvice ? 'Посмотреть цены на перелёт' : `Посмотреть цены на эти даты — от $${flightMonth || flightLow}`}</a>
-
+          <a data-cta-id={subId.documents} class="pmu-aff" href={aviasalesRoute('MOW', d.iata, subId.documents, monthIdx)} rel="sponsored noopener" target="_blank">Сравнить билеты на {m.nom} (MOW — {d.iata})</a>
         </p>
       )}
       <p class="pmu-cta">
-        <a class="pmu-aff" href={cherehapaCountry(d.slug, affiliateSubId)} rel="sponsored noopener" target="_blank">Оформить страховку {d.cases.vP}</a>
+        <a data-cta-id={subId.policy} class="pmu-aff" href={cherehapaCountry(d.slug, subId.policy)} rel="sponsored noopener" target="_blank">Сравнить страховки {d.cases.vP}</a>
 
       </p>
     </section>
@@ -545,7 +511,7 @@ const TAG_LABEL = { closed: 'выходные', fest: 'фестиваль', cult
       <ul class="pmu-list">
         {plug && (<li><b>Переходник Type {plug.types}</b> · {plug.voltage} · {plug.hz}. {plugAdvice(plug)}</li>)}
         <li><b>Повербанк</b> 10 000 мА·ч в ручную кладь.</li>
-        <li><b>eSIM вместо роуминга</b> — настройка за 5 минут, от $5/неделя.</li>
+        <li><b>Связь.</b> Сравните стоимость роуминга и местной SIM-карты. Если выбрали eSIM, проверьте, поддерживает ли её телефон.</li>
       </ul>
     </section>
 
@@ -615,21 +581,16 @@ const TAG_LABEL = { closed: 'выходные', fest: 'фестиваль', cult
       <ul class="pmu-related">
         {blogSlug && <li><a href={`/blog/${blogSlug}/`}><b>{d.cases.nom} 2026 — авторский разбор</b></a><span>маршруты, цены и что я понял на месте</span></li>}
         <li><a href={`/packing/${d.slug}/`}><b>Полный чек-лист {d.cases.vP}</b></a><span>все 12 месяцев на одной странице</span></li>
-        <li><a href={`/${d.slug}/`}><b>{d.cases.nom} 2026 — виза, бюджет, маршруты</b></a><span>главная карточка страны</span></li>
-        <li><a href={`/trips/${m.slug}/${d.slug}/`}><b>{d.cases.nom} в {m.prep} 2026</b></a><span>отдельный гайд по поездке</span></li>
-        {!d.domestic && <li><a href={`/visa/${d.slug}/`}><b>Виза {d.cases.vP} для россиян 2026</b></a><span>документы, сроки, стоимость</span></li>}
+        <li><a href={`/${d.slug}/`}><b>{d.cases.nom} — виза, бюджет, маршруты</b></a><span>главная карточка страны</span></li>
+        <li><a href={`/trips/${m.slug}/${d.slug}/`}><b>{d.cases.nom} в {m.prep}</b></a><span>отдельный гайд по поездке</span></li>
+        {!d.domestic && <li><a href={`/visa/${d.slug}/`}><b>Виза {d.cases.vP} для россиян</b></a><span>документы, сроки, стоимость</span></li>}
         <li><a href="/seasons/"><b>Таблица сезонов 70+ направлений</b></a><span>где ещё хорошо в {m.prep}</span></li>
         <li><a href="/packing/"><b>Все чек-листы по странам</b></a><span>70+ направлений</span></li>
       </ul>
-      {tourOffer && <p class="pmu-tour">Для прогулок с гидом — <a href={tourOffer.href} rel="sponsored noopener" target="_blank">экскурсии {d.cases.loc} на Sputnik8</a>.</p>}
+      {tourOffer && <p class="pmu-tour">Для прогулок с гидом — <a data-cta-id={subId.tour} href={tourOffer.href} rel="sponsored noopener" target="_blank">экскурсии {d.cases.loc} на Sputnik8</a>.</p>}
     </section>
 
   </main>
-
-  {/* Липкая панель со страховкой остаётся: за 8 дней до правки она дала 7 переходов
-      к страховщику — больше, чем любая другая кнопка этих страниц (билеты — 2).
-      Контекстная ссылка в пункте чек-листа показывается только на ширинах от 768,
-      где панели нет: иначе две одинаковые кнопки попадают на один экран телефона. */}
 
   <Footer />
 </Layout>
@@ -711,23 +672,9 @@ const TAG_LABEL = { closed: 'выходные', fest: 'фестиваль', cult
   margin-bottom: .3rem;
 }
 
-/* PRICE block */
-.pmu-price {
-  padding: 1rem 0;
-}
-.pmu-price-main {
-  font-size: 1.3rem;
-  color: var(--text);
-}
-.pmu-price-main b {
-  font-weight: 800;
-  font-size: 1.5rem;
-  color: var(--gold);
-}
-
 /* Вводный текст занимает всю колонку рядом со снимком. */
 .pmu-h1 .rd { color: var(--gold); }
-.pmu-mark { font-weight: 600; }
+.pmu-jump { display: inline-flex; min-height: 44px; align-items: center; }
 .pmu-byline {
   font-size: .76rem;
   color: var(--text-dim);

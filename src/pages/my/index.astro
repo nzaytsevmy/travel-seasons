@@ -134,10 +134,12 @@ const title = 'Моя поездка — TravelTribe';
 
 <script type="application/json" id="mypPriceIdx" set:html={JSON.stringify(slugToPriceIdx)} />
 <script>
+  import { savedEstimate, groupEstimate } from '../../utils/saved-estimate.js';
+  import { tripInteger } from '../../utils/trip-budget.js';
   const PRICE_IDX = JSON.parse(document.getElementById('mypPriceIdx').textContent);
   const MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
   const MONTH_PREP = ['январе','феврале','марте','апреле','мае','июне','июле','августе','сентябре','октябре','ноябре','декабре'];
-  const RANK_LABEL = { P: 'Пик сезона', G: 'Хорошо', O: 'Нормально', B: 'Не лучший месяц', X: 'Закрыто' };
+  const RANK_LABEL = { P: 'Пик сезона', G: 'Хорошо', O: 'Нормально', B: 'Не лучший месяц', X: 'Вне сезона' };
   const TAG_LABEL = { closed: 'выходные/закрыто', fest: 'фестиваль', culture: 'сезонное' };
 
   // Поездок может быть несколько (tt_trips). Старый одиночный ключ tt_trip
@@ -261,9 +263,9 @@ const title = 'Моя поездка — TravelTribe';
     const peopleInp = document.getElementById('mypPeople');
     const dateInp = document.getElementById('mypDate');
     function showFields(item) {
-      monthSel.value = String(item.monthIdx ?? new Date().getMonth());
-      daysInp.value = item.days || 7;
-      peopleInp.value = item.people || 1;
+      monthSel.value = String(tripInteger(item.monthIdx, 0, 11, new Date().getMonth()));
+      daysInp.value = String(tripInteger(item.days, 1, 90, 7));
+      peopleInp.value = String(tripInteger(item.people, 1, 10, 1));
       dateInp.value = item.dateStart || '';
     }
     showFields(trip);
@@ -277,8 +279,8 @@ const title = 'Моя поездка — TravelTribe';
       if (!entry) return render(trip.slug);
       // В другой вкладке могли изменить соседние поля или порядок поездок.
       if (event.target === monthSel) entry.monthIdx = Number(monthSel.value);
-      if (event.target === daysInp) entry.days = Math.max(1, Number(daysInp.value) || 7);
-      if (event.target === peopleInp) entry.people = Math.max(1, Number(peopleInp.value) || 1);
+      if (event.target === daysInp) entry.days = tripInteger(daysInp.value, 1, 90, entry.days || 7);
+      if (event.target === peopleInp) entry.people = tripInteger(peopleInp.value, 1, 10, entry.people || 1);
       if (event.target === dateInp) entry.dateStart = dateInp.value || null;
       setTrips(list);
       showFields(entry);
@@ -310,28 +312,46 @@ const title = 'Моя поездка — TravelTribe';
       }
 
       const visaEl = document.getElementById('mypVisa');
-      if (data.visaFree) {
-        visaEl.innerHTML = `<b>Не нужна</b> — безвизовый въезд.`;
-      } else if (data.visa) {
-        visaEl.innerHTML = `${data.visa.duration} · ${data.visa.cost} · ${data.visa.timing}. <a href="/visa/${data.slug}/">Детали визы</a>`;
-      } else {
-        visaEl.innerHTML = `<a href="/visa/${data.slug}/">Смотри детали визы</a>`;
-      }
+      const documents = document.createElement('a');
+      documents.href = `/visa/${data.slug}/`;
+      documents.textContent = 'Документы для поездки';
+      visaEl.replaceChildren(data.entryLabel ? data.entryLabel + '. ' : '', documents);
 
       const budgetEl = document.getElementById('mypBudget');
-      const days = Number(daysInp.value) || 7;
-      const people = Number(peopleInp.value) || 1;
-      if (data.budget) {
-        const total = data.budget.midrange * days * people;
-        budgetEl.innerHTML = `На ${days} дн. × ${people} чел. по среднему уровню — ориентир <b>${fmt(total, data.budget.currency)}</b> (без перелёта). ${data.flightFrom ? `Перелёт от $${data.flightFrom} в одну сторону.` : ''} <a href="${PRICE_IDX[data.slug] != null ? '/calculator/?r=' + PRICE_IDX[data.slug] : '/calculator/'}">Точнее в калькуляторе</a>`;
+      const days = Number(daysInp.value);
+      const people = Number(peopleInp.value);
+      const estimate = savedEstimate(data,PRICE_IDX[data.slug],{days,travelers:people,month:monthIdx+1});
+      const group = groupEstimate(data,PRICE_IDX[data.slug],{days,travelers:people,month:monthIdx+1});
+      if (data.slug === 'antarctica') {
+        const link = document.createElement('a');
+        link.href = '/blog/antarctica-cruise-2026/#budget-moscow';
+        link.textContent = 'Рассчитать стоимость экспедиции';
+        budgetEl.replaceChildren('Сложите цену каюты и дорогу до места посадки. ', link);
+      } else if (estimate) {
+        const link = document.createElement('a');
+        link.href = estimate.href;
+        link.textContent = 'Изменить расчёт';
+        const total = document.createElement('b');
+        total.textContent = fmt(estimate.known,'RUB');
+        const missing = estimate.missing.join(', ').toLowerCase();
+        budgetEl.replaceChildren(`На ${days} дн. для ${people} чел. — около `, total,
+          `. Уровень «Комфорт», один номер, питание и перелёт из Москвы туда и обратно. Курс на ${data.rates.date.split('-').reverse().join('.')}. В расчёт не вошли ${missing}. `, link);
+      } else if (group) {
+        const total = document.createElement('b');
+        total.textContent = fmt(group.known,'RUB');
+        budgetEl.replaceChildren(`На ${days} дн. для ${people} чел. — около `, total,
+          `. Уровень «Комфорт», перелёт из Москвы туда и обратно, питание и проживание. Номеров — ${group.rooms}, до двух человек в каждом. Курс на ${data.rates.date.split('-').reverse().join('.')}. В расчёт не вошли ${group.missing.join(', ').toLowerCase()}. Калькулятор принимает до четырёх человек за раз.`);
       } else {
-        budgetEl.innerHTML = `<a href="/calculator/">Посчитать в калькуляторе</a>`;
+        budgetEl.textContent = 'Расчёт пока недоступен. Проверьте длительность и число путешественников.';
       }
 
       const seasonEl = document.getElementById('mypSeason');
       const code = data.r[monthIdx];
       const text = data.t[monthIdx] || '';
-      seasonEl.innerHTML = `<b>${RANK_LABEL[code] || code}</b> в ${MONTH_PREP[monthIdx]}. ${text}`;
+      const weather = document.createElement('a');
+      weather.href = `/trips/${monthSlug}/${data.slug}/`;
+      weather.textContent = 'Погода и маршрут';
+      seasonEl.replaceChildren(`${RANK_LABEL[code] || code} в ${MONTH_PREP[monthIdx]}. ${text} `,weather);
 
       const holEl = document.getElementById('mypHolidays');
       const holWrap = document.getElementById('mypHolidaysWrap');

@@ -14,7 +14,7 @@ function initCalculator() {
   const form = document.getElementById('tcForm');
   if (!host || !form || initialized.has(form)) return;
   initialized.add(form);
-  const { PRICES, MONTH_FULL, priceIdxToSeasons, priceIdxToVisa, priceIdxToSlug, priceIdxToRecorded = {}, rates } = JSON.parse(host.textContent);
+  const { PRICES, MONTH_FULL, priceIdxToSeasons, priceIdxToVisa, priceIdxToSlug, priceIdxToEntry = {}, priceIdxToAirport = {}, priceIdxToRecorded = {}, rates } = JSON.parse(host.textContent);
 let calcLevel = 0, calcCurrency = 'rub';
 let travelers = 1, selectedMonth = 0;
 let compareList = [];
@@ -133,7 +133,7 @@ function fmt(value) {
 }
 
 function flightUrl(pi) {
-  return aviasalesRoute('MOW', PRICES[pi].iata, `calc_${priceIdxToSlug[pi]}_flight`, selectedMonth ? selectedMonth - 1 : undefined);
+  return aviasalesRoute('MOW', priceIdxToAirport[pi] || PRICES[pi].iata, `calc_${priceIdxToSlug[pi]}_flight`, selectedMonth ? selectedMonth - 1 : undefined);
 }
 function partnerAttrs(pi, offer) {
   const slug = priceIdxToSlug[pi];
@@ -205,7 +205,9 @@ function sourceDate(pi) {
 }
 
 // ─── Render single-country result with category bars ───────────
+const cruiseInfo = '<p class="tc-help">Для Антарктиды нужны стоимость каюты и дорога до места посадки. <a href="/blog/antarctica-cruise-2026/#budget-moscow">Рассчитать бюджет экспедиции</a></p>';
 function renderSingle(pi) {
+  if (key(pi) === 'antarctica') return '<p class="tc-help">Антарктида · Посадка в Ушуае. <a href="/blog/antarctica-cruise-2026/#budget-moscow">Пример расчёта с ценой каюты</a></p>';
   const r = computeForPriceIndex(pi);
   const aviUrl = flightUrl(pi);
   const perPerson = (r.grand ?? r.knownTotal) / Math.max(1, r.travelers);
@@ -225,11 +227,10 @@ function renderSingle(pi) {
     nudge = `<div class="tc-nudge tc-nudge--soft">Перелёт по модели дешевле в <strong>${escapeHtml(best.monthName)}</strong></div>`;
   }
 
-  // Visa info
-  const visaInfo = r.visa
-    ? (r.visa.cost === 'бесплатно'
-        ? `<a href="/visa/${encodeURIComponent(r.visa.slug)}/" class="tc-visa-pill tc-visa-pill--free">Безвиз · детали</a>`
-        : `<a href="/visa/${encodeURIComponent(r.visa.slug)}/" class="tc-visa-pill">Виза ${escapeHtml(r.visa.cost)} · детали</a>`)
+  // A zero consular fee does not imply visa-free entry.
+  const slug = priceIdxToSlug[pi];
+  const visaInfo = slug
+    ? `<a href="/visa/${encodeURIComponent(slug)}/" class="tc-visa-pill">${escapeHtml(priceIdxToEntry[pi] || 'Документы')} · детали</a>`
     : '';
 
   // Season pill
@@ -282,7 +283,7 @@ function renderSingle(pi) {
       <div class="tc-cta-block">
         <a href="${aviUrl}" ${partnerAttrs(pi, 'flight')} target="_blank" rel="noopener sponsored" class="tc-cta-primary">
           <span class="tc-cta-icon"></span>
-          <span class="tc-cta-text">Посмотреть рейсы на выбранный месяц</span>
+          <span class="tc-cta-text">Рейсы из Москвы — ${escapeHtml(priceIdxToAirport[pi] || PRICES[pi].iata)} на 15-е число</span>
         </a>
         <div class="tc-cta-side-row">
           <a href="${stayUrl(pi)}" ${partnerAttrs(pi, 'stay')} target="_blank" rel="noopener sponsored" class="tc-cta-side">
@@ -321,6 +322,10 @@ function renderTable(piList) {
 
   rows.forEach((r, idx) => {
     const pi = piList[idx];
+    if (key(pi) === 'antarctica') {
+      html += `<div class="tc-cmp-card">${idx > 0 ? `<button class="tc-cmp-remove" data-remove="${pi}" type="button" aria-label="Убрать Антарктиду">×</button>` : ''}${cruiseInfo}</div>`;
+      return;
+    }
     const aviUrl = flightUrl(pi);
 
     // Сезон-бейдж: всегда показываем (placeholder для равной высоты)
@@ -328,21 +333,9 @@ function renderTable(piList) {
       ? `<span class="tc-season-pill tc-season-pill--${r.seasonClass}">${r.seasonLabel}</span>`
       : `<span class="tc-season-pill tc-season-pill--any">Любой месяц</span>`;
 
-    // Виза: используем slug из priceIdxToSlug (а не r.visa.slug), чтобы ссылка
-    // была доступна даже когда детальной visa-data нет
     const slug = priceIdxToSlug[pi];
-    const visaUrl = slug ? `/visa/${encodeURIComponent(slug)}/` : null;
-    let visaText, visaLink;
-    if (r.visa) {
-      visaText = r.visa.cost === 'бесплатно' ? 'безвиз' : escapeHtml(r.visa.cost);
-      visaLink = visaUrl;
-    } else if (slug) {
-      visaText = 'нужна';
-      visaLink = visaUrl;
-    } else {
-      visaText = '—';
-      visaLink = null;
-    }
+    const visaLink = slug ? `/visa/${encodeURIComponent(slug)}/` : null;
+    const visaText = escapeHtml(priceIdxToEntry[pi] || 'Документы');
 
     html += `
       <div class="tc-cmp-card">
@@ -368,7 +361,7 @@ function renderTable(piList) {
           <li><span class="tc-cmp-key">Условия въезда</span><span class="tc-cmp-val tc-cmp-visa">${visaLink ? `<a href="${visaLink}" target="_blank" rel="noopener">${visaText}</a>` : visaText}</span></li>
         </ul>
 
-        <a href="${aviUrl}" ${partnerAttrs(pi, 'flight')} target="_blank" rel="noopener sponsored" class="tc-cmp-cta">Посмотреть рейсы</a>
+        <a href="${aviUrl}" ${partnerAttrs(pi, 'flight')} target="_blank" rel="noopener sponsored" class="tc-cmp-cta">Рейсы из Москвы — ${escapeHtml(priceIdxToAirport[pi] || PRICES[pi].iata)}</a>
         <p class="tc-cmp-partners"><a href="${stayUrl(pi)}" ${partnerAttrs(pi, 'stay')} target="_blank" rel="noopener sponsored">Жильё</a><a href="${insuranceUrl(pi)}" ${partnerAttrs(pi, 'insurance')} target="_blank" rel="noopener sponsored">Страховка</a></p>
         ${r.grand === null ? `<p class="tc-incomplete">Нужно уточнить: ${escapeHtml(r.unknownCosts.join(', ').toLocaleLowerCase('ru'))}.</p>` : ''}
       </div>
@@ -398,7 +391,14 @@ function renderCalc() {
   const isCompare = all.length > 1;
 
   resultEl.innerHTML = isCompare ? renderTable(all) : renderSingle(all[0]);
-  renderEditor();
+  const expedition = key(primary) === 'antarctica';
+  const cruise = document.getElementById('tcCruise');
+  if (cruise) cruise.hidden = !expedition || isCompare;
+  form.classList.toggle('tc-expedition-only', expedition && !isCompare);
+  const editorSection = editor?.closest('.tc-personal-section');
+  if (editorSection) editorSection.hidden = expedition;
+  if (expedition) editor?.replaceChildren();
+  else renderEditor();
   document.dispatchEvent(new CustomEvent('tt:affiliate-links-updated'));
 
   // Add country select state
@@ -521,6 +521,10 @@ resultEl.addEventListener('click', async e => {
   const monthLine = selectedMonth > 0 ? `, в ${MONTH_FULL[selectedMonth - 1]}` : '';
   let text = `Бюджет поездки${monthLine}\n${days} дн · ${travelers} чел · ${lvlNames[calcLevel]}\n─────\n`;
   all.forEach(pi => {
+    if (key(pi) === 'antarctica') {
+      text += 'Антарктида — смета экспедиции отдельно.\n';
+      return;
+    }
     const r = computeForPriceIndex(pi);
     text += `${r.p.name}\n  ${r.grand === null ? 'ИЗВЕСТНАЯ ЧАСТЬ БЮДЖЕТА' : 'ОЦЕНКА ПОЕЗДКИ'}: ${fmt(r.grand ?? r.knownTotal)}\n`;
     for (const row of r.personal.rows.filter(row => (row.known || row.minor > 0) && !row.excluded)) text += `  ${row.label}${row.known ? '' : ' (известная часть)'}${row.id === 'hotel' ? ` (${r.personal.nights} ноч., ${r.personal.draft.rooms} ном.)` : ''}: ${minorText(row.minor)}\n`;

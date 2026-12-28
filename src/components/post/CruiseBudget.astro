@@ -1,7 +1,8 @@
 ---
+const { standalone = false } = Astro.props;
 const rows = [
-  ['fare', 'Место в каюте, $', '7 190'],
-  ['fx', 'Курс доллара, ₽', '83,4458'],
+  ['fare', 'Место в каюте, $', standalone ? '' : '7 190'],
+  ['fx', 'Курс доллара, ₽', standalone ? '' : '83,4458'],
   ['long', 'Москва — Буэнос-Айрес и обратно, ₽', ''],
   ['south', 'Буэнос-Айрес — Ушуая и обратно, ₽', ''],
   ['land', 'Отели, питание на суше и трансферы, ₽', ''],
@@ -9,7 +10,7 @@ const rows = [
   ['other', 'Доплаты, сборы и расходы на борту, ₽', ''],
 ];
 ---
-<section id="budget-moscow" class="polar-budget" aria-label="Расчёт поездки из Москвы на одного человека">
+<section id="budget-moscow" class="polar-budget" data-standalone={standalone || undefined} aria-label="Расчёт поездки из Москвы на одного человека">
   <div class="polar-heading">Поездка из Москвы</div>
   <div class="polar-hint">На одного человека. Впишите свою долю общих расходов. Если услуга уже входит в тариф или не нужна, поставьте 0.</div>
   <div data-fallback>Умножьте стоимость места в долларах на курс оплаты. Прибавьте билеты в обе стороны, ночлег, питание на суше, трансферы, страховку, экипировку и доплаты.</div>
@@ -19,7 +20,7 @@ const rows = [
         <label for={'polar-'+key}>{label}</label>
         <input id={'polar-'+key} type="text" inputmode="decimal" autocomplete="off"
           class="ym-disable-keys" spellcheck="false" value={initial}
-          aria-describedby={'polar-error-'+key} placeholder={initial || 'Сумма'} />
+          aria-describedby={'polar-error-'+key} placeholder={initial || (key === 'fx' ? 'Курс' : 'Сумма')} />
         <span class="polar-error" id={'polar-error-'+key}></span>
       </div>
     ))}
@@ -73,6 +74,7 @@ const rows = [
 <script>
   const budget = document.querySelector<HTMLElement>('#budget-moscow');
   if (budget) {
+    const standalone = budget.hasAttribute('data-standalone');
     const fields = [...budget.querySelectorAll('input')];
     const label = budget.querySelector<HTMLElement>('.polar-label')!;
     const sum = budget.querySelector<HTMLElement>('.polar-sum')!;
@@ -85,7 +87,7 @@ const rows = [
         const error = el.nextElementSibling!;
         error.textContent = '';
         el.removeAttribute('aria-invalid');
-        if (raw === '' && i > 1) return null;
+        if (raw === '' && (standalone || i > 1)) return null;
         const places = i === 1 ? 4 : 2;
         const match = /^(\d+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+)(?:[.,](\d+))?$/.exec(raw);
         const limit = i === 0 ? 1000000 : i === 1 ? 1000 : 100000000;
@@ -104,6 +106,12 @@ const rows = [
         label.textContent = 'Проверьте значения в полях';
         sum.textContent = '';
         notice.textContent = 'После исправления расчёт обновится.';
+        return;
+      }
+      if (amounts[0] === null || amounts[1] === null) {
+        label.textContent = 'Введите стоимость места и курс оплаты.';
+        sum.textContent = '';
+        notice.textContent = '';
         return;
       }
       // Центы × курс в десятитысячных долях рубля за доллар = миллионные доли рубля.

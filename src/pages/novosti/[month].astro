@@ -87,7 +87,7 @@ const ldJson = {
       <h1 class="nv-h1">Новости за {monthRu.toLowerCase()}</h1>
       <p class="nv-lead">
         {текущий ? 'Месяц ещё идёт' : 'Архив'}: {items.length} {plural(items.length, 'заметка', 'заметки', 'заметок')}.
-        Свежее целиком — в <a href="/novosti/">ленте новостей</a>.
+        Здесь указаны даты событий. По дате публикации смотрите <a href="/novosti/">ленту новостей</a>.
       </p>
       <p class="nv-byline">
         <a href="/">Редакция TravelTribe</a> ·
@@ -97,7 +97,7 @@ const ldJson = {
     </header>
 
     <ol class="nv-list">
-      {items.map((entry) => <NewsCompact entry={entry} />)}
+      {items.map((entry) => <NewsCompact entry={entry} eventDate />)}
     </ol>
 
     {others.length > 0 && (

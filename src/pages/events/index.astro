@@ -3,6 +3,7 @@
 import Layout from '../../layouts/Layout.astro';
 import Footer from '../../components/Footer.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { eventId } from '../../utils/event-link.js';
 import { MONTHS, bySlug } from '../../data/directions.js';
 import { HOLIDAYS, getEventsByMonth, getTopEventsOfYear } from '../../data/country-holidays.js';
 import Byline from '../../components/Byline.astro';
@@ -19,7 +20,12 @@ const monthCounts = MONTHS.map((m, i) => {
   return { ...m, count, word: plural(count, 'событие', 'события', 'событий') };
 });
 const top = getTopEventsOfYear(8).map((e) => ({ ...e, nom: bySlug(e.slug)?.cases?.nom || e.slug }));
-const totalCountries = Object.keys(HOLIDAYS).length;
+const byCountry = Object.keys(HOLIDAYS).filter(slug => HOLIDAYS[slug].length)
+  .map(slug => ({ slug, name: bySlug(slug).cases.nom,
+    events: HOLIDAYS[slug].map(e => ({...e, slug})).sort((a,b) => a.month - b.month) }))
+  .sort((a,b) => a.name.localeCompare(b.name, 'ru'));
+const totalCountries = byCountry.length;
+const eventUrl = e => `/events/${MONTHS[e.month - 1].slug}/#${eventId(e)}`;
 const countryWord = plural(totalCountries, 'стране', 'странам', 'странам');
 
 const url = 'https://traveltribe.ru/events/';
@@ -55,7 +61,7 @@ const ldJson = {
   <main id="main" class="evh">
     <section class="evh-hero">
       <h1 class="evh-h1">Праздники и фестивали 2027 года</h1>
-      <p class="evh-lede">Выберите месяц поездки. У праздников указаны даты на 2027 год, у сезонных событий без точного расписания — обычное время проведения.</p>
+      <p class="evh-lede">Выберите месяц поездки или <a href="#by-country">найдите события по стране</a>. У праздников указаны даты на 2027 год, у сезонных событий без точного расписания — обычное время проведения.</p>
       <Byline />
     </section>
 
@@ -78,12 +84,25 @@ const ldJson = {
       <ul class="evh-top">
         {top.map((e) => (
           <li>
-            <a href={`/events/${MONTHS[e.month - 1].slug}/`}><b>{e.name}</b></a>
+            <a href={eventUrl(e)}><b>{e.name}</b></a>
             <span>{e.nom} · {e.dates}</span>
           </li>
         ))}
       </ul>
     </section>
+
+    <nav class="evh-section" id="by-country" aria-labelledby="countries-heading">
+      <div class="evh-shead"><h2 id="countries-heading">Праздники по странам</h2></div>
+      {byCountry.map(country => (
+        <details class="evh-country">
+          <summary>{country.name} · {country.events.length} {plural(country.events.length, 'событие', 'события', 'событий')}</summary>
+          <ul>
+            {country.events.map(e => <li><a href={eventUrl(e)}>{e.name} — {e.dates || MONTHS[e.month - 1].nom}</a></li>)}
+          </ul>
+          <a href={`/${country.slug}/`}>Когда ехать — {country.name}</a>
+        </details>
+      ))}
+    </nav>
 
     <section class="evh-section">
       <div class="evh-shead"><h2>Что почитать дальше</h2></div>
@@ -99,6 +118,13 @@ const ldJson = {
 </Layout>
 
 <style>
+#by-country { scroll-margin-top: 5rem; }
+.evh-country { border-top: 1px solid var(--line); }
+.evh-country summary { cursor: pointer; font-weight: 600; line-height: 1.5; padding-block: .8rem; min-height: 44px; }
+.evh-country ul { list-style: none; margin: 0; padding: 0; }
+.evh-country a { display: flex; align-items: center; min-height: 44px; padding: .5rem 0; color: var(--gold); text-underline-offset: .2em; }
+.evh-country[open] { padding-bottom: 1rem; }
+
 .evh {
   max-width: 980px;
   margin: 0 auto;

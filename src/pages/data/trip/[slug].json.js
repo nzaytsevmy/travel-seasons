@@ -2,6 +2,8 @@
 // дашборд «Моя поездка»). Всё из уже существующих источников, ничего нового
 // не считаем: виза, бюджет (real-budgets или prices.js fallback), розетка,
 // сезон по месяцам, праздники. Клиент сам выбирает нужный месяц из localStorage.
+import { getBudgetRates } from '../../../utils/budget-rates.js';
+import { getVisaCatalogueEntry } from '../../../data/entry-requirements.js';
 import { DIRECTIONS } from '../../../data/directions.js';
 import { VISA_DETAILS } from '../../../data/visa-details.js';
 import realBudgets from '../../../data/real-budgets-2026.json';
@@ -26,7 +28,10 @@ export async function GET({ params }) {
     nom: d.cases.nom,
     vP: d.cases.vP,
     loc: d.cases.loc,
-    visaFree: d.visa === 'free',
+    entryLabel: getVisaCatalogueEntry(d).label,
+    visaFree: getVisaCatalogueEntry(d).mode === 'free',
+    price: d.price,
+    rates: await getBudgetRates(),
     visa: VISA_DETAILS[d.slug] || null,
     budget,
     flightFrom: d.price?.flight?.[0] ?? null,

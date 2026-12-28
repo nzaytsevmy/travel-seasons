@@ -20,8 +20,9 @@ import Breadcrumbs from '../components/Breadcrumbs.astro';
 import { Image, getImage } from 'astro:assets';
 import { DIRECTIONS, MONTHS, VISITED } from '../data/directions.js';
 import { месяцыНаправления } from '../utils/best-months.js';
-import { PRICES } from '../data/prices.js';
-import { getVisaDetails } from '../data/visa-details.js';
+import { getBudgetRates } from '../utils/budget-rates.js';
+import { money, planFor, journeyCosts } from '../utils/route-plan.js';
+import { getVisaCatalogueEntry, getVisaCountryGuidance } from '../data/entry-requirements.js';
 import { getHubSnippet } from '../data/hub-snippets.js';
 import { DATA_UPDATED, DATA_UPDATED_RU } from '../data/meta.js';
 import { newsForCountry, newsUrl, formatDateRu } from '../data/news.js';
@@ -136,6 +137,8 @@ const heroPreload = coverImage
 
 // Расширенный гайд (если заполнен в country-guides.js) — иначе базовый хаб
 const guide = getGuide(d.slug);
+// Entry requirements and flights from Moscow already have dedicated sources above.
+const localExamples = (guide?.data ?? []).filter(row => !/москв|виз[аыуе]|безвиз/i.test(row.k));
 const planningNotes = new Map(getDestinationPlanningGuides(d.slug).map(item => [item.href, item.note]));
 
 // Inline-фото гайда, привязанные к секции (поле after). Возвращает
@@ -146,19 +149,13 @@ const photosAfter = (key) =>
     .map((p) => ({ ...p, img: inlinePhotos[`../assets/destinations/inline/${p.file}.jpg`] }))
     .filter((p) => p.img);
 
-const VISA_LABEL = { free: 'Без визы', evisa: 'eVisa', required: 'Виза обязательна' };
+const catalogueEntry = getVisaCatalogueEntry(d);
+const vd = { ...catalogueEntry, summary: catalogueEntry.summary ?? getVisaCountryGuidance(d)?.summary };
 const BUDGET_LABEL = {
   low: '$ — до $80/день',
   mid: '$$ — $80–250/день',
   high: '$$$ — от $250/день',
 };
-const VISA_SUMMARY = {
-  free: `${d.cases.nom} даёт россиянам безвизовый въезд (обычно 30–90 дней по загранпаспорту).`,
-  evisa: `Для въезда ${d.cases.vP} россиянам нужна eVisa — оформляется онлайн до вылета, без посольства.`,
-  required: `Для поездки ${d.cases.vP} нужна полноценная виза. Оформляется через визовый центр или посольство.`,
-};
-// Реальные верифицированные визовые специфики на страну (visa-details.js)
-const vd = getVisaDetails(d.slug, d.visa);
 // Никита был здесь лично? (E-E-A-T-сигнал в шапке; список — VISITED в directions.js)
 const visited = VISITED.has(d.slug);
 // Постраничная атрибуция кликов в кабинете TP (только латиница/цифры/_).
@@ -171,24 +168,15 @@ const трансфер = kiwitaxiRoute(d.slug, subId);
 // в карточке фактов — сокращениями, в описании для поиска — два самых длинных сезона.
 const { monthsRanked, bestMonths, лучшиеСезоны, лучшиеСловами, лучшиеКоротко, лучшиеВКарточке, худшиеСловами } = месяцыНаправления(d);
 
-// ⛔ Цена перелёта берётся из ЖИВОЙ выгрузки, а не из прикидки в таблице цен.
-// Замер 29.08.2026: 16 карточек стран из 51 обещали вдвое меньше реального —
-// Грузия «от $100» при живом минимуме ≈$251, Мексика «от $550» при ≈$1062,
-// Бали «от $400» при ≈$669. Человек кликал на обещанную цену, видел вдвое
-// большую и уходил. На этой же цифре стоял и весь недельный бюджет.
-// Курс — тот же, по которому собран справочник бюджетов (90 ₽ за доллар).
-const КУРС = 90;
-const живыеМесяцы = d.price?.iata ? Object.values(freshPrices(livePrices, d.price.iata)).filter(Boolean) : [];
-const живойМинимум = живыеМесяцы.length ? Math.round(Math.min(...живыеМесяцы) / КУРС) : null;
-const flightFrom = живойМинимум ?? d.price?.flight?.[0];
-const hotelFrom = d.price?.hotel?.[0];
-const foodFrom = d.price?.food?.[0];
-const weekTotal = flightFrom ? flightFrom + (hotelFrom || 0) * 7 + (foodFrom || 0) * 7 : null;
-// Индекс в PRICES для глубокой ссылки на калькулятор с преселекцией страны
-const priceIdx = d.price ? PRICES.findIndex(p => p.iata === d.price.iata && p.name === d.price.name) : -1;
-const calcUrl = priceIdx >= 0 ? `/calculator/?r=${priceIdx}` : '/calculator/';
+// Отдельно показываем найденную цену в одну сторону и расчёт без привязки к датам.
+const rates = await getBudgetRates();
+const week = planFor(d, rates);
+const calcUrl = week.href;
+const airport = d.iata || d.price?.iata;
+const quotes = airport ? Object.values(freshPrices(livePrices, airport)).filter(Boolean) : [];
+const recentFare = quotes.length ? Math.min(...quotes) : null;
+const outstanding = week.missing.join(', ').toLowerCase();
 
-// FAQ generated from data.
 // ⛔ Визового вопроса здесь нет намеренно. До 04.09.2026 витрина и /visa/<страна>/
 // клали в разметку один и тот же вопрос с одним и тем же текстом ответа, и Google
 // не мог выбрать владельца: 64 запроса, 697 показов, ноль переходов на 30
@@ -197,9 +185,7 @@ const calcUrl = priceIdx >= 0 ? `/calculator/?r=${priceIdx}` : '/calculator/';
 const faqs = [
   {
     q: `Сколько стоит поездка ${d.cases.vP} в ${yr}?`,
-    a: weekTotal
-      ? `Эконом-вариант на 7 дней — от $${weekTotal} на человека (перелёт из Москвы $${flightFrom}, проживание от $${hotelFrom}/ночь, питание от $${foodFrom}/день). Бюджет на день: ${BUDGET_LABEL[d.budget]}.`
-      : `Бюджет на день: ${BUDGET_LABEL[d.budget]}. Перелёт зависит от сезона и пересадок.`,
+    a: `Около ${money(week.known)} на одного за семь дней в экономном варианте. Учтены перелёт из Москвы туда и обратно, семь ночей, питание и известные сборы. В расчёт не вошли ${outstanding}.`,
   },
   {
     q: `Когда лучше ехать ${d.cases.vP}?`,
@@ -248,7 +234,9 @@ const hubOverride = getHubSnippet(d.slug);
 // горы», «Суматра и Калимантан») формула давала 61–69, и поиск резал хвост. Им «для россиян» не пишем — эти
 // слова остаются в описании и в первом экране страницы.
 const заголовокФормулы = `${d.cases.nom} ${yr} для россиян: когда ехать, цены, маршрут`;
-const hubTitle = hubOverride?.title ?? (deepGuide
+const seasonTitle = ['seychelles','mauritius'].includes(d.slug)
+  ? `${d.cases.nom}: когда лучше ехать, сезон и погода по месяцам` : null;
+const hubTitle = hubOverride?.title ?? seasonTitle ?? (deepGuide
   ? `${d.cases.nom} ${yr}: регионы, когда ехать и куда лететь`
   : заголовокФормулы.length > 60 ? `${d.cases.nom} ${yr}: когда ехать, цены, маршрут` : заголовокФормулы);
 // ⛔ Хвост включается, только если без него описание короче 100 знаков: у стран с
@@ -260,8 +248,10 @@ const hubTitle = hubOverride?.title ?? (deepGuide
 const hubDescTail = ' Что посмотреть, сколько дней закладывать и когда дешевле.';
 const hubDescBase = (deepGuide
   ? `${d.cases.nom}: регионы и куда лететь, когда ехать по месяцам${bestMonths.length ? ` — ${лучшиеКоротко}` : ''}, бюджет по сезонам. Полный гайд для россиян — отдельно.`
-  : `${d.cases.nom} ${yr} для россиян: ${VISA_LABEL[d.visa].toLowerCase()} (${vd.duration}), когда ехать — ${лучшиеКоротко}, бюджет от $${weekTotal || 'N/A'}/нед.`);
-const hubDesc = hubOverride?.description ?? (hubDescBase.length < 100 ? hubDescBase + hubDescTail : hubDescBase).slice(0, 200);
+  : `${d.cases.nom} ${yr} для россиян: ${vd.label.toLowerCase()}, когда ехать — ${лучшиеКоротко}, погода по месяцам и расчёт на неделю.`);
+const hubDesc = hubOverride?.description ?? (seasonTitle
+  ? `Лучшие месяцы для поездки ${d.cases.vP} — ${лучшиеКоротко}. Сравните осадки и температуру по месяцам, посмотрите расходы на неделю с перелётом из Москвы.`
+  : (hubDescBase.length < 100 ? hubDescBase + hubDescTail : hubDescBase).slice(0, 200));
 const hubOgTitle = deepGuide
   ? `${d.cases.nom} ${yr} — регионы, сезоны, куда лететь`
   : `${d.cases.nom} ${yr} — когда ехать, цены, маршрут`;
@@ -305,19 +295,13 @@ const практика = фотоСтраны ? await Promise.all(фотоСтр
 const виды = COUNTRY_SIGHTS[d.slug] ? await Promise.all(COUNTRY_SIGHTS[d.slug].map(сКадром)) : [];
 // Партнёрские ссылки — с ТЕМИ ЖЕ метками, что были: замер 20.09 сравнивает периоды,
 // и смена меток посередине разорвала бы ряд.
-const билеты = d.price?.iata ? aviasalesRoute('MOW', d.price.iata, subId) : null;
+const билеты = airport ? aviasalesRoute('MOW', airport, subId) : null;
 const жильё = RU_STAY.has(d.slug) ? otelloStay(`hub_${d.slug}`) : preferredStayCountry(d.slug, `hub_${d.slug}`);
 const полис = cherehapaCountry(d.slug, `hub_${d.slug}`);
 const тур = preferredTourCountry(d.slug, `hub_${d.slug}`);
 const экскурсии = sputnik8City(d.slug, subId);
 const базы = mirturbazRegion(d.slug, subId);
-// Значение визы в карточке — короткое: длинные сроки вида «15/30/90 дн = €30/35/40»
-// рвутся по косой черте, это Никита уже снимал на Омане («90/» и «год)» на разных строках).
-const срок = vd.duration && !vd.duration.includes('/') ? vd.duration.split(' (')[0] : '';
-const визаКоротко = typo(domestic ? 'паспорт РФ'
-  : d.visa === 'free' ? `не нужна${срок ? `, до ${срок}` : ''}`
-  : d.visa === 'evisa' ? 'eVisa онлайн'
-  : 'нужна заранее');
+const визаКоротко = typo(vd.label);
 const бюджетКоротко = BUDGET_LABEL[d.budget].split('—')[1]?.trim().replace('/день', '') || BUDGET_LABEL[d.budget];
 // Заголовок держит обе формулировки спроса: «когда ехать в X» — прежний заголовок
 // раздела, и «погода по месяцам» — запрос, по которому страницы стран показываются.
@@ -433,7 +417,7 @@ if (guide?.itinerary?.length) {
   description={hubDesc}
   canonical={url}
   ogTitle={hubOgTitle}
-  ogDescription={`${VISA_LABEL[d.visa]} · бюджет ${BUDGET_LABEL[d.budget].split('—')[0].trim()} · лучшие месяцы: ${лучшиеКоротко}`}
+  ogDescription={`${vd.label} · бюджет ${BUDGET_LABEL[d.budget].split('—')[0].trim()} · лучшие месяцы: ${лучшиеКоротко}`}
   ogType="article"
   ldJson={ldJson}
   preloadImageSrcset={heroPreload?.srcSet?.attribute}
@@ -461,11 +445,10 @@ if (guide?.itinerary?.length) {
           <div><dt>{domestic ? 'Документы' : 'Виза россиянам'}</dt><dd><span class:list={{ stamp: !domestic }}>{визаКоротко}</span></dd></div>
           <div><dt>Лучшие месяцы</dt><dd>{bestMonths.length ? лучшиеВКарточке : 'круглый год'}</dd></div>
           <div><dt>Бюджет в день</dt><dd>{бюджетКоротко}</dd></div>
-          {flightFrom && <div><dt>Перелёт из Москвы</dt><dd>от ${flightFrom}</dd></div>}
-          {weekTotal && <div><dt>Неделя на одного</dt><dd>от ${weekTotal}</dd></div>}
+          <div><dt>Неделя на одного</dt><dd><a href="#dengi">≈ {money(week.known)}</a></dd></div>
         </dl>
-        {билеты && flightFrom && (
-          <a class="om-btn aff-btn" href={билеты} rel="sponsored nofollow noopener" target="_blank">Проверить рейсы от ${flightFrom}</a>
+        {билеты && (
+          <a class="om-btn aff-btn" href={билеты} rel="sponsored nofollow noopener" target="_blank">Рейсы из Москвы в {airport}</a>
         )}
       </div>
       <div class="om-byline">
@@ -580,7 +563,7 @@ if (guide?.itinerary?.length) {
         <span><i class="om-mh--good"></i>хорошо</span>
         <span><i class="om-mh--off"></i>нормально</span>
         <span><i class="om-mh--bad"></i>не сезон</span>
-        <span><i class="om-mh--closed"></i>закрыто</span>
+        <span><i class="om-mh--closed"></i>вне сезона</span>
       </div>
       {seaRow && <p class="om-body om-sea">{морскаяФраза}</p>}
       <ClimateChart slug={d.slug} countryNom={d.cases.vP} />
@@ -627,9 +610,9 @@ if (guide?.itinerary?.length) {
       <section class="om-sec" id="doroga">
         <h2>Как добраться {d.cases.vP}</h2>
         {guide?.getThere && <p class="om-body">{typo(guide.getThere)}</p>}
-        {guide?.getThere && !guide.compare && !guide.noFlightCta && билеты && flightFrom && (
+        {guide?.getThere && !guide.compare && !guide.noFlightCta && билеты && (
           <div class="om-cta-row">
-            <a href={билеты} class="om-btn" rel="sponsored noopener" target="_blank">Сравнить билеты Москва — {d.cases.nom} от ${flightFrom}</a>
+            <a href={билеты} class="om-btn" rel="sponsored noopener" target="_blank">Сравнить рейсы из Москвы ({airport})</a>
             <span class="om-dim">оплата картами РФ</span>
           </div>
         )}
@@ -685,19 +668,21 @@ if (guide?.itinerary?.length) {
       <h2>Сколько стоит поездка {d.cases.vP}</h2>
       <div class="om-money">
         <div>
-          {flightFrom && <p class="om-big">от ${flightFrom} <span class="om-small om-dim">перелёт из Москвы, в одну сторону</span></p>}
-          <p class="om-body">{typo(`Бюджет в день — ${бюджетКоротко} на человека без перелёта.`)}</p>
+          <p class="om-big">≈ {money(week.known)} <span class="om-small om-dim">на одного за неделю</span></p>
+          <p class="om-body">Экономный вариант без привязки к месяцу. Курс на {rates.date.split('-').reverse().join('.')}. В расчёт не вошли {outstanding}.</p>
+          {recentFare && <p class="om-body">В поиске встречались билеты Москва — {airport} от {money(recentFare)} в одну сторону. Проверьте цену на свои даты.</p>}
           {билеты && (
             <div class="om-cta-row">
-              <a class="om-btn" href={билеты} rel="sponsored nofollow noopener" target="_blank">Найти билеты</a>
+              <a class="om-btn" href={билеты} rel="sponsored nofollow noopener" target="_blank">Билеты Москва — {airport}</a>
             </div>
           )}
         </div>
         <div class="om-prices">
-          {flightFrom && <div class="om-prow"><span>Перелёт, в одну сторону</span><span>от ${flightFrom}</span></div>}
-          {hotelFrom && <div class="om-prow"><span>Жильё за ночь</span><span>от ${hotelFrom}</span></div>}
-          {foodFrom && <div class="om-prow"><span>Еда в день</span><span>от ${foodFrom}</span></div>}
-          {weekTotal && <div class="om-prow"><span>Неделя на одного</span><span>от ${weekTotal}</span></div>}
+          <div class="om-prow"><span>Перелёт из Москвы туда и обратно</span><span>{money(week.flight)}</span></div>
+          <div class="om-prow"><span>Номер на семь ночей</span><span>{money(week.hotel)}</span></div>
+          <div class="om-prow"><span>Питание на неделю</span><span>{money(week.food)}</span></div>
+          {week.entry > 0 && <div class="om-prow"><span>Сборы за въезд</span><span>{money(week.entry)}</span></div>}
+          <div class="om-prow"><span>Свой расчёт</span><a href={calcUrl} data-journey-costs={journeyCosts(d, rates)}>Изменить месяц и расходы</a></div>
         </div>
       </div>
       <div class="om-money">
@@ -713,11 +698,11 @@ if (guide?.itinerary?.length) {
           <div class="om-prow"><span>Что взять с собой</span><span><a href={`/packing/${d.slug}/`}>сборы {d.cases.vP}</a></span></div>
         </div>
       </div>
-      {guide?.data?.length > 0 && (
+      {localExamples.length > 0 && (
         <>
-          <h3>{d.cases.nom} в цифрах — {yr}</h3>
+          <h3>{d.cases.nom} в цифрах</h3>
           <div class="om-visa om-rules">
-            {guide.data.map((row) => (<div class="om-prow"><span>{row.k}</span><span>{typo(row.v)}</span></div>))}
+            {localExamples.map((row) => (<div class="om-prow"><span>{row.k}</span><span>{typo(row.v)}</span></div>))}
           </div>
           {guide.dataNote && <p class="om-small om-dim">{typo(guide.dataNote)}</p>}
         </>
@@ -725,7 +710,7 @@ if (guide?.itinerary?.length) {
       <div class="om-embed">
         <BudgetBlock slug={d.slug} />
       </div>
-      <AviasalesWidget origin="MOW" destination={d.price.iata} title={`Найти билеты — ${d.cases.vP}`} subid={subId} />
+      <AviasalesWidget origin="MOW" destination={airport} title={`Найти билеты — ${d.cases.vP}`} subid={subId} />
     </section>
 
     {тур && (
@@ -738,10 +723,11 @@ if (guide?.itinerary?.length) {
     <section class="om-sec" id="viza">
       <h2>{визаH2}</h2>
       <div class="om-visa">
-        <div class="om-prow"><span>{domestic ? 'Документы' : 'Виза'}</span><span>{typo(domestic ? vd.timing : `${vd.cost}, ${vd.duration}`)}</span></div>
-        {!domestic && <div class="om-prow"><span>Как оформляется</span><span>{typo(vd.timing)}</span></div>}
+        <div class="om-prow"><span>{domestic ? 'Документы' : 'Условия въезда'}</span><span>{vd.label}</span></div>
+        {vd.stay && <div class="om-prow"><span>Срок пребывания</span><span>{vd.stay}</span></div>}
       </div>
-      <p class="om-body">{typo(vd.summary ?? VISA_SUMMARY[d.visa])}</p>
+      {vd.summary && <p class="om-body">{typo(vd.summary)}</p>}
+      {vd.official && <p class="om-body om-linkline"><a href={vd.official} target="_blank" rel="noopener">Проверить требования по официальному источнику</a></p>}
       <p class="om-body om-linkline"><a href={`/visa/${d.slug}/`}>{domestic ? `Документы для поездки ${d.cases.vP}` : `Виза ${d.cases.vP}: документы, сроки и что проверить перед вылетом`}</a></p>
       {(guide?.practical?.length > 0 || (plug && !фактыНаМесте)) && (
         <>

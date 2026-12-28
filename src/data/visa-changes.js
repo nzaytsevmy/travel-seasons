@@ -18,18 +18,18 @@ export const VISA_CHANGES = [
   {
     id: 'thailand-30-days-2026',
     date: '2026-08-31',
-    checked: '2026-09-02',
+    checked: '2026-12-27',
     countries: ['thailand'],
-    title: 'Таиланд сокращает безвиз с 60 до 30 дней 15 сентября',
-    status: 'принято, ещё не вступило',
+    title: 'Таиланд сократил безвиз с 60 до 30 дней',
+    status: 'переход с 15 сентября 2026 года',
     impact: 'high',
     what: 'Министерские объявления опубликованы в Royal Gazette 31 августа. ' +
-          'При въезде до 14 сентября включительно действует срок до 60 дней, а с 15 сентября ' +
-          'российские паспорта переходят на 30-дневный безвиз по двустороннему соглашению. ' +
+          'При въезде до 14 сентября 2026 года включительно действовал срок до 60 дней. С 15 сентября ' +
+          'для владельцев российских паспортов предусмотрен 30-дневный безвиз по двустороннему соглашению. ' +
           'Выданные до перехода сроки сохраняются полностью.',
     sources: [
       { name: 'Управление по туризму Таиланда', url: 'https://www.tatnews.org/2026/09/thailand-introduces-new-30-day-and-15-day-visa-exemption-rules-from-15-september/' },
-      { name: 'Посольство Таиланда в Москве', url: 'https://moscow.thaiembassy.org/en/content/101305-announcement-no-1-2562-visa-exemption-for-holders-of-russian-passports' },
+      { name: 'Посольство Таиланда в Москве', url: 'https://moscow.thaiembassy.org/en/publicservice/revision-of-thailand-s-visa-exemption-and-visa-on-arrival-schemes?cate=5d843b6a15e39c1abc005152&menu=5d843dbb15e39c1abc00583c' },
       { name: 'Консульский департамент МИД Таиланда', url: 'https://consular.mfa.go.th/th/content/20-5-69-0000' },
     ],
   },
@@ -87,7 +87,7 @@ export const VISA_CHANGES = [
   {
     id: 'china-visa-free-2028',
     date: '2026-12-01',
-    checked: '2026-12-04',
+    checked: '2026-12-27',
     countries: ['china'],
     title: 'Китай продлил безвиз для россиян до конца 2028 года',
     status: 'действует',
@@ -95,21 +95,21 @@ export const VISA_CHANGES = [
     what: 'С обычным российским загранпаспортом можно приехать в Китай без визы до 31 декабря 2028 года. ' +
           'Срок поездки — до 30 дней. Разрешены туризм, дела, визиты к близким, обмены и транзит.',
     sources: [
-      { name: 'Посольство КНР в России', url: 'https://ru.china-embassy.gov.cn/chn/lsfw/zytz_142816/202612/t20261202_12072099.htm' },
+      { name: 'Посольство КНР в России', url: 'https://ru.china-embassy.gov.cn/rus/lsfw_143010/zytz_142816/202612/t20261202_12072102.htm' },
     ],
   },
   {
     id: 'china-visa-free-2027',
     date: '2026-05-20',
-    checked: '2026-07-27',
+    checked: '2026-12-27',
     countries: ['china'],
-    title: 'Китай продлил безвиз для россиян до конца 2027 года',
-    status: 'действует',
+    title: 'Майское решение Китая о безвизовом въезде до конца 2027 года',
+    status: 'архив',
+    supersededBy: 'china-visa-free-2028',
     impact: 'high',
-    what: 'Безвизовый въезд на 30 дней, который открыли 15 сентября 2025, продлён ' +
-          'до 31 декабря 2027. Россия ответила взаимностью в июле 2026. Правило общее ' +
-          'для всей страны, включая Хайнань.',
+    what: 'В мае объявили о продлении безвизового режима до конца 2027 года. В декабре срок продлили ещё на год.',
     sources: [
+      { name: 'Посольство КНР в России', url: 'https://ru.china-embassy.gov.cn/rus/lsfw_143010/zytz_142816/202612/t20261202_12072102.htm' },
       { name: 'Интерфакс', url: 'https://www.interfax.ru/world/1027398' },
     ],
   },

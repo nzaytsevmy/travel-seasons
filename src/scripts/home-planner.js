@@ -13,9 +13,9 @@ function card(row, placement, lodging, index, count) {
   return `<article class="home-card" data-columns="${columns}" data-destination="${esc(row.slug)}" data-budget="${row.budget ?? ''}" data-photo-file="${esc(p.key)}">
     <a class="home-card-photo" href="/${esc(row.slug)}/" data-home-action="guide" aria-label="Гид: ${esc(row.nom)}"><img src="${esc(p.src)}" srcset="${esc(p.srcset)}" sizes="${sizes}" width="${p.width}" height="${p.height}" alt="${esc(p.alt)}" loading="lazy" decoding="async" style="--focal:${esc(p.position)};--focal-mobile:${esc(p.mobilePosition || p.position)}"></a>
     <div class="home-card-text"><h3><a href="/${esc(row.slug)}/" data-home-action="guide">${esc(row.nom)}</a></h3><p class="home-season">${esc(row.seasonReason)}</p>
-    <a class="home-budget pprice" href="${esc(row.calcUrl)}" data-home-action="budget">≈ ${fmt(row.budget ?? row.knownBudget)} ₽ ${row.budget === null ? 'без ' + esc(row.budgetExclusions) : '/ неделя'}</a>
-    <a class="home-entry" href="/visa/${esc(row.slug)}/">${placement === 'visa_free' ? 'Правила въезда' : VISA_LABELS[row.visa]}</a>
-    ${lodging ? `<a class="home-stay" href="${esc(stay.href)}" data-destination="${esc(row.slug)}" data-intent="high" data-placement="${placement}" data-cta-id="home_${row.slug.replace(/-/g, '_')}_stay_${placement}" rel="noopener sponsored" target="_blank">Посмотреть жильё</a>` : ''}</div></article>`;
+    <a class="home-budget pprice" href="${esc(row.expeditionHref || row.calcUrl)}" data-home-action="budget">${row.expeditionHref ? 'Бюджет экспедиции' : '≈ ' + fmt(row.budget ?? row.knownBudget) + ' ₽ ' + (row.budget === null ? 'без ' + esc(row.budgetExclusions) : '/ неделя')}</a>
+    <a class="home-entry" href="/visa/${esc(row.slug)}/">${placement === 'visa_free' ? 'Правила въезда' : esc(row.entryLabel || VISA_LABELS[row.visa])}</a>
+    ${lodging && !row.expeditionHref ? `<a class="home-stay" href="${esc(stay.href)}" data-destination="${esc(row.slug)}" data-intent="high" data-placement="${placement}" data-cta-id="home_${row.slug.replace(/-/g, '_')}_stay_${placement}" rel="noopener sponsored" target="_blank">Посмотреть жильё</a>` : ''}</div></article>`;
 }
 function init() {
   const host = document.getElementById('homeData');
@@ -39,7 +39,11 @@ function init() {
   try { saved = JSON.parse(sessionStorage.getItem('tt_home_selection')); } catch { /* storage unavailable */ }
   const hasQuery = ['m', 'max_budget', 'visa', 'vibe'].some(k => new URLSearchParams(location.search).has(k));
   let state = hasQuery ? readSelection(location.search, moscowMonth()) : normalizeSelection(saved || { m: moscowMonth() }, moscowMonth());
+  const monthPicker = document.getElementById('homeMonth');
+  const guide = document.getElementById('homeMonthGuide');
   function updateNavigation() {
+    monthPicker.value = String(state.m);
+    guide.href = '/trips/' + monthPicker.selectedOptions[0].dataset.month + '/';
     document.getElementById('homeCatalog').href = catalogHref(state);
     document.getElementById('homeFreeCatalog').href = catalogHref({ m: state.m, visa: 'free' });
     document.getElementById('homeCheapCatalog').href = catalogHref({ m: state.m, sort: 'asc' });
@@ -88,10 +92,14 @@ function init() {
       const u = new URL(location.href);
       for (const k of ['m', 'max_budget', 'visa', 'vibe']) u.searchParams.delete(k);
       for (const [k, v] of selectionParams(state)) u.searchParams.set(k, v);
-      history.replaceState(null, '', u);
+      history.replaceState(history.state, '', u);
     }
     document.dispatchEvent(new CustomEvent('tt:affiliate-links-updated'));
   }
+  monthPicker.addEventListener('change', () => {
+    state = normalizeSelection({ ...state, m: Number(monthPicker.value) });
+    render(true);
+  });
   document.getElementById('homeReset').addEventListener('click', () => { state = normalizeSelection({ m: state.m }); render(true); });
   document.querySelector('.journal').addEventListener('click', e => {
     const a = e.target.closest('[data-home-action]');

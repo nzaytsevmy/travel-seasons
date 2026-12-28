@@ -90,7 +90,7 @@ export const regionMeta = {
   'Санья, Хайкоу, тропики':                     { slug: 'hainan',       iata: 'SYX', blogSlug: 'hainan-guide-2026' },
   'Куала-Лумпур, Лангкави, Борнео':             { slug: 'malaysia',     iata: 'KUL', blogSlug: null },
   'Палаван, Бохол, Себу, Манила':               { slug: 'philippines',  iata: 'MNL', blogSlug: null },
-  'Ангкор, Пном-Пень, Сиануквиль':              { slug: 'cambodia',     iata: 'REP', blogSlug: null },
+  'Ангкор, Пном-Пень, Сиануквиль':              { slug: 'cambodia',     iata: 'SAI', blogSlug: null },
   'Сити, Сентоса, Гарденс-бай-зе-Бэй':          { slug: 'singapore',    iata: 'SIN', blogSlug: null },
   'Катманду, Покхара, Эверест-трек':            { slug: 'nepal',        iata: 'KTM', blogSlug: null },
   'Белград, Нови-Сад, Златибор':                { slug: 'serbia',       iata: 'BEG', blogSlug: null },

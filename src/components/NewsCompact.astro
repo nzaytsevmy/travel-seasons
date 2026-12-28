@@ -7,15 +7,15 @@
 // при 199 КБ у всего списка статей блога. Дальше она росла бы линейно.
 import { formatDateRu, addedAt, newsUrl, newsCompactGist } from '../data/news.js';
 
-const { entry } = Astro.props;
+const { entry, eventDate = false } = Astro.props;
 const d = entry.data;
-const added = new Date(addedAt(entry));
+const displayDate = eventDate ? new Date(d.date) : new Date(addedAt(entry));
 // Одна фраза, а не вся капсула: строка списка обязана оставаться строкой.
 // Предложение бывает и на четыре строки — тогда режем по границе слова.
 const gist = newsCompactGist(d.tldr ?? '');
 ---
 <li class="nvc">
-  <time datetime={added.toISOString().slice(0, 10)}>{formatDateRu(added)}</time>
+  <time datetime={displayDate.toISOString().slice(0, 10)}>{formatDateRu(displayDate)}</time>
   <a href={newsUrl(entry)}>{d.title}</a>
   {(gist || d.archived) && <span class="nvc-gist">{d.archived && 'Архив · '}{gist}</span>}
 </li>

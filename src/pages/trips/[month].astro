@@ -1,14 +1,14 @@
 ---
 // Страница месяца «Куда поехать в <месяце>» — Swiss / International Typographic по BRANDBOOK.md.
 // Формат «редакционный индекс»: сезонные секции (H2) из hairline Index-Row с микро-описанием.
-// IATA для Aviasales — канонический из regionMeta (не нечёткий PRICES-матч). Цена — one-way оценка.
 import Layout from '../../layouts/Layout.astro';
 import Footer from '../../components/Footer.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import { data as regions } from '../../data/regions.js';
+import { planningDirections } from '../../utils/planning-directions.js';
+const DIRECTIONS = planningDirections();
 import { NOUN } from '../../data/plural.js';
-import { PRICES } from '../../data/prices.js';
-import { regionMeta } from '../../data/regions-meta.js';
+import { planFor, money } from '../../utils/route-plan.js';
+import { getBudgetRates } from '../../utils/budget-rates.js';
 import { yearForMonth } from '../../data/meta.js';
 import { aviasalesRoute, cherehapaTravel, sputnik8Explore } from '../../data/affiliate.js';
 
@@ -40,78 +40,48 @@ const M = MONTHS[monthIdx];
 const yr = yearForMonth(monthIdx + 1);
 
 const SCORE = { P: 4, G: 3, O: 2, B: 1, X: 0 };
-const VISA_LABEL = { free: 'Безвиз', evisa: 'e-Visa', required: 'Виза' };
-const VISA_CLS = { free: 'free', evisa: 'evisa', required: 'visa' };
-const BUDGET_SYM = { low: '$', mid: '$$', high: '$$$' };
-const BUDGET_WORD = { low: 'бюджетно, до $80 в день', mid: 'средний бюджет, $80–250 в день', high: 'дорого, от $250 в день' };
 
-const directions = regions.filter(r => !r.group);
+const VISA_CLS = { free: 'free', evisa: 'evisa', required: 'visa' };
+const rates = await getBudgetRates();
 const plural = (n) => (n % 10 === 1 && n % 100 !== 11 ? 'направление' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'направления' : 'направлений'));
 
-// Цена: точный матч PRICES по каноническому regionMeta.iata, иначе нечёткий fallback.
-function findPrice(d) {
-  const metaIata = regionMeta[d.sub]?.iata;
-  if (metaIata) {
-    const exact = PRICES.find(p => p.iata === metaIata);
-    if (exact) return exact;
-  }
-  const norm = (s) => (s || '').toLowerCase().replace(/[^a-zа-я0-9]/gi, '');
-  const dn = norm(d.region) + norm(d.sub);
-  return PRICES.find(p => {
-    const pn = norm(p.name);
-    return dn.includes(norm(p.name.split(' ')[0])) || pn.includes(norm(d.region));
-  });
-}
-
-const enriched = directions.map(d => {
-  const meta = regionMeta[d.sub] || {};
-  const price = findPrice(d);
-  return {
-    ...d,
-    score: d.r[monthIdx],
-    text: d.t[monthIdx],
-    slug: meta.slug || '',
-    iata: meta.iata || price?.iata,             // канон. город для ссылки
-    flight: price?.flight?.[0],                 // оценка one-way (как на странице страны)
-  };
-}).filter(d => d.score === 'P' || d.score === 'G' || d.score === 'O')
-  .sort((a, b) => {
-    const sA = SCORE[a.score], sB = SCORE[b.score];
-    if (sA !== sB) return sB - sA;
-    return (a.flight || 9999) - (b.flight || 9999);
-  });
+const enriched = DIRECTIONS.map(d => ({
+  ...d, score: d.r[monthIdx], text: d.t[monthIdx],
+  plan: planFor(d, rates, monthIdx + 1),
+})).filter(d => ['P','G','O'].includes(d.score))
+  .sort((a, b) => SCORE[b.score] - SCORE[a.score] || a.plan.known - b.plan.known);
 
 const peak = enriched.filter(d => d.score === 'P');
 const good = enriched.filter(d => d.score === 'G');
 const ok = enriched.filter(d => d.score === 'O').slice(0, 8);
 const top = enriched.slice(0, 15);
-const cheapest = [...enriched].filter(d => d.flight).sort((a, b) => a.flight - b.flight).slice(0, 5);
-const visaFree = enriched.filter(d => d.visa === 'free').slice(0, 5);
+const cheapest = [...peak, ...good].filter(d => d.slug !== 'antarctica').sort((a, b) => a.plan.flight - b.plan.flight).slice(0, 5);
+const visaFree = [...peak, ...good].filter(d => !d.domestic && d.visa === 'free').slice(0, 5);
 
 // Секции — только непустые
 const SECTIONS = [
-  { key: 'P', title: `Пик сезона в ${M.name}`,   intro: 'Погода и инфраструктура работают на 100%. Дороже и многолюднее — берите, если даты гибкие.', rows: peak },
-  { key: 'G', title: 'Хорошая погода',            intro: 'Комфортно, туристов меньше, цены ниже пика. Лучший баланс «погода / деньги».',          rows: good },
-  { key: 'O', title: 'Можно ехать',               intro: 'Сезон не идеальный, но если едете по другим причинам (события, маршрут) — терпимо.',          rows: ok },
+  { key: 'P', title: `Пик сезона в ${M.name}`,   intro: 'Начните с этих направлений, если важна погода. Сравните стоимость недели с соседними месяцами.', rows: peak },
+  { key: 'G', title: 'Хорошая погода',            intro: 'Откройте направление, чтобы посмотреть температуру и осадки по месяцам.',          rows: good },
+  { key: 'O', title: 'Можно ехать',               intro: 'Проверьте, подходит ли погода для ваших планов на месте.',          rows: ok },
 ].filter(s => s.rows.length > 0);
 
 // SEO
-const title = `Куда поехать в ${M.name} ${yr} — топ направлений`;
-const description = `Куда лететь в ${M.name} ${yr}: ${peak.length} ${NOUN.direction(peak.length)} с пиком сезона, актуальные цены на перелёт из Москвы, виза для россиян, бюджет на день. Без воды.`;
+const title = `Куда поехать в ${M.name} ${yr} — погода и бюджет на неделю`;
+const description = `В ${M.name} ${yr} пик сезона по ${peak.length} направлениям. Сравните погоду, расходы на неделю с перелётом из Москвы и списки вещей для поездки.`;
 const url = `https://traveltribe.ru/trips/${month}/`;
 
 const faqs = [
   {
     q: `Куда лучше всего поехать в ${M.name} ${yr}?`,
-    a: `В пиковом сезоне сейчас ${peak.length} ${NOUN.direction(peak.length)}: ${peak.slice(0, 5).map(d => d.region).join(', ')} и другие. Полный список с ценами и визами — на этой странице.`,
+    a: `В этом месяце на пике сезона ${peak.length} ${NOUN.direction(peak.length)}: ${peak.slice(0, 5).map(d => d.region).join(', ')} и другие. Полный список с ценами и визами — на этой странице.`,
   },
   {
-    q: `Куда дешевле всего лететь в ${M.name}?`,
-    a: `Самые дешёвые перелёты из Москвы в ${M.name}: ${cheapest.slice(0, 3).map(d => `${d.region} от $${d.flight}`).join(', ')}. Цена — ориентир в одну сторону по медиане сезона.`,
+    q: `Где ниже расходы на перелёт в ${M.name}?`,
+    a: `Среди направлений с хорошей погодой и пиком сезона ниже всего оценка для этих маршрутов из Москвы туда и обратно — ${cheapest.slice(0, 3).map(d => `${d.cases.nom} около ${money(d.plan.flight)}`).join(', ')}. Билеты на конкретные даты могут стоить иначе.`,
   },
   {
     q: `Куда без визы в ${M.name}?`,
-    a: `Безвизовые направления для россиян с хорошим сезоном в ${M.name}: ${visaFree.slice(0, 5).map(d => d.region).join(', ')}.`,
+    a: !visaFree.length ? 'Условия по странам уточняйте в справочнике документов.' : `Безвизовые направления для россиян с хорошим сезоном в ${M.name}: ${visaFree.slice(0, 5).map(d => d.region).join(', ')}.`,
   },
 ];
 
@@ -180,7 +150,7 @@ const ldJson = {
     <div class="wrap">
       <header class="hero grid">
         <h1 class="h1">Куда поехать <span class="rd">в {M.name}</span></h1>
-        <p class="sub"><b>{peak.length}</b> направлений с пиком сезона, <b>{good.length}</b> с хорошей погодой. Цены на перелёт из Москвы, виза для россиян и бюджет на день — по каждому направлению.</p>
+        <p class="sub"><b>{peak.length}</b> направлений с пиком сезона, <b>{good.length}</b> с хорошей погодой. Нажмите на название, чтобы посмотреть погоду и список вещей. По сумме откроется расчёт поездки.</p>
         <p class="byl">
           <a href="/about/" class="byl-a">Никита Зайцев</a> ·
           <a href="https://t.me/traveltriberu" target="_blank" rel="noopener">@traveltriberu</a> ·
@@ -228,17 +198,19 @@ const ldJson = {
       <dl class="legend">
         <div>
           <dt>Въезд для россиян</dt>
-          <dd>Безвиз — виза не нужна. e-Visa оформляется онлайн, обычная виза — в консульстве.</dd>
+          <dd>Откройте правила въезда, чтобы проверить документы, срок пребывания и необходимость электронного разрешения.</dd>
         </div>
         <div>
           <dt>Бюджет на день</dt>
           <dd class="tiers"><span><b>$</b> до $80</span> <span><b>$$</b> $80–250</span> <span><b>$$$</b> от $250</span></dd>
+          <dd>Так отмечены расходы на месте в справочнике стран.</dd>
         </div>
         <div>
           <dt>Перелёт</dt>
-          <dd>Указана примерная цена билета из Москвы в одну сторону.</dd>
+          <dd>Поиск рейсов из Москвы на 15-е число в одну сторону. Выберите даты и обратный рейс.</dd>
         </div>
       </dl>
+      <p class="sintro"><strong>Неделя на одного.</strong> Оценка в рублях за перелёт из Москвы туда и обратно, семь ночей, питание и известные сборы. Остальные расходы добавьте в калькуляторе. Курс на {rates.date.split('-').reverse().join('.')}.</p>
 
       {SECTIONS.map((s, si) => (
         <section class="sec">
@@ -260,11 +232,10 @@ const ldJson = {
                   {d.text && <p class="idesc">{d.text}</p>}
                 </div>
                 <div class="iright">
-                  <span class={`visa ${VISA_CLS[d.visa]}`}>{VISA_LABEL[d.visa]}</span>
-                  <span class="bud" title={BUDGET_WORD[d.budget]}><span aria-hidden="true">{BUDGET_SYM[d.budget]}</span><span class="vh">{BUDGET_WORD[d.budget]}</span></span>
-                  {d.flight && d.iata
-                    ? <a class="find" href={aviasalesRoute('MOW', d.iata, `trips_${month.replaceAll('-', '_')}`, monthIdx)} rel="sponsored noopener" target="_blank" aria-label={`от $${d.flight} · найти билет Москва — ${d.region} на Aviasales`}>от ${d.flight} · найти билет</a>
-                    : (d.flight ? <span class="fprice">от ${d.flight}</span> : <span class="fdash" aria-hidden="true">—</span>)}
+                  <a href={`/visa/${d.slug}/`} class={`visa ${VISA_CLS[d.visa] || 'other'}`}>{d.entryLabel}</a>
+                  {d.slug === 'antarctica' ? <a class="find" aria-label="Бюджет экспедиции, Москва — Ушуая — Антарктида" href="/blog/antarctica-cruise-2026/#budget-moscow">Бюджет экспедиции</a> :
+                  <a class="find" href={d.plan.href} aria-label={`Москва — ${d.cases.nom}, расчёт на неделю — ${money(d.plan.known)}`}>{money(d.plan.known)}</a>}
+                  {d.slug !== 'antarctica' && d.iata && <a class="find" href={aviasalesRoute('MOW', d.iata, `trips_${month}_${d.slug}_flight`, monthIdx)} data-destination={d.slug} data-cta-id={`trips_${month}_${d.slug.replaceAll("-", "_")}_flight`} rel="sponsored noopener" target="_blank" aria-label={`Билеты Москва — ${d.cases.nom} (${d.iata}) на Aviasales`}>Билеты</a>}
                 </div>
               </li>
             ))}
@@ -276,21 +247,21 @@ const ldJson = {
         <div class="shead"><h2>Быстрый выбор</h2></div>
         <div class="picks">
           <div class="pick">
-            <h3>Самые дешёвые перелёты</h3>
+            <h3>Перелёт туда и обратно</h3>
+            <p class="sintro">Пять самых низких оценок из Москвы для хорошего и пикового сезона.</p>
             <ul class="vl">
               {cheapest.map(d => (
                 <li>
-                  <span class="pk-n">{d.region}</span>
-                  {d.iata
-                    ? <a class="find" href={aviasalesRoute('MOW', d.iata, `trips_${month.replaceAll('-', '_')}`, monthIdx)} rel="sponsored noopener" target="_blank" aria-label={`от $${d.flight} · найти билет Москва — ${d.region} на Aviasales`}>от ${d.flight} · найти билет</a>
-                    : <span class="fprice">от ${d.flight}</span>}
+                  <a class="pk-l" href={`/trips/${month}/${d.slug}/`}>{d.cases.nom}</a>
+                  <a class="find" href={d.plan.href} aria-label={`Москва — ${d.cases.nom} и обратно, ≈ ${money(d.plan.flight)}. Открыть расчёт`}>≈ {money(d.plan.flight)}</a>
                 </li>
               ))}
             </ul>
-            <p class="pk-extra">Полис берут вместе с билетом: цену считают по датам поездки — <a href={cherehapaTravel(`trips_${month.replaceAll('-', '_')}`)} rel="sponsored noopener" target="_blank">подобрать страховку на эти даты</a>. Для прогулок с гидом на месте — <a href={sputnik8Explore(`trips_${month.replaceAll('-', '_')}`)} rel="sponsored noopener" target="_blank">экскурсии на Sputnik8</a>.</p>
+            <p class="pk-extra">После выбора дат можно <a href={cherehapaTravel(`trips_${month.replaceAll('-', '_')}`)} rel="sponsored noopener" target="_blank">подобрать страховку</a>. Для прогулок с гидом на месте — <a href={sputnik8Explore(`trips_${month.replaceAll('-', '_')}`)} rel="sponsored noopener" target="_blank">экскурсии на Sputnik8</a>.</p>
           </div>
           <div class="pick">
             <h3>Без визы для россиян</h3>
+            {!visaFree.length && <a href="/visa/">Проверить правила въезда</a>}
             <ul class="vl">
               {visaFree.map(d => (
                 <li>
@@ -393,7 +364,7 @@ const ldJson = {
 .isub{font-weight:400;font-size:.78rem;color:var(--mid);margin-left:.5rem;letter-spacing:0}
 .idesc{color:var(--mid);font-size:.9rem;line-height:1.5;margin-top:.35rem;max-width:70ch}
 .iright{display:flex;align-items:baseline;gap:1.1rem;justify-self:end;white-space:nowrap}
-.visa{font-size:.72rem;font-weight:600;letter-spacing:.02em;text-transform:uppercase}
+.visa{max-width:12rem;white-space:normal;font-size:.72rem;font-weight:600;letter-spacing:.02em;text-transform:uppercase}
 .visa.free{color:var(--gold)}.visa.evisa{color:var(--ink)}.visa.visa{color:#56534c}
 .bud{font-weight:700;color:var(--ink);letter-spacing:.05em;font-size:.95rem}
 .find{color:var(--ink);font-weight:600;text-decoration:underline 1px var(--gold);text-underline-offset:.22em}

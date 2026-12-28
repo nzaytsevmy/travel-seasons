@@ -4,19 +4,18 @@ import JournalIntro from '../components/JournalIntro.astro';
 import Footer from '../components/Footer.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 import { countries, regionLabels, lastGlobalUpdate, issuingBanks } from '../data/cards-countries.js';
-import { NOUN } from '../data/plural.js';
 import { ostrovokSearch } from '../data/affiliate.js';
 
 const url = 'https://traveltribe.ru/cards/';
-const title = 'Где работает карта МИР, UnionPay и зарубежные карты — май 2026';
-const description = 'Актуальная карта 40 стран: где принимают МИР, UnionPay российских банков и Visa/MC иностранных банков. Май 2026.';
+const title = 'МИР и UnionPay за границей — архив за май 2026 года';
+const description = 'Архив за май 2026 года. В каких странах принимали МИР, UnionPay российских банков и Visa/MC иностранных банков. Что проверить у банка перед поездкой.';
 
 
 const statusLabel = {
-  yes: 'Работает',
+  yes: 'Принимали',
   partial: 'Частично',
   limited: 'Точечно',
-  no: 'Не работает',
+  no: 'Не принимали',
 };
 
 const statusOrder = { yes: 4, partial: 3, limited: 2, no: 1 };
@@ -27,16 +26,16 @@ const sorted = [...countries].sort((a, b) => {
 
 const faqs = [
   {
-    q: 'Какая карта работает у россиян за границей в 2026?',
-    a: `Универсального решения нет — зависит от страны. Где-то принимают только UnionPay российских банков, где-то карту МИР, где-то ничего российского не работает и нужна карта зарубежного банка или наличные. Конкретный статус по каждой из ${countries.length} ${NOUN.country(countries.length) === 'страна' ? 'страны' : 'стран'} — в таблице выше, с источниками.`,
+    q: 'Как понять, примут ли мою карту в поездке?',
+    a: 'В таблице собраны наблюдения за май 2026 года. Назовите банку страну, платёжную систему и тип операции. Отдельно уточните оплату в магазине, снятие наличных и онлайн-бронирование.',
   },
   {
-    q: 'Что такое UnionPay российского банка и где он принимается?',
-    a: 'Это карта платёжной системы UnionPay, выпущенная российским банком. Принимается ограниченно и нестабильно — статус по странам смотрите в таблице. Карты UnionPay, выпущенные банками вне РФ, работают заметно шире.',
+    q: 'Что значит «точечно» в архиве?',
+    a: 'Были отдельные сообщения об успешных операциях. Проверьте конкретный банк и адрес банкомата перед поездкой.',
   },
   {
-    q: 'Как подготовиться к поездке с деньгами в 2026?',
-    a: 'Проверьте статус всех трёх систем для своей страны в таблице, не полагайтесь на одну карту, заранее подготовьте резерв наличными в долларах или евро.',
+    q: 'Что спросить у отеля до бронирования?',
+    a: 'Уточните, кто списывает деньги, в какой валюте и в какой день. Спросите, понадобится ли та же карта при заселении и какую сумму заблокируют в качестве залога.',
   },
 ];
 
@@ -89,11 +88,11 @@ const ldJson = {
   <main id="main" class="cards-wrap">
     <header class="cards-hero">
       <JournalIntro art="wallet">
-        <h1>Карты за границей в&nbsp;2026</h1>
+        <h1>Карты за границей в мае 2026 года</h1>
         <p class="cards-hero__lede">
-          Где сейчас принимают <strong>МИР</strong>, <strong>UnionPay</strong> российских банков
-          и <strong>Visa&nbsp;/ Mastercard</strong> иностранных банков. {countries.length}&nbsp;{NOUN.country(countries.length)},
-          источники в&nbsp;каждой карточке.
+          Сведения на {lastGlobalUpdate.split("-").reverse().join(".")}. Уточните у банка, где сегодня работает ваша карта и какие действуют ограничения. В таблице показано, где принимали <strong>МИР</strong>, <strong>UnionPay</strong> российских банков
+          и <strong>Visa&nbsp;/ Mastercard</strong> иностранных банков. Записей в архиве — {countries.length}.
+          <a href="#before-trip">Что проверить перед поездкой</a>.
         </p>
         <p class="cards-byline">
           <a href="/about/" class="byline-author">Никита Зайцев</a> ·
@@ -103,7 +102,7 @@ const ldJson = {
 
       <div class="cards-legend">
         <div class="cards-legend__group">
-          <span class="dot dot-yes"></span><span>Работает повсеместно</span>
+          <span class="dot dot-yes"></span><span>Принимали широко</span>
         </div>
         <div class="cards-legend__group">
           <span class="dot dot-partial"></span><span>Частично — часть банков/мест</span>
@@ -112,15 +111,16 @@ const ldJson = {
           <span class="dot dot-limited"></span><span>Точечно — единичные точки</span>
         </div>
         <div class="cards-legend__group">
-          <span class="dot dot-no"></span><span>Не работает</span>
+          <span class="dot dot-no"></span><span>Не принимали</span>
         </div>
       </div>
     </header>
 
-    <section class="cards-controls">
+    <section class="cards-controls" hidden>
+      <div class="cards-summary"><span id="cardsCount" role="status"></span><button type="button" id="cardsReset" class="chip">Сбросить фильтры</button></div>
       <input
         type="search"
-        id="cardsSearch"
+        id="cardsSearch" aria-label="Найти страну в архиве"
         placeholder="Найти страну…"
         autocomplete="off"
         spellcheck="false"
@@ -178,7 +178,7 @@ const ldJson = {
                 </li>
               </ul>
 
-              <p class="ccard__pick"><span>—</span> {c.pick}</p>
+              <p class="ccard__pick">Архив на {c.updated.split('-').reverse().join('.')}</p>
             </summary>
 
             <div class="ccard__body">
@@ -195,11 +195,11 @@ const ldJson = {
           </details>
         </article>
       ))}
-      <p id="cardsEmpty" class="cards-empty" hidden>По запросу ничего не нашлось.</p>
+      <p id="cardsEmpty" class="cards-empty" hidden>Совпадений нет. Попробуйте снять один из фильтров.</p>
     </section>
 
     <section class="cards-banks">
-      <h2>Что выпустить, чтобы это работало</h2>
+      <h2>Какие банки упоминались в мае 2026 года</h2>
       <div class="banks-grid">
         <div class="bank-block">
           <h3>UnionPay</h3>
@@ -218,7 +218,7 @@ const ldJson = {
           </ul>
         </div>
         <div class="bank-block">
-          <h3>Foreign Visa / MC</h3>
+          <h3>Зарубежные Visa и Mastercard</h3>
           <ul>
             {issuingBanks.foreign.map(b => (
               <li><strong>{b.name}.</strong> {b.note}</li>
@@ -230,16 +230,12 @@ const ldJson = {
     </section>
 
     <section class="cards-rules">
-      <h2>Базовые правила 2026 для россиян</h2>
+      <h2 id="before-trip">Что проверить перед поездкой</h2>
       <ol>
-        <li><strong>Никогда не везите только одну карту.</strong> Минимум — две разные системы (UnionPay РСХБ + foreign Visa/MC) или карта + наличные.</li>
-        <li><strong>Booking, Airbnb, Agoda</strong> не оплачиваются с российских карт ни одной системы. Для онлайн-брони проверьте, какую иностранную карту принимает сервис. Для проживания также можно выбрать <a href={ostrovokSearch('cards')} rel="sponsored noopener" target="_blank">отель с оплатой картой МИР</a>.</li>
-        <li><strong>Налом везите $/€</strong> — банкноты от 50&nbsp;и&nbsp;100, чистые, без потертостей. Старые серии и поврежденные купюры в Азии и Африке не примут.</li>
-        <li><strong>Лимит вывоза наличных</strong> — до $10&nbsp;000 (или эквивалент) без декларации. Свыше — обязательно декларация на таможне.</li>
-        <li><strong>UnionPay РСХБ</strong> бесплатный, выпускается за&nbsp;1&nbsp;день. На сегодня — лучшая «вторая» карта для&nbsp;Юго-Восточной Азии.</li>
-        <li><strong>Foreign карта</strong> — Bank of Georgia / TBC (Тбилиси, личный визит), Freedom Finance / Kaspi (Алматы, нужен&nbsp;ИИН, лимит 1&nbsp;год для нерезидентов), Ameriabank (Армения). Без ВНЖ европейские и эмиратские банки россиянам не открывают.</li>
-        <li><strong>Газпромбанк UnionPay не работает за границей</strong> — после санкций США 21.11.2024 заблокирован в Турции, Таиланде, Вьетнаме, Казахстане, Узбекистане, Германии, Венгрии, ОАЭ и других странах. Если у вас он есть — рассчитывать на него в поездке нельзя.</li>
-        <li><strong>Интернет — отдельно от карты.</strong> Банковские приложения, такси и переводчик за границей требуют связи с первой минуты — eSIM ставится ещё до вылета, разбор в статье о <a href="/blog/esim-zagranicey-2026/">связи за границей</a>. Как платить в конкретных ситуациях — в разборе <a href="/blog/pay-abroad-2026/">оплаты за границей для россиян</a>.</li>
+        <li><strong>У банка.</strong> Назовите страны назначения и пересадки. Уточните, пройдут ли ваши операции, как банк пересчитает валюту и сколько возьмёт за снятие денег.</li>
+        <li><strong>У отеля.</strong> Проверьте, входит ли предоплата в итоговую цену. В <a href="/blog/sutochno-ru-2026/">расчёте доплаты за жильё</a> можно отдельно указать возвратный залог.</li>
+        <li><strong>У таможни.</strong> Перед поездкой проверьте ограничения на вывоз валюты и правила декларирования для каждой границы. Декларация сама по себе не снимает запрет на вывоз.</li>
+        <li><strong>В дороге.</strong> Продумайте запасной способ оплаты, сохраните контакты банка и проверьте, как получите код подтверждения. Посмотрите варианты <a href="/blog/esim-zagranicey-2026/">связи за границей</a> и <a href="/blog/pay-abroad-2026/">оплаты в поездке</a>.</li>
       </ol>
     </section>
 
@@ -307,6 +303,7 @@ function _initCards() {
       if (ok) visible++;
     });
     if (empty) empty.hidden = visible !== 0;
+    document.getElementById('cardsCount').textContent = 'Показано ' + visible + ' из ' + cards.length;
   }
 
   if (search) {
@@ -336,6 +333,16 @@ function _initCards() {
     });
   });
 
+  document.getElementById('cardsReset').addEventListener('click', function () {
+    search.value = '';
+    state.q = '';
+    regionChips[0].click();
+    sysChips[0].click();
+    search.focus();
+  });
+  state.q = search.value.trim().toLowerCase();
+  apply();
+  document.querySelector('.cards-controls').hidden = false;
   // first sys chip "Любая" active by default
   if (sysChips[0]) sysChips[0].classList.add('is-active');
 }
@@ -414,6 +421,9 @@ document.addEventListener('astro:page-load', _initCards);
   .dot-no      { background: var(--red); opacity: 0.7; }
 
   /* ── Controls ── */
+  .cards-controls[hidden], .ccard[hidden], .cards-empty[hidden] { display: none; }
+  .cards-summary { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+  #before-trip { scroll-margin-top: 6rem; }
   .cards-controls {
     display: flex;
     flex-direction: column;

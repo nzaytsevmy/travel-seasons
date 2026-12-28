@@ -12,7 +12,11 @@ import { COUNTRIES as RICH_COUNTRIES } from '../../../data/programmatic-seasons.
 import { NICHE_TRIPS } from '../../../data/niche-trips.js';
 import { aviasalesRoute, preferredStayCountry, cherehapaCountry, preferredTourCountry } from '../../../data/affiliate.js';
 import { DATA_UPDATED, yearForMonth } from '../../../data/meta.js';
-import { getMonthlyWeather } from '../../../data/country-monthly-weather.js';
+import { POIS } from '../../../data/country-pois.js';
+import { COUNTRY_SIGHTS } from '../../../data/country-sights.js';
+import { PLAN_LEVELS, planFor, money } from '../../../utils/route-plan.js';
+import { getBudgetRates } from '../../../utils/budget-rates.js';
+import { CLIMATE_PERIOD, getMonthlyWeather } from '../../../data/country-monthly-weather.js';
 import { getWeatherBucket } from '../../../data/country-month-bucket.js';
 import { getBucket } from '../../../data/packing-weather-buckets.js';
 import { hasTripSnippet, tripSnippetDescription } from '../../../data/trip-snippets.js';
@@ -57,27 +61,23 @@ const seasonalSections = seasonalAdvice ? await Promise.all(seasonalAdvice.secti
   if (!load) throw new Error(`Не найден кадр сезонной страницы: ${section.photo.file}`);
   return { ...section, image: await load() };
 })) : [];
-const text = seasonalAdvice?.intro || d.t[monthIdx];
+const text = status === 'X' && d.slug !== 'antarctica'
+  ? 'Уточните у организатора доступность дорог и расписание транспорта на конкретные даты.'
+  : seasonalAdvice?.intro || d.t[monthIdx];
 // Богатые данные по месяцу (погода/события/что смотреть) — есть для части стран
 // (programmatic-seasons.js, источники meteoblue/climate-data). Где есть — выводим
 // реальный уникальный контент вместо общего шаблона. Не выдумываем там, где нет.
 const rich = seasonalAdvice ? null : RICH_COUNTRIES[d.slug]?.months?.[m.slug] || null;
 
 const STATUS_LABEL = {
-  P: { tag: 'Пик сезона',      verdict: 'Лучший месяц для поездки',                cls: 'peak' },
-  G: { tag: 'Хороший месяц',   verdict: 'Отличное время — погода и цены работают', cls: 'good' },
+  P: { tag: 'Пик сезона',      verdict: 'Пик сезона',                cls: 'peak' },
+  G: { tag: 'Хороший месяц',   verdict: 'Хороший сезон для поездки', cls: 'good' },
   O: { tag: 'Так себе',        verdict: 'Можно ехать, но есть месяцы получше',     cls: 'off' },
   B: { tag: 'Не лучшее время', verdict: 'Лучше выбрать другой месяц',              cls: 'bad' },
-  X: { tag: 'Закрыто',         verdict: 'Направление закрыто в этом месяце',       cls: 'closed' },
+  X: { tag: 'Вне сезона',      verdict: 'Проверьте доступность маршрута перед поездкой',       cls: 'closed' },
 };
 const lbl = STATUS_LABEL[status] || STATUS_LABEL.O;
 
-const VISA_LABEL = { free: 'Без визы', evisa: 'eVisa', required: 'Виза обязательна' };
-const BUDGET_LABEL = {
-  low: '$ — до $80/день',
-  mid: '$$ — $80–250/день',
-  high: '$$$ — от $250/день',
-};
 
 // Лучшие месяцы для направления (P > G)
 // Сезонами, как на странице страны, без текущего месяца: до 12.09.2026 здесь стояли первые четыре хороших
@@ -87,35 +87,18 @@ const bestMonths = лучшиеПоСезонам.filter((x) => x.slug !== m.slu
 
 const iata = d.iata || d.price?.iata;   // канон. IATA из regionMeta (через directions.js)
 
-// ⛔ Живая цена перелёта в рублях вместо ручной вилки в долларах. Выгрузка
-// обновляется каждый день по 70 направлениям на 12 месяцев вперёд, и до
-// 02.08.2026 её читала ровно одна страница из 2354. Это и есть тот самый
-// «уникальный датированный факт», за который цитируют: замер 28.07.2026 показал
-// 3,1% переходов у страницы с ценой и датой против 0,25% у страницы без.
-// Отель и еду выгрузка не покрывает — они остаются из ручных данных.
+// Стоимость билета в одну сторону из кэша не подменяет оценку всей поездки.
 const liveFlight = iata ? freshPrices(livePrices, iata)[`${yr}-${String(monthIdx + 1).padStart(2, '0')}`] ?? null : null;
-const flightTiers = d.price?.flight || [0,0,0];
-const hotelTiers = d.price?.hotel || [0,0,0];
-const foodTiers = d.price?.food || [0,0,0];
-
-const flightFrom = flightTiers[0];
-const hotelFrom = hotelTiers[0];
-const foodFrom = foodTiers[0];
-const dailyFrom = (hotelFrom || 0) + (foodFrom || 0);
-const weekTotal = flightFrom ? flightFrom + dailyFrom * 7 : null;
-
-function budgetFor(days, tier) {
-  const f = flightTiers[tier] || 0;
-  const daily = (hotelTiers[tier] || 0) + (foodTiers[tier] || 0);
-  return f + daily * days;
-}
-const hasPrices = !seasonalAdvice && flightTiers[0] > 0;
-const budgetGrid = hasPrices ? [7, 14, 21].map(d_ => ({
-  days: d_,
-  low: budgetFor(d_, 0),
-  mid: budgetFor(d_, 1),
-  high: budgetFor(d_, 2),
+const rates = await getBudgetRates();
+const expedition = d.slug === 'antarctica';
+const hasPrices = !expedition && !seasonalAdvice && status !== 'X';
+const budgetGrid = hasPrices ? [7, 14, 21].map(days => ({
+  days, levels: [0, 1, 2].map(level => planFor(d, rates, monthIdx + 1, days, level)),
 })) : [];
+const week = budgetGrid[0]?.levels[0];
+const ratesDate = rates.date.split('-').reverse().join('.');
+const monthWeather = getMonthlyWeather(d.slug, monthIdx);
+const weatherBucket = getBucket(getWeatherBucket(d.slug, monthIdx));
 
 // 12-месячная сводка — типографикой, без эмодзи/цвета-светофора
 const MONTH_META = MONTHS.map((mm, i) => {
@@ -124,32 +107,45 @@ const MONTH_META = MONTHS.map((mm, i) => {
                  G: { cls: 's-good', label: 'хороший' },
                  O: { cls: 's-ok',   label: 'так себе' },
                  B: { cls: 's-ok',   label: 'не лучшее' },
-                 X: { cls: 's-off',  label: 'закрыто' } }[st] || { cls: 's-ok', label: '—' };
-  return { ...mm, status: st, ...meta, isCurrent: mm.slug === m.slug };
+                 X: { cls: 's-off',  label: 'вне сезона' } }[st] || { cls: 's-ok', label: '—' };
+  return { ...mm, weather: getMonthlyWeather(d.slug, i), status: st, ...meta, isCurrent: mm.slug === m.slug };
 });
 
-const visaLine = ({
-  free: 'Без визы для российского паспорта',
-  evisa: 'Электронная виза (eVisa) — оформляется онлайн',
-  required: 'Виза обязательна — оформление в консульстве',
-}[d.visa]) || 'Виза — уточнить';
+const places = (POIS[d.slug]?.pois.map(p => p.name) ?? COUNTRY_SIGHTS[d.slug]?.map(p => p.caption) ?? []).slice(0, 3);
 const bestMonthsStr = лучшиеСловами || 'нет ярко выраженного пика — едут круглый год';
 const verdictForMonth = lbl.verdict + (status === 'P' || status === 'G' ? '.' : '. ' + (bestMonths.length ? 'Лучше выбрать: ' + bestMonths.slice(0, 3).map((x) => x.nom).join(', ') + '.' : ''));
-const budgetSummary = seasonalAdvice
+const budgetSummary = expedition
+  ? 'Сравните цену места в каюте и стоимость дороги до порта или аэропорта по программе. Проверьте, какие ночёвки и трансферы включены.'
+  : seasonalAdvice
   ? 'Сравните перелёт на свои даты, проживание в выбранном отеле и трансфер от аэропорта. Цена зависит от состава поездки, питания и условий отмены; одна сумма на весь Египет не описывает эти варианты.'
-  : liveFlight
-  ? `Перелёт Москва — ${d.cases.nom} в ${m.prep}: от ${liveFlight.toLocaleString('ru-RU')} ₽ в одну сторону.`
-    + (hasPrices ? ` Отель эконом от $${hotelFrom}/ночь, еда от $${foodFrom}/день.` : '')
-  : (hasPrices && weekTotal
-      ? `Перелёт из Москвы от $${flightFrom}, отель эконом от $${hotelFrom}/ночь, еда от $${foodFrom}/день. Бюджет на неделю эконом — от $${weekTotal} на человека.`
-      : 'Точные цены — в калькуляторе поездки.');
+  : week
+    ? `За 7 дней на одного по расчёту выходит около ${money(week.known)}. В эту сумму входят перелёт из Москвы туда и обратно, семь ночей, питание и известные сборы. В расчёт не вошли ${week.missing.join(', ').toLowerCase()}.`
+    : 'Для этого месяца мы не рассчитываем стоимость поездки. Выберите другой месяц в календаре.';
 
 const FAQS = [
   { q: `Стоит ли ехать ${d.cases.vP} в ${m.prep} ${yr}?`, a: `${verdictForMonth} ${text}`.trim() },
   { q: `Сколько стоит неделя ${d.cases.loc} в ${m.prep} ${yr}?`, a: budgetSummary },
-  { q: `Какая виза нужна россиянам ${d.cases.vP} в ${yr}?`, a: `${visaLine}. Детали — на странице визы.` },
+  { q: `Где проверить документы для поездки ${d.cases.vP}?`, a: `В разделе «Документы» откройте условия для своего направления. Проверьте срок действия паспорта и требования для пересадок.` },
   { q: `Когда лучше ехать ${d.cases.vP}?`, a: `Лучшие месяцы для поездки: ${bestMonthsStr}. Сравнить все 12 месяцев — таблица ниже.` },
 ];
+
+const snip = hasTripSnippet(m.slug, d.slug) && monthWeather;
+const pageTitle = seasonalAdvice
+  ? `Египет в ${m.prep} ${yr}: какой курорт и бухту выбрать`
+  : expedition
+  ? `Антарктида в ${m.prep} ${yr} — сезон и условия экспедиции`
+  : d.domestic
+  ? `${d.cases.nom} в ${m.prep} ${yr} — погода, ${week ? 'бюджет и сборы' : 'сезон и маршруты'}`
+  : snip
+  ? `${d.cases.nom} в ${m.prep} ${yr}: погода днём ${monthWeather.tmax} °C, цены, виза`
+  : (reframe
+      ? `Стоит ли ехать ${d.cases.vP} в ${m.prep} ${yr}: цены и толпы`
+      : `${d.cases.nom} в ${m.prep} ${yr}: погода, цены, виза`);
+const pageDescription = seasonalAdvice
+  ? 'Как выбрать бухту Египта в ноябре: песчаный вход для детей, риф для снорклинга, защита от ветра, аэропорт и поездка в Луксор. Что проверить у отеля.'
+  : snip
+  ? tripSnippetDescription(monthWeather, lbl.verdict)
+  : `${monthWeather.city} в ${m.prep} — в среднем ${monthWeather.temp}, осадки за месяц ${monthWeather.mm} мм. ${week ? 'Сравните расходы на 7, 14 и 21 день и выберите, что взять с собой.' : 'Сравните погоду по месяцам и выберите другие даты для поездки.'}`;
 
 const ldJson = {
   "@context": "https://schema.org",
@@ -158,8 +154,8 @@ const ldJson = {
       "@type": "Article",
       "@id": `${url}#article`,
       "url": url,
-      "headline": reframe ? `Стоит ли ехать ${d.cases.vP} в ${m.prep} ${yr}: цены и толпы` : `${d.cases.nom} в ${m.prep} ${yr}: погода, цены, виза`,
-      "description": `Стоит ли ехать ${d.cases.vP} в ${m.prep} ${yr}: погода, цены на перелёт и отель, виза для россиян. ${lbl.verdict}.`,
+      "headline": pageTitle,
+      "description": pageDescription,
       "inLanguage": "ru-RU",
       // Вердикт и лид стоят сразу под заголовком — это готовая капсула-ответ,
       // просто без имени. Самая крупная по охвату правка: 727 индексируемых
@@ -194,33 +190,7 @@ const ldJson = {
 };
 
 const monthCap = m.nom.charAt(0).toUpperCase() + m.nom.slice(1);
-// Погода — половина спроса на эти страницы. Замер 19.08.2026: «турция в
-// октябре» спрашивают 80 169 раз в месяц, и 36 664 из них — «погода в турции
-// в октябре». Заголовок страницы погоду обещал, а на странице стояла одна
-// строка про море. Цифры у нас были, но показывались только на сборах в
-// дорогу — здесь их не было вовсе.
-const monthWeather = getMonthlyWeather(d.slug, monthIdx);
-const weatherBucket = getBucket(getWeatherBucket(d.slug, monthIdx));
-
-// Дожим показов 08.09.2026: у 12 страниц будущих месяцев заголовок обещал погоду,
-// но не называл её, и Google подставлял в описание кусок таблицы со страницы.
-// Обещание заменяется фактом из тех же климатических норм; остальные страницы
-// типа идут по формуле и служат контролем. Разбор — data/trip-snippets.js.
-const snip = hasTripSnippet(m.slug, d.slug) && monthWeather;
-const pageTitle = seasonalAdvice
-  ? `Египет в ${m.prep} ${yr}: какой курорт и бухту выбрать`
-  : snip
-  ? `${d.cases.nom} в ${m.prep} ${yr}: погода днём ${monthWeather.tmax} °C, цены, виза`
-  : (reframe
-      ? `Стоит ли ехать ${d.cases.vP} в ${m.prep} ${yr}: цены и толпы`
-      : `${d.cases.nom} в ${m.prep} ${yr}: погода, цены, виза`);
-const pageDescription = seasonalAdvice
-  ? 'Как выбрать бухту Египта в ноябре: песчаный вход для детей, риф для снорклинга, защита от ветра, аэропорт и поездка в Луксор. Что проверить у отеля.'
-  : snip
-  ? tripSnippetDescription(monthWeather, lbl.verdict)
-  : `Стоит ли ехать ${d.cases.vP} в ${m.prep} ${yr} — погода, цены, виза для россиян, бюджет на неделю. ${lbl.verdict}.`;
-
-const tourOffer = preferredTourCountry(d.slug, `trip_${d.slug}_${m.slug}`);
+const tourOffer = status !== 'X' && !expedition && preferredTourCountry(d.slug, `trip_${d.slug}_${m.slug}`);
 
 ---
 <Layout
@@ -295,66 +265,69 @@ const tourOffer = preferredTourCountry(d.slug, `trip_${d.slug}_${m.slug}`);
                 <li><span class="fk">Осадки</span><span class="fv">{monthWeather.rain}</span></li>
                 <li><span class="fk">Тип климата</span><span class="fv">{weatherBucket.label}</span></li>
               </ul>
-              <p class="wnote">{seasonalAdvice ? 'Это средние температуры месяца, а не прогноз на ваши даты. Для другого курорта и морской прогулки проверьте погоду отдельно.' : `Замер по городу ${monthWeather.city}.`}</p>
+              <p class="wnote">{seasonalAdvice ? 'Это средние температуры месяца, а не прогноз на ваши даты. Для другого курорта и морской прогулки проверьте погоду отдельно.' : `${monthWeather.city}. Средние значения за ${CLIMATE_PERIOD} годы по данным ERA5.`}</p>
             </>
           ) : (
-            <p class="wnote">{weatherBucket.summary}. Точные температуры по месяцам — в <a href="/seasons/">таблице сезонов</a>.</p>
+            <p class="wnote">{weatherBucket.summary}. Сравните <a href="/seasons/">сезоны в других странах</a>.</p>
           )}
         </section>
 
         <section class="sec">
-          <div class="shead"><h2>Кратко: формат поездки</h2></div>
+          <div class="shead"><h2>Перед поездкой</h2></div>
           <ul class="facts">
-            <li><span class="fk">Виза</span><span class="fv"><a href={`/visa/${d.slug}/`}>{VISA_LABEL[d.visa]}</a></span></li>
-            <li><span class="fk">Бюджет</span><span class="fv">{seasonalAdvice ? 'Под даты, отель и состав поездки' : BUDGET_LABEL[d.budget]}</span></li>
-            {!seasonalAdvice && flightFrom > 0 && <li><span class="fk">Перелёт из Москвы</span><span class="fv">от ${flightFrom} в одну сторону</span></li>}
-            {!seasonalAdvice && hotelFrom > 0 && <li><span class="fk">Отель эконом</span><span class="fv">от ${hotelFrom}/ночь</span></li>}
-            {!seasonalAdvice && weekTotal && <li><span class="fk">Неделя эконом</span><span class="fv">от ${weekTotal} на человека</span></li>}
+            <li><span class="fk">Документы</span><span class="fv"><a href={`/visa/${d.slug}/`}>{d.domestic ? 'Поездка по России' : 'Условия въезда'}</a></span></li>
+            {expedition && <li><span class="fk">Каюта и дорога</span><span class="fv"><a href="/blog/antarctica-cruise-2026/#budget-moscow">Бюджет экспедиции</a></span></li>}
+            {week && <li><span class="fk">Неделя на одного</span><span class="fv"><a href="#trip-cost">≈ {money(week.known)}</a></span></li>}
+            {week && <li><span class="fk">В расчёте</span><span class="fv">Перелёт, жильё, питание{week.entry > 0 ? ', сборы' : ''}</span></li>}
+            {status !== 'X' && <li><span class="fk">Сборы</span><span class="fv"><a href={`/packing/${d.slug}/${m.slug}/`}>Список вещей на {m.nom}</a></span></li>}
           </ul>
-          {!seasonalAdvice && flightFrom > 0 && iata && (
-            <p class="findcta"><a class="find" href={aviasalesRoute('MOW', iata, `trips_${m.slug.replaceAll('-', '_')}_${d.slug.replaceAll('-', '_')}`, monthIdx)} rel="sponsored noopener" target="_blank">Найти перелёт Москва — {d.cases.nom} от ${flightFrom}</a> </p>
+          {week && iata && (
+            <p class="findcta"><a class="find" href={aviasalesRoute('MOW', iata, `trips_${m.slug}_${d.slug}_flight`, monthIdx)} rel="sponsored noopener" target="_blank">Рейсы Москва — {iata} на 15 {m.gen}</a></p>
           )}
+          {week && liveFlight && <p class="tnote">В поиске за последние три дня встречался билет в одну сторону за {money(liveFlight)}. Цена на ваши даты может отличаться.</p>}
         </section>
       </div>
 
       {status !== 'X' && <PackingRelatedGuides country={d.slug} month={m.slug} title="Что выбрать до бронирования" />}
 
-      {hasPrices && (
-        <section class="sec">
+      {week && (
+        <section class="sec" id="trip-cost">
           <div class="shead"><h2>Сколько стоит поездка {d.cases.vP} в {m.prep}</h2></div>
+          <p class="txt">Выберите сумму, чтобы изменить расчёт. В таблице учтены перелёт из Москвы туда и обратно, один номер и питание на одного человека. Число ночей равно числу дней.{week.entry > 0 && <> Включены сборы за въезд — {money(week.entry)}.</>}</p>
           <div class="budget-scroll" role="region" aria-label="Стоимость поездки по длительности" tabindex="0">
-          <table class="dt">
-            <thead><tr><th>Длительность</th><th>Эконом</th><th>Средний</th><th>Комфорт</th></tr></thead>
-            <tbody>
-              {budgetGrid.map((b) => (
-                <tr>
-                  <td class="bd"><b>{b.days} дней</b></td>
-                  <td>от ${b.low}</td>
-                  <td>${b.mid}</td>
-                  <td>${b.high}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+            <table class="dt trip-estimates">
+              <thead><tr><th scope="col">Дни</th>{PLAN_LEVELS.map(label => <th scope="col">{label}</th>)}</tr></thead>
+              <tbody>
+                {budgetGrid.map(({ days, levels }) => (
+                  <tr>
+                    <th scope="row">{days}</th>
+                    {levels.map((plan, i) => <td><a href={plan.href} aria-label={`${days} сут., ${PLAN_LEVELS[i].toLowerCase()}, ${money(plan.known)}. Изменить расчёт`}>{money(plan.known)}</a></td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-          <p class="tnote">Перелёт из Москвы ${flightTiers[0]}–${flightTiers[2]}, отель ${hotelTiers[0]}–${hotelTiers[2]}/ночь, еда ${foodTiers[0]}–${foodTiers[2]}/день. Точный расчёт под маршрут — в <a href="/calculator/">калькуляторе поездки</a>.</p>
-          <p class="findcta"><a class="find" href={preferredStayCountry(d.slug, `trips_${m.slug.replaceAll('-', '_')}_${d.slug.replaceAll('-', '_')}`)} rel="sponsored noopener" target="_blank">Подобрать жильё {d.cases.loc}</a>. Условия оплаты и отмены проверьте в карточке жилья. <a class="find" href={cherehapaCountry(d.slug, `trips_${m.slug.replaceAll('-', '_')}_${d.slug.replaceAll('-', '_')}`)} rel="sponsored noopener" target="_blank">Подобрать страховку под поездку</a>.</p>
+          <p class="tnote">Оценка по справочным ценам TravelTribe, курс на {ratesDate}. В расчёт не вошли {week.missing.join(', ').toLowerCase()}.</p>
+          <p class="findcta"><a class="find" href={preferredStayCountry(d.slug, `trips_${m.slug}_${d.slug}_stay`)} rel="sponsored noopener" target="_blank">Подобрать жильё {d.cases.loc}</a>. Условия оплаты и отмены проверьте в карточке жилья. <a class="find" href={cherehapaCountry(d.slug, `trips_${m.slug}_${d.slug}_insurance`)} rel="sponsored noopener" target="_blank">Подобрать страховку под поездку</a>.</p>
         </section>
       )}
 
       <section class="sec">
-        <a href={`/packing/${d.slug}/`} class="cta-row">
-          <span class="cta-t"><b>Что взять {d.cases.vP}</b><span>Чек-лист по сезонам: одежда, документы, аптечка, техника</span></span>
+        <a href={`/packing/${d.slug}/${m.slug}/`} class="cta-row">
+          <span class="cta-t"><b>Что взять {d.cases.vP}</b><span>Список на {m.nom} с отметками для взрослых и детей</span></span>
                   </a>
       </section>
 
       <section class="sec">
         <div class="shead"><h2>Когда ехать {d.cases.vP}: все 12 месяцев</h2></div>
+        <p class="tnote">{monthWeather.city}. Средние температура и осадки за месяц по данным ERA5 за {CLIMATE_PERIOD} годы.</p>
         <ul class="mgrid">
           {MONTH_META.map((mm) => (
             <li class={`mg ${mm.isCurrent ? 'mg-now' : ''}`}>
               <a href={`/trips/${mm.slug}/${d.slug}/`} aria-current={mm.isCurrent ? 'page' : undefined}>
                 <span class="mg-n">{mm.nom.charAt(0).toUpperCase() + mm.nom.slice(1)}</span>
+                <span class="mg-temp">{mm.weather.temp}</span>
+                <span class="mg-rain">{mm.weather.mm} мм</span>
                 <span class={`mg-s ${mm.cls}`}>{mm.label}</span>
               </a>
             </li>
@@ -398,9 +371,6 @@ const tourOffer = preferredTourCountry(d.slug, `trip_${d.slug}_${m.slug}`);
             </tbody>
           </table>
           {rich.regionsNote && <p class="tnote">{rich.regionsNote}</p>}
-          {liveFlight && (
-            <p class="tnote">Перелёт Москва — {d.cases.nom} ({iata}) с вылетом в {m.prep}: от {liveFlight.toLocaleString('ru-RU')} ₽ в одну сторону, до других аэропортов цена своя.</p>
-          )}
         </section>
       )}
 
@@ -424,9 +394,10 @@ const tourOffer = preferredTourCountry(d.slug, `trip_${d.slug}_${m.slug}`);
 
       {(status === 'P' || status === 'G') && !rich && !seasonalAdvice && (
         <section class="sec">
-          <div class="shead"><h2>Что делать {d.cases.loc} в {m.prep}</h2></div>
-          <p class="txt">{monthCap} {yr} — один из лучших месяцев для поездки {d.cases.vP}. Погода и цены сходятся в окне комфорта. Закладывайте 7–14 дней, бронировать минимум за 2 месяца до вылета — на пиковые даты места разлетаются быстро.</p>
-          <p class="txt">Сравнить с другими месяцами можно в <a href="/seasons/">таблице сезонов</a>, посчитать точный бюджет — в <a href="/calculator/">калькуляторе поездки</a>.</p>
+          <div class="shead"><h2>Как спланировать маршрут {d.cases.loc}</h2></div>
+          {places.length > 0 && <p class="txt">Места для карты поездки — {places.join(' · ')}. <a href={`/${d.slug}/`}>Путеводитель по направлению</a>.</p>}
+          <p class="txt">Перед бронированием жилья сравните время в пути от аэропорта и до двух мест, которые хотите посетить. Если дорога займёт большую часть дня, разбейте маршрут на две остановки.</p>
+          {week && <p class="txt"><a href={week.href}>Рассчитать неделю {d.cases.loc} в {m.prep}</a></p>}
         </section>
       )}
 
@@ -444,8 +415,8 @@ const tourOffer = preferredTourCountry(d.slug, `trip_${d.slug}_${m.slug}`);
 
       {status === 'X' && (
         <section class="sec">
-          <div class="shead"><h2>Направление закрыто</h2></div>
-          <p class="txt">{d.cases.nom} в {m.prep} физически недоступна для туристов: либо погодные условия, либо все туры остановлены до сезона. Возвращайтесь в подходящие месяцы — {bestMonths.map((bm) => bm.nom).join(', ')}.</p>
+          <div class="shead"><h2>Когда лучше выбрать другой месяц</h2></div>
+          <p class="txt">Для основного маршрута в {m.prep} сейчас не сезон. Сравните условия в другие месяцы — {bestMonths.map((bm) => bm.nom).join(', ')}.</p>
         </section>
       )}
 
@@ -472,9 +443,9 @@ const tourOffer = preferredTourCountry(d.slug, `trip_${d.slug}_${m.slug}`);
       <section class="sec">
         <div class="shead">
           <h2>{monthCap} {yr} — другие направления</h2>
-          <a href={`/trips/${m.slug}/`}>Все направления {m.prep}</a>
+          <a href={`/trips/${m.slug}/`}>Все направления в {m.prep}</a>
         </div>
-        <p class="txt">Что ещё работает в {m.prep} {yr} — смотри <a href={`/trips/${m.slug}/`}>обзор всех направлений {m.prep}</a> с ценами и визами.</p>
+        <p class="txt">Что ещё работает в {m.prep} {yr} — смотри <a href={`/trips/${m.slug}/`}>обзор всех направлений в {m.prep}</a> с ценами и визами.</p>
       </section>
     </div>
   </main>
@@ -511,7 +482,8 @@ const tourOffer = preferredTourCountry(d.slug, `trip_${d.slug}_${m.slug}`);
 
 .sec{padding:clamp(2rem,4vw,3rem) 0 0}
 .shead{display:flex;align-items:center;justify-content:space-between;gap:1rem;border-top:1px solid var(--line);padding-top:.8rem;margin-bottom:1.1rem}
-.shead h2{font-weight:700;font-size:clamp(1.3rem,2.4vw,1.8rem);letter-spacing:-.02em;display:flex;align-items:baseline;gap:.6rem}
+#main .shead h2{min-width:0;overflow-wrap:anywhere}
+.shead h2{font-weight:700;font-size:clamp(1.3rem,2.4vw,1.8rem);letter-spacing:-.02em;display:block}
 .shead a{font-size:.84rem;font-weight:600;color:var(--gold);text-decoration:underline 1px color-mix(in srgb,var(--gold) 55%,transparent);text-underline-offset:.22em;text-decoration-skip-ink:auto;display:inline-flex;align-items:center;min-height:44px}
 .txt{color:var(--mid);line-height:1.75;font-size:1rem;max-width:74ch;margin-bottom:.7rem}
 .txt a{color:var(--ink);font-weight:600;text-decoration:underline 1px var(--gold);text-underline-offset:.22em}
@@ -544,6 +516,12 @@ const tourOffer = preferredTourCountry(d.slug, `trip_${d.slug}_${m.slug}`);
 .dt td:first-child,.dt th:first-child{padding-left:0}
 .dt .bd b{font-weight:700}
 .dt .rgc{display:block;font-size:.72rem;color:var(--mid);margin-top:.15rem}
+#trip-cost{scroll-margin-top:6rem}
+.trip-estimates{font-variant-numeric:tabular-nums}
+.trip-estimates th[scope="row"]{text-align:left}
+.trip-estimates td a{color:var(--blue, #1d40ae);text-decoration:underline;text-underline-offset:.2em;display:inline-flex;align-items:center;min-height:44px;white-space:nowrap}
+.mg-temp,.mg-rain{font-variant-numeric:tabular-nums;font-size:.94rem;line-height:1.4}
+.mg-rain{color:var(--mid)}
 .dt .nw{white-space:nowrap}
 /* Таблица регионов на 360: с неразрывной температурой четыре столбца не влезали в колонку
    на 2–13 px (Египет в ноябре, Гоа), поэтому на узком экране отступы между столбцами меньше.

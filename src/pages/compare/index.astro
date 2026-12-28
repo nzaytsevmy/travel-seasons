@@ -6,7 +6,11 @@ import Layout from '../../layouts/Layout.astro';
 import JournalIntro from '../../components/JournalIntro.astro';
 import Footer from '../../components/Footer.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
-import { DIRECTIONS } from '../../data/directions.js';
+import { getVisaCatalogueEntry } from '../../data/entry-requirements.js';
+import { planFor, priceIndex } from '../../utils/route-plan.js';
+import { getBudgetRates } from '../../utils/budget-rates.js';
+import { getMonthlyWeather, CLIMATE_PERIOD } from '../../data/country-monthly-weather.js';
+import { DIRECTIONS, MONTHS } from '../../data/directions.js';
 import { COMPARE_PAIRS } from '../../data/compare-pairs.js';
 import { buildCompareEntry } from '../../data/compare-logic.js';
 import { aviasalesRoute, cherehapaTravel } from '../../data/affiliate.js';
@@ -14,9 +18,7 @@ import Byline from '../../components/Byline.astro';
 import { DATA_UPDATED } from '../../data/meta.js';
 
 const monthIdx = new Date().getMonth();
-const MONTH_NOM = ['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'][monthIdx];
-const MONTH_PREP = ['январе','феврале','марте','апреле','мае','июне','июле','августе','сентябре','октябре','ноябре','декабре'][monthIdx];
-
+const rates = await getBudgetRates();
 // Группы для <select>, отсортированные — тот же паттерн, что calculator.astro.
 const groups = {};
 for (const d of DIRECTIONS) {
@@ -32,8 +34,16 @@ for (const g of Object.keys(groups).sort((x, y) => x.localeCompare(y, 'ru'))) {
 const DATA = {};
 for (const d of DIRECTIONS) {
   const e = buildCompareEntry(d.slug, monthIdx);
-  e.flightCta = e.iata ? aviasalesRoute('MOW', e.iata, `compare_${d.slug}`) : null;
-  DATA[d.slug] = e;
+  const weather = MONTHS.map((_, i) => getMonthlyWeather(d.slug, i));
+  DATA[d.slug] = {
+    nom: e.nom, slug: d.slug, visited: e.visited, r: d.r, city: weather[0].city,
+    index: priceIndex(d), iata: d.iata, entry: getVisaCatalogueEntry(d).label,
+    flightCta: d.iata ? aviasalesRoute('MOW', d.iata, `compare_${d.slug}_flight`, 0) : null,
+    months: weather.map((w, i) => {
+      const plan = planFor(d, rates, i + 1);
+      return [w.temp, w.mm, plan.known, plan.flight];
+    }),
+  };
 }
 const insuranceCta = cherehapaTravel('compare');
 
@@ -48,8 +58,8 @@ const DEFAULT_A = COMPARE_PAIRS[0].a;
 const DEFAULT_B = COMPARE_PAIRS[0].b;
 
 const url = 'https://traveltribe.ru/compare/';
-const title = 'Сравнить направления 2026: виза, бюджет, сезон — куда лучше';
-const description = 'Сравнение направлений: выбери две страны и сравни визу, бюджет в сутки, перелёт и сезон по месяцам бок-о-бок. 70+ направлений.';
+const title = 'Сравнить страны по месяцам — погода и бюджет на неделю';
+const description = 'Сравните два направления на месяц поездки. Температура, осадки, сезон, расходы на неделю и перелёт из Москвы. Измените длительность и число гостей в калькуляторе.';
 
 const ldJson = {
   "@context": "https://schema.org",
@@ -71,7 +81,7 @@ const ldJson = {
       "applicationCategory": "TravelApplication",
       "operatingSystem": "Any",
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "RUB" },
-      "featureList": ["70+ направлений", "Виза бок-о-бок", "Бюджет в сутки", "Перелёт от", "Сезон по месяцам"],
+      "featureList": ["70+ направлений", "Виза бок-о-бок", "Оценка за неделю", "Перелёт из Москвы", "Сезон по месяцам"],
       "dateModified": DATA_UPDATED,
       "author": { "@id": "https://traveltribe.ru/about/#person" },
       "publisher": { "@id": "https://traveltribe.ru/#org" },
@@ -93,7 +103,7 @@ const ldJson = {
     <section class="cp-hero">
       <JournalIntro art="compare">
         <h1 class="cp-h1">Куда лучше — сравни сам</h1>
-        <p class="cp-lede">Выбери два направления — сразу увидишь визу, бюджет в сутки, перелёт и сезон бок о бок.</p>
+        <p class="cp-lede">Выберите два направления и месяц. Сравните погоду в конкретных городах и расходы на неделю.</p>
         <Byline />
       </JournalIntro>
 
@@ -119,93 +129,120 @@ const ldJson = {
             ))}
           </select>
         </div>
+        <div class="cp-field">
+          <label class="cp-field-label" for="cpMonth">Месяц поездки</label>
+          <select class="cp-select" id="cpMonth">
+            {MONTHS.map((m,i) => <option value={i+1} selected={i === monthIdx}>{m.nom}</option>)}
+          </select>
+        </div>
       </div>
     </section>
 
     <section class="cp-section cp-result-wrap">
       <div id="cpResult" class="cp-result" aria-live="polite"></div>
       <!-- Render the comparison before the browser can paint the list below it. -->
-<script type="application/json" id="cpData" set:html={JSON.stringify(DATA)} />
-<script type="application/json" id="cpCurated" set:html={JSON.stringify(curatedSet)} />
-<script define:vars={{ monthNom: MONTH_NOM, monthPrep: MONTH_PREP, insuranceCta }}>
+<script type="application/json" id="cpData" set:html={JSON.stringify(DATA).replace(/</g, '\\u003c')} />
+<script type="application/json" id="cpCurated" set:html={JSON.stringify(curatedSet).replace(/</g, '\\u003c')} />
+<script define:vars={{ months: MONTHS, insuranceCta }}>
   const DATA = JSON.parse(document.getElementById('cpData').textContent);
   const CURATED = JSON.parse(document.getElementById('cpCurated').textContent);
   const selA = document.getElementById('cpA');
   const selB = document.getElementById('cpB');
   const resultEl = document.getElementById('cpResult');
-  const RANK_LABEL = { P: 'Пик сезона', G: 'Хорошо', O: 'Нормально', B: 'Не лучший месяц', X: 'Закрыто' };
-  const MONTH_LETTERS = ['Я','Ф','М','А','М','И','И','А','С','О','Н','Д'];
-  const MONTH_FULL = ['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
-  const fmt = (n, cur) => cur === 'RUB' ? n.toLocaleString('ru-RU') + ' ₽' : '$' + n;
-
-  function heat(r) {
-    return r.map((code, i) => `<span class="cmp-hcell cmp-hcell--${code}" role="img" aria-label="${MONTH_FULL[i]}: ${RANK_LABEL[code]}" title="${RANK_LABEL[code]}">${MONTH_LETTERS[i]}</span>`).join('');
+  const RANK_LABEL = { P: 'Пик сезона', G: 'Хорошо', O: 'Нормально', B: 'Не лучший месяц', X: 'Вне сезона' };
+  const month = document.getElementById('cpMonth');
+  const rub = n => n.toLocaleString('ru-RU') + ' ₽';
+  function element(tag, cls, ...children) {
+    const el = document.createElement(tag);
+    el.className = cls;
+    el.append(...children);
+    return el;
   }
-
-  function row(label, aVal, bVal, extraClass) {
-    return `<div class="cmp-row ${extraClass || ''}"><div class="cmp-cell cmp-cell--label">${label}</div><div class="cmp-cell cmp-cell--a">${aVal}</div><div class="cmp-cell cmp-cell--b">${bVal}</div></div>`;
+  function link(text, href, entry) {
+    const el = element('a', entry ? 'cp-aff' : 'cp-internal', text);
+    el.href = href;
+    if (entry) {
+      el.target = '_blank';
+      el.rel = 'sponsored noopener';
+      el.dataset.placement = 'compare_result';
+      el.dataset.ctaId = 'compare_' + entry.slug.replaceAll('-', '_') + '_flight';
+      el.dataset.destination = entry.slug;
+    }
+    return el;
   }
-
   function render() {
-    const a = DATA[selA.value];
-    const b = DATA[selB.value];
-    if (!a || !b) { resultEl.innerHTML = ''; return; }
-
-    if (selA.value === selB.value) {
-      resultEl.innerHTML = '<p class="cp-same">Выбери два разных направления.</p>';
+    const [a,b] = [selA,selB].map(sel => Object.hasOwn(DATA, sel.value) ? DATA[sel.value] : null);
+    if (!a || !b || a === b) {
+      resultEl.replaceChildren(element('p', 'cp-same', 'Выберите два разных направления.'));
       return;
     }
-
-    const visaCell = (e) => e.visaFree ? '<span class="cmp-good">Не нужна</span>' : (e.visa ? `${e.visa.duration} · ${e.visa.cost}` : '<span class="cmp-muted">См. страницу визы</span>');
-    const budgetCell = (e) => e.budget ? `${fmt(e.budget.midrange, e.budget.currency)}<span class="cmp-sub">от ${fmt(e.budget.budget, e.budget.currency)} бюджетно</span>` : '<span class="cmp-muted">нет данных</span>';
-    const flightCell = (e) => e.flightFrom ? `$${e.flightFrom} в одну сторону` : '—';
-    const nowCell = (e) => `<span class="cmp-tag cmp-tag--${e.nowCode}">${e.nowLabel}</span>`;
-
-    let html = `<div class="cmp-table" role="group" aria-label="Сравнение: ${a.nom} и ${b.nom}">`;
-    html += `<div class="cmp-row cmp-row--head"><div class="cmp-cell cmp-cell--label"></div><div class="cmp-cell cmp-cell--a">${a.nom}${a.visited ? ' <span class="cmp-visited">был лично</span>' : ''}</div><div class="cmp-cell cmp-cell--b">${b.nom}${b.visited ? ' <span class="cmp-visited">был лично</span>' : ''}</div></div>`;
-    html += row('Виза', visaCell(a), visaCell(b));
-    html += row('Бюджет/сутки', budgetCell(a), budgetCell(b));
-    html += row('Перелёт от', flightCell(a), flightCell(b));
-    html += row(`Сейчас (${monthPrep})`, nowCell(a), nowCell(b));
-    html += `<div class="cmp-row cmp-row--heat"><div class="cmp-cell cmp-cell--label">Сезон по месяцам</div><div class="cmp-cell cmp-cell--a cmp-cell--heat"><div class="cmp-heat">${heat(a.r)}</div></div><div class="cmp-cell cmp-cell--b cmp-cell--heat"><div class="cmp-heat">${heat(b.r)}</div></div></div>`;
-    html += '</div>';
-
-    const ctas = [];
-    if (a.flightCta) ctas.push(`<a class="cp-aff" href="${a.flightCta}" rel="sponsored noopener" target="_blank">Билет в ${a.nom}${a.flightFrom ? ' от $' + a.flightFrom : ''}</a>`);
-    if (b.flightCta) ctas.push(`<a class="cp-aff" href="${b.flightCta}" rel="sponsored noopener" target="_blank">Билет в ${b.nom}${b.flightFrom ? ' от $' + b.flightFrom : ''}</a>`);
-    ctas.push(`<a class="cp-aff" href="${insuranceCta}" rel="sponsored noopener" target="_blank">Оформить страховку под поездку</a>`);
-    html += `<div class="cp-cta-row">${ctas.join('')}</div>`;
-
-    resultEl.innerHTML = html;
-    const pair = CURATED[`${a.slug}|${b.slug}`];
-    if (pair) {
-      const row = document.createElement('p');
-      row.className = 'cp-deep';
-      const link = document.createElement('a');
-      link.href = `/compare/${pair}/`;
-      link.textContent = `Читать разбор ${a.nom} vs ${b.nom} с вердиктом`;
-      row.append(link);
-      resultEl.querySelector('.cp-cta-row').before(row);
+    const i = month.selectedIndex;
+    const m = months[i];
+    const table = element('div', 'cmp-table');
+    table.setAttribute('role','group');
+    table.setAttribute('aria-label',a.nom + ' и ' + b.nom + ' — сравнение на ' + m.nom);
+    const row = (label, value, cls='') => {
+      table.append(element('div', 'cmp-row ' + cls,
+        element('div','cmp-cell cmp-cell--label',label),
+        ...[a,b].map((e,k) => element('div','cmp-cell cmp-cell--' + (k ? 'b' : 'a'),value(e)))));
+    };
+    row('Направление', e => element('span','',e.nom, e.visited ? element('span','cmp-visited',' был лично') : ''),'cmp-row--head');
+    row('Сезон в ' + m.prep, e => element('span','cmp-tag cmp-tag--' + e.r[i],RANK_LABEL[e.r[i]]));
+    row('Температура воздуха', e => element('span','',e.months[i][0],element('span','cmp-sub',e.city)));
+    row('Осадки за месяц', e => e.months[i][1] + ' мм');
+    const usual = e => e.slug !== 'antarctica' && e.r[i] !== 'X';
+    row('Неделя на одного', e => usual(e) ? '≈ ' + rub(e.months[i][2])
+      : e.slug === 'antarctica' ? link('Бюджет экспедиции','/blog/antarctica-cruise-2026/#budget-moscow') : 'Нет оценки');
+    row('Из них на перелёт', e => usual(e) ? '≈ ' + rub(e.months[i][3]) : '—');
+    row('Документы', e => link(e.entry,'/visa/' + e.slug + '/'));
+    row('Планы на месяц', e => link(e.nom + ' в ' + m.prep, '/trips/' + m.slug + '/' + e.slug + '/'));
+    row('Сезон по месяцам', e => element('div','cmp-heat',...e.r.map((code,j) => {
+      const cell = element('span','cmp-hcell cmp-hcell--' + code, months[j].nom[0].toUpperCase());
+      cell.title = months[j].nom + ' — ' + RANK_LABEL[code];
+      cell.setAttribute('role','img');
+      cell.setAttribute('aria-label',cell.title);
+      if (i === j) cell.setAttribute('aria-current','true');
+      return cell;
+    })));
+    const query = new URLSearchParams({r:a.index, d:7, l:0, c:'rub', t:1, m:i+1, cmp:b.index});
+    resultEl.replaceChildren(table);
+    if (usual(a) && usual(b)) resultEl.append(element('p','cp-budget',link('Изменить расчёт обеих поездок','/calculator/?' + query)));
+    const pair = CURATED[a.slug + '|' + b.slug];
+    if (pair) resultEl.append(element('p','cp-deep',link(a.nom + ' или ' + b.nom + ' — подробное сравнение','/compare/' + pair + '/')));
+    const actions = element('div','cp-cta-row');
+    for (const e of [a,b]) {
+      if (!e.flightCta || !usual(e)) continue;
+      const dest = new URL(e.flightCta);
+      const target = new URL(dest.searchParams.get('u'));
+      target.pathname = '/search/MOW15' + String(i+1).padStart(2,'0') + e.iata + '1';
+      dest.searchParams.set('u', target.href);
+      actions.append(link('Рейсы Москва — ' + e.iata + ' (' + e.nom + ')',dest.href,e));
     }
+    const insurance = link('Подобрать страховку',insuranceCta);
+    insurance.className = 'cp-aff';
+    insurance.target = '_blank';
+    insurance.rel = 'sponsored noopener';
+    actions.append(insurance);
+    resultEl.append(actions);
+    document.dispatchEvent(new CustomEvent('tt:affiliate-links-updated'));
   }
-
-  function syncUrl() {
-    const u = new URL(window.location.href);
-    u.searchParams.set('a', selA.value);
-    u.searchParams.set('b', selB.value);
-    window.history.replaceState(null, '', u.toString());
+  const url = new URL(location.href);
+  for (const [key,select] of [['a',selA],['b',selB],['m',month]]) {
+    const value = url.searchParams.get(key);
+    if ([...select.options].some(o => o.value === value)) select.value = value;
+    select.addEventListener('change', () => {
+      const next = new URL(location.href);
+      next.searchParams.set('a',selA.value);
+      next.searchParams.set('b',selB.value);
+      next.searchParams.set('m',month.value);
+      history.replaceState(history.state,'',next);
+      render();
+    });
   }
-
-  function onChange() { render(); syncUrl(); }
-  selA.addEventListener('change', onChange);
-  selB.addEventListener('change', onChange);
-
-  const params = new URLSearchParams(window.location.search);
-  const pa = params.get('a'), pb = params.get('b');
-  if (pa && DATA[pa]) selA.value = pa;
-  if (pb && DATA[pb]) selB.value = pb;
   render();
 </script>
+      <p class="cp-lede">На уровне «Эконом» за неделю учтены перелёт из Москвы туда и обратно, семь ночей, питание и известные сборы. Добавьте местный транспорт, страховку и другие расходы в калькуляторе. Курс на {rates.date.split('-').reverse().join('.')}.</p>
+      <p class="cp-lede">Погода по средним данным ERA5 за {CLIMATE_PERIOD} годы. Поиск рейсов откроется на 15-е число в одну сторону. Укажите свои даты и обратный рейс.</p>
     </section>
 
     <section class="cp-section">
@@ -238,8 +275,8 @@ const ldJson = {
 .cp-h1 { font-family: var(--ff-display); font-weight: 800; font-size: clamp(2rem, 5.5vw, 4rem); line-height: 1.02; letter-spacing: -.03em; margin: 1rem 0 0; text-wrap: balance; }
 .cp-lede { font-size: clamp(1rem, 1.3vw, 1.15rem); color: var(--text); line-height: 1.55; margin-top: 1rem; max-width: 680px; }
 
-.cp-picker { display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; align-items: end; margin-top: 1.6rem; }
-.cp-field { display: flex; flex-direction: column; gap: .35rem; }
+.cp-picker { display: grid; grid-template-columns: 1fr auto 1fr minmax(9rem,.6fr); gap: 1rem; align-items: end; margin-top: 1.6rem; }
+.cp-field { min-width: 0; display: flex; flex-direction: column; gap: .35rem; }
 .cp-field-label { font-size: .68rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text-dim); }
 .cp-select {
   font-family: inherit; font-size: .95rem; color: var(--text);
@@ -270,13 +307,13 @@ const ldJson = {
 }
 
 
-/* Live-рендер результата (JS innerHTML — Astro scoped-стили сюда не долетают,
+/* Live-рендер результата (JS — Astro scoped-стили сюда не долетают,
    поэтому глобальный блок, ограниченный контейнером .cp-result). */
 </style>
 <style is:global>
 .cp-result .cp-same { color: var(--text-dim); padding: 1rem 0; }
-.cp-result .cp-deep { margin-top: 1rem; }
-.cp-result .cp-deep a { color: var(--gold); font-weight: 700; text-decoration: underline; text-underline-offset:.22em; }
+.cp-result :is(.cp-deep,.cp-budget) { margin-top: 1rem; }
+.cp-result :is(.cp-deep,.cp-budget) a { color: var(--gold); font-weight: 700; text-decoration: underline; text-underline-offset:.22em; }
 .cp-result .cp-cta-row { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; margin-top: 1.4rem; }
 .cp-result .cp-aff { font-weight: 700; color: var(--gold); text-decoration: underline 1px var(--gold); text-underline-offset:.22em; display: inline-flex; align-items: center; min-height: 44px; }
 .cp-result .cp-aff:hover { color: var(--gold-dim); }
@@ -297,6 +334,9 @@ const ldJson = {
 .cp-result .cmp-tag--G { color: var(--good-text); border-color: var(--good-text); }
 .cp-result .cmp-tag--O { color: var(--ok-text); border-color: var(--ok-text); }
 .cp-result .cmp-tag--B, .cp-result .cmp-tag--X { color: var(--bad-text); border-color: var(--bad-text); }
+.cp-result .cp-internal { color: inherit; text-decoration: underline; text-underline-offset: .18em; }
+.cp-result .cmp-cell { overflow-wrap: anywhere; min-width: 0; }
+.cp-result .cmp-hcell[aria-current] { outline: 2px solid var(--ink); }
 .cp-result .cmp-heat { display: flex; gap: 2px; }
 .cp-result .cmp-hcell { flex: 1 1 0; text-align: center; font-size: .64rem; font-weight: 700; padding: .4rem 0; color: #fff; min-width: 0; }
 .cp-result .cmp-hcell--P { background: var(--peak); }
