@@ -4,7 +4,7 @@
 
 | Статус | Материал | Вопрос | Проверка |
 |---|---|---|---|
-| NEW | /blog/niagarskiy-vodopad-kanada/ · canada-east · Ниагара-Фолс | Стоит ли спускаться за Подкову зимой | [Tiqets](https://www.tiqets.com/en/niagara-falls-attractions-c62419/tickets-for-journey-behind-the-falls-p1009426/), вход в Journey Behind the Falls на 05.01, подключение и переход подтверждены 30.12.26. [Niagara Parks](https://www.niagaraparks.com/attractions/journey/), WEGO, ЦБ. Пять фото Commons. Вордстат «ниагарский водопад канада» 390 за 27.11–26.12.26, без операторов, все устройства и регионы. Дубля нет. Вход с хаба Восточной Канады. Статьи о западной Канаде и Игуасу не продолжают маршрут. |
+| NEW, DONE | /blog/niagarskiy-vodopad-kanada/ · canada-east · Ниагара-Фолс | Стоит ли спускаться за Подкову зимой | [Tiqets](https://www.tiqets.com/en/niagara-falls-attractions-c62419/tickets-for-journey-behind-the-falls-p1009426/), вход в Journey Behind the Falls на 05.01, подключение и переход подтверждены 30.12.26. [Niagara Parks](https://www.niagaraparks.com/attractions/journey/), WEGO, ЦБ. Пять фото Commons. Вордстат «ниагарский водопад канада» 390 за 27.11–26.12.26, без операторов, все устройства и регионы. Дубля нет. Вход с хаба Восточной Канады. Статьи о западной Канаде и Игуасу не продолжают маршрут. [Статья](https://traveltribe.ru/blog/niagarskiy-vodopad-kanada/) опубликована 30.12.2026. [PR №1005](https://github.com/nzaytsevmy/travel-seasons/pull/1005), [выкладка](https://github.com/nzaytsevmy/travel-seasons/actions/runs/52632274035). Проверены страница, пять фотографий, переход с хаба и переход на страницу билета Tiqets без покупки. |
 
 ### Праздники 2027 · отдельный редакционный заказ 24.12.2026
 
