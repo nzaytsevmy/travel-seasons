@@ -55,6 +55,7 @@ export const RELATED_POSTS = {
     { slug: 'bashni-petronas', title: 'Башни Петронас: билеты, подъём и прогулка по KLCC', kind: 'practical' },
   ],
   'australia-east': [
+    { slug: 'bondi-beach-sydney', title: 'Пляж Бонди в Сиднее. Как попасть в бассейн у океана и дойти до Куджи', kind: 'practical' },
     { slug: 'taronga-zoo-sydney', title: 'Таронга в Сиднее: что посмотреть и какой вход выбрать', kind: 'guide' },
   ],
   'spain': [
