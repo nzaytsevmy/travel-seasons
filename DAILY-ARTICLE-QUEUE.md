@@ -4,9 +4,9 @@
 
 | Статус | Материал | Вопрос | Проверка |
 |---|---|---|---|
-| NEW | /blog/seven-sisters-angliya/ · united-kingdom | Как увидеть коттеджи на фоне Севен-Систерс | Тропы, мост через Кукмир, приливы и доступ к пляжу |
-| NEW | /blog/london-vestminster-notting-hill/ · united-kingdom | Как пройти от Биг-Бена к Портобелло за полдня | Направление метро и день рынка |
-| NEW | /blog/bondi-beach-sydney/ · australia-east | Как поплавать в Icebergs и пройти до Куджи | Гостевые тарифы, чистка и автобусы |
+| NEW, DONE | /blog/seven-sisters-angliya/ · united-kingdom | Как увидеть коттеджи на фоне Севен-Систерс | Тропы, мост через Кукмир, приливы и доступ к пляжу. [Севен-Систерс](https://traveltribe.ru/blog/seven-sisters-angliya/). 31.12.2026 МСК, [выпуск №1007](https://github.com/nzaytsevmy/travel-seasons/pull/1007), [проверка страниц](https://github.com/nzaytsevmy/travel-seasons/actions/runs/52845378983). |
+| NEW, DONE | /blog/london-vestminster-notting-hill/ · united-kingdom | Как пройти от Биг-Бена к Портобелло за полдня | Направление метро и день рынка. [Лондон](https://traveltribe.ru/blog/london-vestminster-notting-hill/). 31.12.2026 МСК, [выпуск №1007](https://github.com/nzaytsevmy/travel-seasons/pull/1007), [проверка страниц](https://github.com/nzaytsevmy/travel-seasons/actions/runs/52845378983). |
+| NEW, DONE | /blog/bondi-beach-sydney/ · australia-east | Как поплавать в Icebergs и пройти до Куджи | Гостевые тарифы, чистка и автобусы. [Бонди](https://traveltribe.ru/blog/bondi-beach-sydney/). 31.12.2026 МСК, [выпуск №1007](https://github.com/nzaytsevmy/travel-seasons/pull/1007), [проверка страниц](https://github.com/nzaytsevmy/travel-seasons/actions/runs/52845378983). |
 
 ### Ниагарский водопад в Канаде · 30.12.2026
 
