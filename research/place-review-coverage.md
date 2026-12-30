@@ -5,6 +5,10 @@
 Это карта сущностей/доказательств, не очередь. Задачи и их порядок живут только
 в [DAILY-ARTICLE-QUEUE.md](../DAILY-ARTICLE-QUEUE.md); полная логика — [промпт](../DAILY-ARTICLE-PROMPT.md).
 
+## Авторские маршруты 31.12.2026
+
+[Севен-Систерс](https://traveltribe.ru/blog/seven-sisters-angliya/), [Лондон](https://traveltribe.ru/blog/london-vestminster-notting-hill/), [Бонди](https://traveltribe.ru/blog/bondi-beach-sydney/). 31.12.2026 МСК, [выпуск №1007](https://github.com/nzaytsevmy/travel-seasons/pull/1007), [проверка страниц](https://github.com/nzaytsevmy/travel-seasons/actions/runs/52845378983). [Очередь](../DAILY-ARTICLE-QUEUE.md), раздел «Английское побережье, Лондон и Бонди». У Великобритании нет отдельного направления в каталоге. [Проверка предложений](../reviews/article-affiliate-coverage.json) учитывает бесплатные тропы и улицы, а также вход по тарифу бассейна.
+
 ## Как обновлять
 
 При изменении DIRECTIONS добавить/изменить/удалить строку по slug, сохранив историю
@@ -40,7 +44,7 @@ Sputnik8 (21), Tiqets (89) доступны; у каждого есть Generate
 
 | slug | Направление | Группа | Точки перелинковки из текущего реестра | Профильный обзор | Оффер / конкретный пробел |
 |---|---|---|---|---|---|
-| australia-east | Восточная Австралия | Австралия & Океания | [Хаб](https://traveltribe.ru/australia-east/); [Таронга в Сиднее](https://traveltribe.ru/blog/taronga-zoo-sydney/) | PL03 NEW опубликован22.10.2026; оценка8,0. Антидубль content/data/pages/queue, отдельный вопрос о входах без Sky Safari. PR778/main1bd421cd, exactdeploy39811101031, live103URL×4шириныPASS, фото и CTA проверены. | Tiqets p1062880: вход+беседы/шоу; тариф23.10 взрослый€35,55. Source429330 и точный переход подтверждены; live revenue_v2 проверен без покупки. [Спрос и ограничения](semantics-evidence-2026-10-22.md); эффект не измерен. |
+| australia-east | Восточная Австралия | Австралия & Океания | [Хаб](https://traveltribe.ru/australia-east/); [Таронга в Сиднее](https://traveltribe.ru/blog/taronga-zoo-sydney/), [Бонди](https://traveltribe.ru/blog/bondi-beach-sydney/) | PL03 NEW опубликован22.10.2026; оценка8,0. Антидубль content/data/pages/queue, отдельный вопрос о входах без Sky Safari. PR778/main1bd421cd, exactdeploy39811101031, live103URL×4шириныPASS, фото и CTA проверены. | Tiqets p1062880: вход+беседы/шоу; тариф23.10 взрослый€35,55. Source429330 и точный переход подтверждены; live revenue_v2 проверен без покупки. [Спрос и ограничения](semantics-evidence-2026-10-22.md); эффект не измерен. |
 | australia-north | Северная Австралия | Австралия & Океания | [Хаб](https://traveltribe.ru/australia-north/); В реестре хаба ссылок нет; это не доказательство отсутствия статьи | PL09 подготовка01Nov, отдельный обзор /blog/afinskiy-akropol/ зарегистрирован до текста; статусы/замер только в DAILY-ARTICLE-QUEUE. Покрытие до live не засчитано | Tiqets89 Available/source42933001Nov; p1111406/1121559,02Nov08:00,1Regular37.50EUR, безмузея/живогогида, безвозврата/переноса; официальный30EURсDigitalGuide |
 | bali | Бали | Австралия & Океания | [Хаб](https://traveltribe.ru/bali/); [bali-guide-2026](https://traveltribe.ru/blog/bali-guide-2026/) | Профильное покрытие не классифицировано; проверить весь сайт перед NEW | Конкретный продукт для направления не проверен; это не отсутствие инвентаря |
 | sumatra-kalimantan | Суматра и Калимантан | Австралия & Океания | [Хаб](https://traveltribe.ru/sumatra-kalimantan/); В реестре хаба ссылок нет; это не доказательство отсутствия статьи | Профильное покрытие не классифицировано; проверить весь сайт перед NEW | Конкретный продукт для направления не проверен; это не отсутствие инвентаря |
