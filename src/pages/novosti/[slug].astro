@@ -53,6 +53,19 @@ const iso = (x) => new Date(x).toISOString().slice(0, 10);
 // направлением сайта она быть не обязана — ссылку даём только на существующие.
 const geography = newsGeography(entry);
 const dirs = geography.directions;
+const walksByStory = new Map([
+  ['2026-09-21-studland-seagrass-moorings', [
+    { slug: 'seven-sisters-angliya', section: '#где-искать-белые-башни-посреди-моря', title: 'От Стадленда к белым скалам Олд-Гарри-Рокс и обратно' },
+  ]],
+  ['2026-12-01-london-museum-smithfield', [
+    { slug: 'london-vestminster-notting-hill', section: '', title: 'Полдня в Лондоне от Биг-Бена до Ноттинг-Хилла' },
+    { slug: 'seven-sisters-angliya', section: '#как-съездить-из-лондона-за-один-день', title: 'Из Лондона к скалам Севен-Систерс на один день' },
+  ]],
+  ['2026-09-01-nsw-shark-surveillance', [
+    { slug: 'bondi-beach-sydney', section: '#сколько-стоит-поплавать-в-bondi-icebergs', title: 'Бассейн у океана на Бонди. Вход, прокат и закрытие дорожек' },
+  ]],
+]);
+const walks = walksByStory.get(entry.slug) ?? [];
 const guides = [...new Map(dirs.flatMap(dir =>
   (dir.relatedPosts ?? []).slice(0, 2).map(p => [p.slug, p])
 )).values()];
@@ -165,6 +178,9 @@ const ldJson = {
           ))}
           {dirs.map((dir) => (
             <li><a href={`/visa/${dir.slug}/`}>{dir.cases.nom} — {dir.domestic ? 'документы для поездки по России' : 'документы и условия въезда'}</a></li>
+          ))}
+          {walks.map((walk) => (
+            <li><a href={`/blog/${walk.slug}/${walk.section}`}>{walk.title}</a></li>
           ))}
           {guides.map((p) => (
             <li><a href={`/blog/${p.slug}/`}>{p.title}</a></li>
